@@ -117,7 +117,7 @@ function pack(p, cls='pack'){
   <rect x="44" y="42" width="112" height="118" rx="12" fill="#fffdf6"/>
   <g transform="translate(64 50)"><path d="M6 14c0-7 5-11 12-11 0 7-4 12-11 12" fill="#6cb51e"/><text x="21" y="14" font-family="Inter,sans-serif" font-weight="800" font-size="15" fill="#2f6014">Magithi</text></g>
   <path d="M56 72h88" stroke="#2f6014" stroke-opacity=".25"/>
-  <text text-anchor="middle" font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="${fs}" fill="#1b1f17">${lines.map((l,k)=>`<tspan x="100" y="${ty+k*(fs+3)}">${l}</tspan>`).join('')}</text>
+  <text text-anchor="middle" font-family="Outfit,Inter,sans-serif" font-weight="700" font-size="${fs}" fill="#1b1f17">${lines.map((l,k)=>`<tspan x="100" y="${ty+k*(fs+3)}">${l}</tspan>`).join('')}</text>
   <text x="100" y="150" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7.5" letter-spacing="1.2" fill="#4f8a24">100% NATURAL</text>
   <circle cx="100" cy="192" r="28" fill="#fff" opacity=".9"/>
   <g clip-path="url(#${id}c)"><rect x="70" y="160" width="60" height="60" fill="${p.fill}"/>${dots}<ellipse cx="92" cy="182" rx="14" ry="7" fill="#fff" opacity=".18"/></g>
