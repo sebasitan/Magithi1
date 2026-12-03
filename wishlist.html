@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Wishlist | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=7">
+<style>
+.wbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px 14px 22px;margin-bottom:22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13px;color:var(--muted);transition:.2s}
+.chips button:hover{color:var(--g7);border-color:var(--g5)}
+.chips button.on{background:var(--g7);border-color:var(--g7);color:#fff}
+.chips button i{font-style:normal;opacity:.7;margin-left:4px}
+.wacts{display:flex;align-items:center;gap:16px}
+.wacts .btn{padding:10px 20px;font-size:14px}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.wgrid .pcard{transition:opacity .3s,transform .3s var(--ease),box-shadow .3s}
+.wgrid .pcard.out{opacity:0;transform:scale(.96)}
+.wsum{display:flex;gap:28px;font-size:14px;color:var(--muted)}
+.wsum b{color:var(--ink);font-size:16px;margin-right:4px}
+.note{display:flex;gap:16px;align-items:center;margin-top:28px;background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:22px 26px}
+.note .ti{flex:none;width:46px;height:46px;border-radius:12px;background:#fdf3dc;color:#b07d0a;display:grid;place-items:center}
+.note .ti svg{width:22px;height:22px}
+.note p{flex:1;font-size:14.5px}
+.note b{color:var(--ink);display:block;font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:2px}
+.note .btn{position:relative;z-index:1}
+@media(max-width:1100px){.wgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+  .wbar{padding:14px 16px}
+  .wsum{display:none}
+  .wacts{width:100%;justify-content:space-between}
+  .note{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:560px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap" style="padding-bottom:72px">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <div class="phead">
+    <div><span class="k">Saved for later</span><h1 id="title">Your wishlist</h1></div>
+    <div class="wsum" id="wsum"></div>
+  </div>
+  <div id="view"></div>
+</main>
+
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=5"></script>
+<script>
+const {CATS,PRODUCTS,ic,card,mount,catOf,rs,toast,getWish,getCart,setWish,setQty,isWish,byId,reviewPanel} = MG;
+mount('wish');
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>Wishlist</b>`;
+
+const view = document.getElementById('view');
+let filter = '';
+
+function render(){
+  const ids = Object.keys(getWish()).filter(byId).reverse();
+  const n = ids.length;
+  document.getElementById('title').innerHTML = `Your wishlist${n?`<small>${n} item${n>1?'s':''}</small>`:''}`;
+  const value = ids.reduce((a,id)=>a+byId(id).price,0);
+  const inCart = ids.filter(id=>getCart()[id]).length;
+  document.getElementById('wsum').innerHTML = n ? `<span><b>${rs(value)}</b>total value</span><span><b>${inCart}</b>already in cart</span>` : '';
+  if(!n){
+    view.innerHTML = `<div class="empty"><div class="art">${ic('heart')}</div><h2>Your wishlist is empty</h2>
+      <p>Tap the heart on any product to save it here. It's an easy way to keep track of what you want to try next.</p>
+      <div class="acts"><a class="btn btn-g" href="category.html">Explore products ${ic('arrow')}</a><a class="btn btn-o" href="category.html?best=1">See bestsellers</a></div></div>`;
+    return;
+  }
+  const cats = [...new Set(ids.map(id=>byId(id).cat))];
+  if(filter && !cats.includes(filter)) filter='';
+  const shown = ids.filter(id=>!filter || byId(id).cat===filter);
+  const notInCart = ids.filter(id=>!getCart()[id]).length;
+  view.innerHTML = `
+    <div class="wbar">
+      <div class="chips" role="tablist" aria-label="Filter by category">
+        <button class="${filter?'':'on'}" data-f="">All<i>${n}</i></button>
+        ${cats.map(c=>`<button class="${filter===c?'on':''}" data-f="${c}">${catOf(c).name}<i>${ids.filter(id=>byId(id).cat===c).length}</i></button>`).join('')}
+      </div>
+      <div class="wacts">
+        <button class="linkbtn red" id="clear">${ic('x')}Clear all</button>
+        <button class="btn btn-g" id="addAll" ${notInCart?'':'disabled style="opacity:.5;pointer-events:none"'}>${ic('cart')} ${notInCart?`Add ${notInCart===n?'all':notInCart} to cart`:'All in cart'}</button>
+      </div>
+    </div>
+    <div class="wgrid">${shown.map(id=>card(byId(id))).join('')}</div>
+    <div class="note"><span class="ti">${ic('tag')}</span><p><b>Get 5% off your first order</b>Use code FIRST5 at checkout. Free shipping on orders above ₹999.</p><a class="btn btn-g" href="cart.html">Go to cart ${ic('arrow')}</a></div>`;
+}
+
+
+/* the shared handler in v2.js toggles the heart first; then we update this page */
+document.addEventListener('click',e=>{
+  const h = e.target.closest('[data-wish]');
+  if(h){
+    const id=h.dataset.wish, inGrid=view.contains(h);
+    setTimeout(()=>{
+      if(inGrid && !isWish(id)){
+        const c=h.closest('.pcard'); c.classList.add('out');
+        toast(`${byId(id).name} removed from wishlist`);
+        setTimeout(()=>{render();},280);
+      } else { render(); }
+    },0);
+    return;
+  }
+  if(e.target.closest('[data-add],[data-inc],[data-dec]')) setTimeout(()=>{
+    const wsum=document.getElementById('wsum'); const ids=Object.keys(getWish()).filter(byId);
+    wsum.innerHTML = ids.length?`<span><b>${rs(ids.reduce((a,id)=>a+byId(id).price,0))}</b>total value</span><span><b>${ids.filter(id=>getCart()[id]).length}</b>already in cart</span>`:'';
+    const b=document.getElementById('addAll'); if(b){ const left=ids.filter(id=>!getCart()[id]).length; b.innerHTML=`${ic('cart')} ${left?`Add ${left===ids.length?'all':left} to cart`:'All in cart'}`; b.toggleAttribute('disabled',!left); b.style.cssText=left?'':'opacity:.5;pointer-events:none'; }
+  },0);
+});
+view.addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');
+  if(f){ filter=f.dataset.f; render(); return; }
+  if(e.target.closest('#addAll')){
+    const ids=Object.keys(getWish()).filter(id=>byId(id)&&!getCart()[id]);
+    ids.forEach(id=>setQty(id,1)); render(); toast(`${ids.length} item${ids.length>1?'s':''} added to cart`); return;
+  }
+  if(e.target.closest('#clear')){ if(confirm('Remove everything from your wishlist?')){ Object.keys(getWish()).forEach(id=>setWish(id,false)); render(); } }
+});
+
+render();
+
+reviewPanel('Wishlist page',[{label:'Wishlist state',key:'s',cur:Object.keys(getWish()).length?'full':'empty',opts:[{t:'With items',v:'full'},{t:'Empty',v:'empty'}],
+  on:v=>{ if(v==='empty') Object.keys(getWish()).forEach(id=>setWish(id,false));
+          else if(!Object.keys(getWish()).length) ['health-mix-3','herbal-0','snacks-0','breakfast-3','cooking-7','healthy-foods-0'].forEach(id=>setWish(id,true));
+          render(); }}]);
+</script>
+</body>
+</html>

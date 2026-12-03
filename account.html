@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Account | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=7">
+<style>
+/* ===== SIGN IN ===== */
+.auth{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-color:var(--line);border:1px solid var(--line);border-radius:28px;overflow:hidden;margin:8px 0 72px;min-height:560px}
+.auth .side{position:relative;isolation:isolate;color:var(--ink);padding:44px;display:flex;flex-direction:column;justify-content:flex-end}
+.auth .side img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.auth .side::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.75) 55%,#fff 78%)}
+.auth .side .k{font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
+.auth .side h2{color:var(--ink);font-size:clamp(28px,2.6vw,38px);margin:10px 0 18px}
+.auth .side ul{list-style:none;display:grid;gap:10px;font-size:14.5px;color:var(--muted)}
+.auth .side li{display:flex;gap:10px;align-items:center}
+.auth .side li svg{width:18px;height:18px;color:var(--g7);flex:none}
+.auth .form{padding:56px clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:center}
+.auth .form h1{font-size:clamp(28px,2.8vw,38px);margin-bottom:8px}
+.auth .form .sub{color:var(--muted);margin-bottom:28px}
+.auth .notice{display:flex;gap:10px;align-items:center;background:#fdf3dc;color:#7a5200;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:500;margin-bottom:22px}
+.auth .notice svg{width:18px;height:18px;flex:none}
+.atabs{display:grid;grid-template-columns:1fr 1fr;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:28px}
+.atabs button{height:42px;border-radius:10px;font-weight:600;font-size:14.5px;color:var(--muted);transition:.2s}
+.atabs button.on{background:#fff;color:var(--g7);box-shadow:0 2px 8px -3px rgba(0,0,0,.15)}
+.aform{display:grid;gap:16px}
+.aform .big{margin-top:4px}
+.lrow{display:flex;justify-content:space-between;align-items:center}
+.lrow .linkbtn{font-size:12.5px}
+.pw{position:relative}
+.pw input{width:100%;padding-right:48px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.eye:hover{background:var(--cream);color:var(--g7)}
+.eye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ferr{color:var(--red);font-size:12.5px}
+.ferr:empty{display:none}
+.field.bad input{border-color:var(--red)}
+.field.bad input:focus{box-shadow:0 0 0 3px #f7dcd5}
+.meter{display:flex;gap:6px;align-items:center;margin-top:4px}
+.meter i{flex:1;height:4px;border-radius:4px;background:#ece6d8;transition:background .25s}
+.meter span{font-size:12px;font-weight:600;min-width:46px;text-align:right;color:var(--muted)}
+.meter[data-s="1"] i:nth-child(1){background:var(--red)}
+.meter[data-s="2"] i:nth-child(-n+2){background:var(--gold)}
+.meter[data-s="3"] i{background:var(--g5)}
+.switch{font-size:14px;color:var(--muted);margin-top:22px;text-align:center}
+.switch .linkbtn{color:var(--g7);font-size:14px}
+.back{margin-bottom:22px}
+.sent{text-align:center;display:flex;flex-direction:column;align-items:center}
+.sent .art{width:72px;height:72px;border-radius:50%;background:var(--g0);color:var(--g7);display:grid;place-items:center;margin-bottom:18px}
+.sent .art svg{width:32px;height:32px}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+.big{width:100%;height:54px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;transition:.25s}
+.big:hover{background:var(--g9)}
+.big svg{width:18px;height:18px}
+.fine{font-size:12.5px;color:var(--muted);margin-top:22px}
+.fine a{text-decoration:underline;text-underline-offset:2px}
+
+/* ===== DASHBOARD ===== */
+.dash{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:72px}
+.side-nav{position:sticky;top:150px;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.me{padding:22px;display:flex;gap:14px;align-items:center;background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--g0);color:var(--g7);border:1.5px solid var(--g1);display:grid;place-items:center;font-family:var(--serif);font-size:22px;font-weight:700}
+.me b{display:block;font-size:16px}
+.me small{font-size:12.5px;color:var(--muted)}
+.side-nav nav{padding:10px}
+.side-nav a,.side-nav button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;font-size:14.5px;font-weight:500;color:var(--ink);transition:.2s;text-align:left}
+.side-nav a svg,.side-nav button svg{width:19px;height:19px;color:var(--muted)}
+.side-nav a:hover{background:var(--cream)}
+.side-nav a.on{background:var(--g0);color:var(--g7);font-weight:600}
+.side-nav a.on svg{color:var(--g7)}
+.side-nav a i{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;background:var(--cream);border-radius:99px;padding:1px 8px;color:var(--muted)}
+.side-nav .out{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.side-nav .out button:hover{background:#fbece8;color:var(--red)}
+.side-nav .out button:hover svg{color:var(--red)}
+
+.panel h2{font-size:28px;margin-bottom:6px}
+.panel .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.panel .ph p{color:var(--muted)}
+.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+
+.hello{display:flex;justify-content:space-between;gap:20px;align-items:center;background:linear-gradient(120deg,#fdf7ea,#eef5e4);border:1px solid var(--line);border-radius:22px;padding:28px 30px;margin-bottom:20px;flex-wrap:wrap}
+.hello h2{font-size:clamp(26px,2.6vw,34px)}
+.hello p{color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:2px;transition:.25s}
+a.stat:hover{border-color:var(--g5);transform:translateY(-2px)}
+.stat svg{width:22px;height:22px;color:var(--g7);margin-bottom:8px}
+.stat b{font-size:26px;font-weight:700}
+.stat span{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.box h3{font-size:20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.box h3 a{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--g7)}
+
+/* orders */
+.order{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.order+.order{margin-top:16px}
+.latest .order{border:0;border-top:1px solid var(--line);border-radius:0}
+.ohead{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;padding:16px 22px;background:var(--cream);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ohead b{display:block;color:var(--ink);font-size:14.5px}
+.ohead .st{margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ship{background:#fdf3dc;color:#8a5a00}
+.pill.done{background:var(--g0);color:var(--g7)}
+.obody{padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.oitems{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.oit{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;border:1px solid #f1ede3}
+.oit svg{width:60%;height:auto}
+.onames{font-size:14px;color:var(--muted);margin-top:10px}
+.onames b{color:var(--ink);font-weight:600}
+.oacts{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.oacts .btn{padding:10px 18px;font-size:14px;justify-content:center}
+.track{padding:6px 22px 22px;display:none}
+.order.open .track{display:block}
+.tl{display:grid;grid-template-columns:repeat(5,1fr);position:relative;margin-top:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:15px;height:3px;background:#ece6d8;border-radius:3px}
+.tl .fill{position:absolute;left:10%;top:15px;height:3px;background:var(--g7);border-radius:3px}
+.tl div{position:relative;text-align:center;font-size:12.5px;color:var(--muted)}
+.tl div i{width:32px;height:32px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:#fff;border:2px solid #ddd6c6;position:relative;z-index:1}
+.tl div i svg{width:15px;height:15px}
+.tl div.ok{color:var(--ink);font-weight:600}
+.tl div.ok i{background:var(--g7);border-color:var(--g7);color:#fff}
+.tl div.now i{background:#fff;border-color:var(--g7);color:var(--g7);box-shadow:0 0 0 5px var(--g1)}
+.tl small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+
+/* addresses */
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.addr{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:6px;position:relative}
+.addr.def{border-color:var(--g7)}
+.addr .tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--cream);color:var(--muted);margin-bottom:4px}
+.addr.def .tag{background:var(--g7);color:#fff}
+.addr b{font-size:16px}
+.addr p{font-size:14px;color:var(--muted);line-height:1.55}
+.addr .acts{display:flex;gap:16px;margin-top:10px;padding-top:12px;border-top:1px solid #f1ede3}
+.addnew{border:1.5px dashed #cfc8b8;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;color:var(--g7);font-weight:600;transition:.2s;background:transparent}
+.addnew:hover{background:var(--g0);border-color:var(--g5)}
+.addnew span{width:44px;height:44px;border-radius:50%;background:var(--g0);display:grid;place-items:center;font-size:24px;font-weight:400}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fgrid2 .full{grid-column:1/-1}
+.radios{display:flex;gap:8px}
+.radios label{padding:9px 16px;border:1.5px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--muted)}
+.radios input{display:none}
+.radios input:checked+span{color:var(--g7)}
+.radios label:has(input:checked){border-color:var(--g7);background:var(--g0);color:var(--g7)}
+.factions{display:flex;gap:10px;margin-top:22px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.chk input{width:18px;height:18px;accent-color:var(--g7)}
+.verified{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--g7);display:flex;align-items:center;gap:4px}
+.verified svg{width:14px;height:14px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:150;background:rgba(20,26,18,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal .box{width:min(620px,100%);max-height:90vh;overflow:auto;padding:28px;animation:pop .3s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.modal h3{font-size:24px;margin-bottom:18px;display:flex;justify-content:space-between}
+.modal h3 button svg{width:20px;height:20px}
+
+@media(max-width:1000px){
+  .dash{grid-template-columns:1fr}
+  .side-nav{position:static}
+  .side-nav nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+  .side-nav nav::-webkit-scrollbar{display:none}
+  .side-nav a,.side-nav button{white-space:nowrap;width:auto}
+  .side-nav .out{border:0;margin:0;padding:0}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+}
+@media(max-width:800px){
+  .auth{grid-template-columns:1fr}
+  .auth .side{min-height:240px;padding:28px}
+  .auth .side ul{display:none}
+  .auth .form{padding:32px 22px}
+}
+@media(max-width:600px){
+  .agrid,.fgrid2{grid-template-columns:1fr}
+  .obody{grid-template-columns:1fr}
+  .oacts{flex-direction:row}
+  .oacts .btn{flex:1}
+  .ohead .st{margin-left:0}
+  .tl{font-size:11px}
+  .tl div{font-size:11px}
+  .tl small{display:none}
+    .hello{padding:22px}
+}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <div id="app"></div>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="box" id="mbox"></div></div>
+<div id="ftr"></div>
+
+<script src="v2.js?v=5"></script>
+<script>
+const {CATS,PRODUCTS,ic,pack,mount,catOf,rs,toast,getWish,getCart,setQty,byId,store,reviewPanel} = MG;
+mount('account');
+const app = document.getElementById('app');
+const crumb = document.getElementById('crumb');
+const extra = {
+  box:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M9 7V4h6v3"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  pkg:'<path d="M3 8 12 3l9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
+};
+const xi = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${extra[n]}</svg>`;
+
+/* ---------- sample data (prototype only: real data comes from the store backend) ---------- */
+const user = () => store.get('mg_user');
+const setUser = u => store.set('mg_user',u);
+const ADDR_SEED = [
+  {id:1,tag:'Home',name:'Priya Raman',phone:'98765 43210',line:'14, Bharathi Street, R.S. Puram',city:'Coimbatore',state:'Tamil Nadu',pin:'641002',def:true},
+  {id:2,tag:'Office',name:'Priya Raman',phone:'98765 43210',line:'3rd Floor, Tidel Park, Avinashi Road',city:'Coimbatore',state:'Tamil Nadu',pin:'641014',def:false}
+];
+const addrs = () => { const a=localStorage.getItem('mg_addr'); return a?JSON.parse(a):ADDR_SEED; };
+const setAddrs = a => localStorage.setItem('mg_addr',JSON.stringify(a));
+const ORDERS = [
+  {id:'MG10482',date:'1 Dec 2026',step:3,eta:'Arriving Fri, 5 Dec',items:[['health-mix-0',2],['breakfast-0',1],['herbal-3',1]],ship:0},
+  {id:'MG10391',date:'14 Nov 2026',step:4,eta:'Delivered on 18 Nov',items:[['cooking-6',1],['healthy-foods-0',2]],ship:0},
+  {id:'MG10277',date:'28 Oct 2026',step:4,eta:'Delivered on 1 Nov',items:[['snacks-0',3]],ship:60}
+];
+const STEPS = [['Ordered','check'],['Packed','pkg'],['Shipped','truck'],['Out for delivery','truck'],['Delivered','home']];
+const orderTotal = o => o.items.reduce((a,[id,q])=>a+byId(id).price*q,0)+o.ship;
+const initials = n => (n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+/* ================= SIGN IN (email + password) ================= */
+/* Prototype only: accounts are kept in this browser. The real store backend will check passwords. */
+const syncReview = v => document.querySelectorAll('.review [data-g="s"]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+const accts = () => store.get('mg_accts');
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+const eyeOff = '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+const pw = (id,ac,ph) => `<div class="pw"><input id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}"><button type="button" class="eye" data-eye="${id}" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true">${eye}</svg></button></div>`;
+const fieldErr = (id,msg) => { const i=document.getElementById(id); i.closest('.field').classList.add('bad'); i.closest('.field').querySelector('.ferr').textContent=msg; };
+const clearErrs = f => f.querySelectorAll('.field').forEach(x=>{x.classList.remove('bad'); const e=x.querySelector('.ferr'); if(e) e.textContent='';});
+let lastEmail='';
+
+function signIn(mode){
+  syncReview('out');
+  crumb.innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>${mode==='new'?'Create account':'Sign in'}</b>`;
+  app.innerHTML = `<section class="auth">
+    <div class="side"><img src="img/why-sorting-800.webp" alt="" loading="lazy">
+      <span class="k">Welcome to Magithi</span><h2>Honest food, the way our grandmothers made it.</h2>
+      <ul><li>${ic('check')}Track orders and reorder favourites in one tap</li><li>${ic('check')}Save addresses for faster checkout</li><li>${ic('check')}5% off your first order with FIRST5</li></ul></div>
+    <div class="form" id="authForm"></div></section>`;
+  mode==='new' ? signupView() : mode==='forgot' ? forgotView() : loginView();
+}
+function tabs(on){
+  return `<div class="atabs" role="tablist"><button role="tab" aria-selected="${on==='in'}" class="${on==='in'?'on':''}" data-mode="in">Sign in</button><button role="tab" aria-selected="${on==='new'}" class="${on==='new'?'on':''}" data-mode="new">Create account</button></div>`;
+}
+function loginView(){
+  const f=document.getElementById('authForm'), wantsOrders=location.hash==='#orders';
+  f.innerHTML = `${tabs('in')}<h1>Welcome back</h1><p class="sub">Sign in with your email and password.</p>
+    ${wantsOrders?`<div class="notice">${xi('box')}Sign in to see and track your orders.</div>`:''}
+    <form id="lf" class="aform" novalidate>
+      <div class="field"><label for="le">Email address</label><input id="le" type="email" autocomplete="email" placeholder="you@example.com" value="${lastEmail}"><span class="ferr"></span></div>
+      <div class="field"><div class="lrow"><label for="lp">Password</label><button type="button" class="linkbtn" data-mode="forgot" style="color:var(--g7)">Forgot password?</button></div>${pw('lp','current-password','Your password')}<span class="ferr"></span></div>
+      <label class="chk"><input type="checkbox" id="rem" checked>Keep me signed in</label>
+      <button class="big">Sign in ${ic('arrow')}</button></form>
+    <p class="switch">New to Magithi? <button class="linkbtn" data-mode="new">Create an account</button></p>`;
+  (lastEmail?document.getElementById('lp'):document.getElementById('le')).focus();
+  document.getElementById('lf').addEventListener('submit',e=>{e.preventDefault(); const fm=e.target; clearErrs(fm);
+    const em=document.getElementById('le').value.trim().toLowerCase(), p=document.getElementById('lp').value; let ok=true;
+    if(!EMAIL.test(em)){fieldErr('le','Enter a valid email address');ok=false;}
+    if(!p){fieldErr('lp','Enter your password');ok=false;}
+    if(!ok) return;
+    const a=accts()[em];
+    if(a && a.pw!==p){ fieldErr('lp','Incorrect password. Try again or reset it.'); return; }
+    const name = a ? a.name : em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+    setUser({...(user().email===em?user():{}), name, email:em}); lastEmail=em;
+    toast(`Welcome back, ${name.split(' ')[0]}`); go();
+  });
+}
+function signupView(){
+  const f=document.getElementById('authForm');
+  f.innerHTML = `${tabs('new')}<h1>Create your account</h1><p class="sub">Takes less than a minute. Get 5% off your first order.</p>
+    <form id="sf" class="aform" novalidate>
+      <div class="field"><label for="sn">Full name</label><input id="sn" autocomplete="name" placeholder="Your name"><span class="ferr"></span></div>
+      <div class="field"><label for="se">Email address</label><input id="se" type="email" autocomplete="email" placeholder="you@example.com"><span class="ferr"></span></div>
+      <div class="field"><label for="sp">Password</label>${pw('sp','new-password','At least 8 characters')}<div class="meter" id="meter"><i></i><i></i><i></i><span></span></div><span class="ferr"></span></div>
+      <label class="chk"><input type="checkbox" id="news" checked>Send me recipes, offers and new launches</label>
+      <button class="big">Create account ${ic('arrow')}</button></form>
+    <p class="switch">Already have an account? <button class="linkbtn" data-mode="in">Sign in</button></p>
+    <p class="fine">By creating an account, you agree to Magithi's <a href="#">Terms of Use</a> and <a href="#">Privacy Policy</a>.</p>`;
+  document.getElementById('sn').focus();
+  const sp=document.getElementById('sp'), meter=document.getElementById('meter');
+  sp.addEventListener('input',()=>{ const v=sp.value; const sc=!v?0:(v.length>=8)+(/[A-Z]/.test(v)&&/[a-z]/.test(v))+(/\d|[^A-Za-z]/.test(v));
+    meter.dataset.s=v?Math.max(1,sc):0; meter.querySelector('span').textContent=v?['','Weak','Good','Strong'][Math.max(1,sc)]:''; });
+  document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault(); clearErrs(e.target);
+    const n=document.getElementById('sn').value.trim(), em=document.getElementById('se').value.trim().toLowerCase(), p=sp.value; let ok=true;
+    if(n.length<2){fieldErr('sn','Please enter your name');ok=false;}
+    if(!EMAIL.test(em)){fieldErr('se','Enter a valid email address');ok=false;}
+    else if(accts()[em]){fieldErr('se','An account with this email already exists. Sign in instead.');ok=false;}
+    if(p.length<8){fieldErr('sp','Password must be at least 8 characters');ok=false;}
+    if(!ok) return;
+    store.set('mg_accts',{...accts(),[em]:{name:n,pw:p}});
+    setUser({name:n,email:em,news:document.getElementById('news').checked}); lastEmail=em;
+    toast('Welcome to Magithi!'); go();
+  });
+}
+function forgotView(){
+  const f=document.getElementById('authForm');
+  f.innerHTML = `<button class="linkbtn back" data-mode="in">${ic('left')}Back to sign in</button>
+    <h1>Reset your password</h1><p class="sub">Enter the email you signed up with and we'll send you a link to set a new password.</p>
+    <form id="ff" class="aform" novalidate>
+      <div class="field"><label for="fe">Email address</label><input id="fe" type="email" autocomplete="email" placeholder="you@example.com" value="${lastEmail}"><span class="ferr"></span></div>
+      <button class="big">Send reset link ${ic('arrow')}</button></form>`;
+  document.getElementById('fe').focus();
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault(); clearErrs(e.target);
+    const em=document.getElementById('fe').value.trim();
+    if(!EMAIL.test(em)){fieldErr('fe','Enter a valid email address');return;}
+    lastEmail=em.toLowerCase();
+    f.innerHTML = `<div class="sent"><span class="art">${ic('check')}</span><h1>Check your inbox</h1>
+      <p class="sub">If an account exists for <b style="color:var(--ink)">${em.replace(/</g,'&lt;')}</b>, you'll get an email with a link to reset your password. The link expires in 30 minutes.</p>
+      <button class="big" data-mode="in">Back to sign in ${ic('arrow')}</button>
+      <p class="switch">Didn't get it? Check your spam folder or <button class="linkbtn" data-mode="forgot">try again</button>.</p></div>`;
+  });
+}
+app.addEventListener('click',e=>{
+  const m=e.target.closest('[data-mode]'); if(m && app.querySelector('.auth')){ e.preventDefault(); const v=m.dataset.mode; v==='new'?signupView():v==='forgot'?forgotView():loginView();
+    crumb.querySelector('b').textContent = v==='new'?'Create account':v==='forgot'?'Reset password':'Sign in'; return; }
+  const ey=e.target.closest('[data-eye]'); if(ey){ const i=document.getElementById(ey.dataset.eye), show=i.type==='password'; i.type=show?'text':'password';
+    ey.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${show?eyeOff:eye}</svg>`; ey.setAttribute('aria-label',show?'Hide password':'Show password'); }
+});
+
+/* ================= DASHBOARD ================= */
+const TABS = [['overview','Overview','home'],['orders','My orders','box'],['addresses','Addresses','pin'],['profile','Profile','user']];
+function go(){ const u=user(); if(!u.name){ signIn(); return; } dash(); }
+function dash(){
+  syncReview('in');
+  const u=user(); const tab=(location.hash.slice(1)||'overview'); const cur=TABS.find(t=>t[0]===tab)?tab:'overview';
+  crumb.innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<a href="account.html#overview">My account</a>${cur!=='overview'?`${ic('chevr')}<b>${TABS.find(t=>t[0]===cur)[1]}</b>`:''}`;
+  const wn=Object.keys(getWish()).length;
+  app.innerHTML = `<div class="dash">
+    <aside class="side-nav">
+      <div class="me"><span class="av">${initials(u.name)}</span><div><b>${u.name}</b><small>${u.email||''}</small></div></div>
+      <nav aria-label="Account">
+        ${TABS.map(([k,l,i])=>`<a href="#${k}" class="${cur===k?'on':''}">${extra[i]?xi(i):ic(i)}${l}${k==='orders'?`<i>${ORDERS.length}</i>`:''}</a>`).join('')}
+        <a href="wishlist.html">${ic('heart')}Wishlist<i>${wn}</i></a>
+        <div class="out"><button id="logout">${xi('out')}Sign out</button></div>
+      </nav>
+    </aside>
+    <section class="panel" id="panel"></section></div>`;
+  ({overview,orders,addresses,profile})[cur]();
+  document.getElementById('logout').onclick=()=>{ localStorage.removeItem('mg_user'); toast('You have been signed out'); history.replaceState(null,'',location.pathname); signIn(); };
+  window.scrollTo({top:0});
+}
+
+function orderCard(o,open){
+  const st = o.step>=4 ? `<span class="pill done"><i></i>Delivered</span>` : `<span class="pill ship"><i></i>${STEPS[o.step][0]}</span>`;
+  const n = o.items.reduce((a,[,q])=>a+q,0);
+  return `<article class="order ${open?'open':''}" data-o="${o.id}">
+    <div class="ohead"><div>Order<b>#${o.id}</b></div><div>Placed on<b>${o.date}</b></div><div>Total<b>${rs(orderTotal(o))}</b></div><div class="st">${st}</div></div>
+    <div class="obody"><div>
+        <div class="oitems">${o.items.map(([id])=>{const p=byId(id);return `<a class="oit" href="product.html?id=${id}" style="background:${catOf(p.cat).soft}" title="${p.name}">${pack(p,'')}</a>`}).join('')}</div>
+        <p class="onames"><b>${o.eta}</b> · ${n} item${n>1?'s':''}: ${o.items.map(([id,q])=>`${byId(id).name}${q>1?` × ${q}`:''}`).join(', ')}</p></div>
+      <div class="oacts">${o.step<4?`<button class="btn btn-g" data-track="${o.id}">${ic('truck')}Track order</button>`:`<button class="btn btn-g" data-re="${o.id}">${ic('cart')}Buy again</button>`}
+        <button class="btn btn-o" data-track="${o.id}">${o.step<4?'Order details':'View details'}</button></div></div>
+    <div class="track"><div class="tl"><span class="fill" style="width:${o.step*20}%"></span>
+      ${STEPS.map(([l,i],k)=>`<div class="${k<o.step||o.step===4?'ok':k===o.step?'now':''}"><i>${extra[i]?xi(i):ic(i)}</i>${l}${k<=o.step?`<small>${k===o.step&&o.step<4?'In progress':'Done'}</small>`:''}</div>`).join('')}</div></div>
+  </article>`;
+}
+
+function overview(){
+  const u=user(), p=document.getElementById('panel'), a=addrs().find(x=>x.def)||addrs()[0];
+  const cartN=Object.values(getCart()).reduce((x,y)=>x+y,0);
+  const hr=new Date().getHours(), greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  p.innerHTML = `<div class="hello"><div><h2>${greet}, ${u.name.split(' ')[0]}</h2><p>Here's what's happening with your Magithi orders.</p></div><a class="btn btn-g" href="category.html">Shop now ${ic('arrow')}</a></div>
+    <div class="stats">
+      <a class="stat" href="#orders">${xi('box')}<b>${ORDERS.length}</b><span>Orders placed</span></a>
+      <a class="stat" href="#orders">${ic('truck')}<b>${ORDERS.filter(o=>o.step<4).length}</b><span>On the way</span></a>
+      <a class="stat" href="wishlist.html">${ic('heart')}<b>${Object.keys(getWish()).length}</b><span>In wishlist</span></a>
+      <a class="stat" href="cart.html">${ic('cart')}<b>${cartN}</b><span>In cart</span></a>
+    </div>
+    <div class="box" style="margin-bottom:20px;padding:0;overflow:hidden"><h3 style="padding:20px 22px 0;margin-bottom:14px">Latest order <a href="#orders">View all orders →</a></h3><div class="latest">${orderCard(ORDERS[0],true)}</div></div>
+    <div class="two">
+      <div class="box"><h3>Default address <a href="#addresses">Manage →</a></h3>
+        ${a?`<b>${a.name}</b><p style="color:var(--muted);font-size:14px;line-height:1.6;margin-top:4px">${a.line}<br>${a.city}, ${a.state} ${a.pin}<br>+91 ${a.phone}</p>`:`<p style="color:var(--muted)">No address saved yet.</p>`}</div>
+      <div class="box" style="background:#fdf7ea"><h3>Refer a friend</h3>
+        <p style="font-size:14px;line-height:1.6;color:var(--muted);margin-bottom:16px">Share Magithi with family and friends. They get 10% off, and you get ₹100 credit on their first order.</p>
+        <button class="btn btn-o" onclick="MG.toast('Referral link copied')">Copy invite link</button></div>
+    </div>`;
+}
+
+function orders(){
+  const p=document.getElementById('panel');
+  p.innerHTML = `<div class="ph"><div><h2>My orders</h2><p>Track, view details or reorder your favourites.</p></div></div>
+    ${ORDERS.map((o,i)=>orderCard(o,i===0)).join('')}`;
+}
+
+function addresses(){
+  const p=document.getElementById('panel'), list=addrs();
+  p.innerHTML = `<div class="ph"><div><h2>Saved addresses</h2><p>Manage where your orders are delivered.</p></div></div>
+    <div class="agrid">${list.map(a=>`<div class="addr ${a.def?'def':''}"><span class="tag">${a.def?'Default · ':''}${a.tag}</span><b>${a.name}</b>
+      <p>${a.line}<br>${a.city}, ${a.state} ${a.pin}<br>+91 ${a.phone}</p>
+      <div class="acts"><button class="linkbtn" data-ed="${a.id}">${xi('edit')}Edit</button>${a.def?'':`<button class="linkbtn" data-def="${a.id}">${ic('check')}Set as default</button><button class="linkbtn red" data-del="${a.id}">${ic('x')}Remove</button>`}</div></div>`).join('')}
+      <button class="addnew" data-ed="new"><span>+</span>Add a new address</button></div>`;
+}
+
+function addrForm(id){
+  const a = id==='new' ? {tag:'Home',name:user().name,phone:user().phone||'',line:'',city:'',state:'Tamil Nadu',pin:'',def:!addrs().length} : addrs().find(x=>x.id==id);
+  const m=document.getElementById('modal'), b=document.getElementById('mbox');
+  b.innerHTML = `<h3 id="mtitle">${id==='new'?'Add a new address':'Edit address'}<button data-close aria-label="Close">${ic('x')}</button></h3>
+    <form id="af" class="fgrid2">
+      <div class="field"><label for="a1">Full name</label><input id="a1" name="name" required value="${a.name||''}"></div>
+      <div class="field"><label for="a2">Mobile number</label><input id="a2" name="phone" required inputmode="numeric" value="${a.phone||''}"></div>
+      <div class="field full"><label for="a3">House no, street, area</label><input id="a3" name="line" required value="${a.line}"></div>
+      <div class="field"><label for="a4">Pincode</label><input id="a4" name="pin" required inputmode="numeric" maxlength="6" value="${a.pin}"></div>
+      <div class="field"><label for="a5">City</label><input id="a5" name="city" required value="${a.city}"></div>
+      <div class="field"><label for="a6">State</label><select id="a6" name="state">${['Tamil Nadu','Kerala','Karnataka','Andhra Pradesh','Telangana','Puducherry','Maharashtra','Delhi','Other'].map(s=>`<option ${s===a.state?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field"><label>Address type</label><div class="radios">${['Home','Office','Other'].map(t=>`<label><input type="radio" name="tag" value="${t}" ${t===a.tag?'checked':''}><span>${t}</span></label>`).join('')}</div></div>
+      <label class="chk full"><input type="checkbox" name="def" ${a.def?'checked':''}>Make this my default address</label>
+      <div class="factions full"><button class="btn btn-g">Save address</button><button type="button" class="btn btn-o" data-close>Cancel</button></div>
+    </form>`;
+  m.classList.add('on'); b.querySelector('input').focus();
+  b.querySelector('#af').addEventListener('submit',e=>{e.preventDefault();
+    const fd=Object.fromEntries(new FormData(e.target)); if(!/^\d{6}$/.test(fd.pin)){toast('Enter a valid 6-digit pincode');return;}
+    let list=addrs(); const rec={...a,...fd,def:!!fd.def,id:id==='new'?Date.now():a.id};
+    if(rec.def) list=list.map(x=>({...x,def:false}));
+    list = id==='new' ? [...list,rec] : list.map(x=>x.id==a.id?rec:x);
+    if(!list.some(x=>x.def)) list[0].def=true;
+    setAddrs(list); m.classList.remove('on'); addresses(); toast('Address saved');});
+}
+
+function profile(){
+  const u=user(), p=document.getElementById('panel');
+  p.innerHTML = `<div class="ph"><div><h2>Profile</h2><p>Your personal details and preferences.</p></div></div>
+    <form class="box" id="pf2"><div class="fgrid2">
+      <div class="field"><label for="p1">Full name</label><input id="p1" name="name" value="${u.name}" required></div>
+      <div class="field"><label for="p2">Email address</label><div style="position:relative"><input id="p2" value="${u.email||''}" readonly style="width:100%;background:var(--cream)"><span class="verified">${ic('check')}Verified</span></div></div>
+      <div class="field"><label for="p3">Mobile number <span style="font-weight:400">(for delivery updates)</span></label><input id="p3" name="phone" type="tel" inputmode="numeric" value="${u.phone||''}" placeholder="98765 43210"></div>
+      <div class="field"><label for="p4">Date of birth <span style="font-weight:400">(for a birthday treat)</span></label><input id="p4" name="dob" type="date" value="${u.dob||''}"></div>
+      <div class="full" style="display:grid;gap:10px;margin-top:6px">
+        <label class="chk"><input type="checkbox" name="wa" ${u.wa!==false?'checked':''}>Send order updates on WhatsApp</label>
+        <label class="chk"><input type="checkbox" name="news" ${u.news?'checked':''}>Email me recipes, offers and new launches</label></div>
+    </div><div class="factions"><button class="btn btn-g">Save changes</button></div></form>
+    <form class="box" id="pwf" style="margin-top:20px" novalidate><h3 style="font-size:20px;margin-bottom:4px">Change password</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:18px">Use at least 8 characters. Avoid passwords you use on other sites.</p>
+      <div class="fgrid2">
+        <div class="field full"><label for="c1">Current password</label>${pw('c1','current-password','Current password')}<span class="ferr"></span></div>
+        <div class="field"><label for="c2">New password</label>${pw('c2','new-password','At least 8 characters')}<span class="ferr"></span></div>
+        <div class="field"><label for="c3">Confirm new password</label>${pw('c3','new-password','Type it again')}<span class="ferr"></span></div>
+      </div><div class="factions"><button class="btn btn-o">Update password</button></div></form>`;
+  document.getElementById('pf2').addEventListener('submit',e=>{e.preventDefault();
+    const fd=new FormData(e.target); setUser({...user(),name:fd.get('name').trim()||u.name,phone:fd.get('phone').trim(),dob:fd.get('dob'),wa:!!fd.get('wa'),news:!!fd.get('news')});
+    toast('Profile updated'); dash();});
+  document.getElementById('pwf').addEventListener('submit',e=>{e.preventDefault(); const f=e.target; clearErrs(f);
+    const [c1,c2,c3]=['c1','c2','c3'].map(id=>document.getElementById(id).value), all=accts(), acct=all[u.email]; let ok=true;
+    if(!c1){fieldErr('c1','Enter your current password');ok=false;} else if(acct && acct.pw!==c1){fieldErr('c1','Current password is incorrect');ok=false;}
+    if(c2.length<8){fieldErr('c2','Must be at least 8 characters');ok=false;}
+    if(c3!==c2){fieldErr('c3','Passwords do not match');ok=false;}
+    if(!ok) return;
+    store.set('mg_accts',{...all,[u.email]:{name:u.name,...acct,pw:c2}}); f.reset(); toast('Password updated');});
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-track]'); if(t){ t.closest('.order').classList.toggle('open'); return; }
+  const r=e.target.closest('[data-re]'); if(r){ const o=ORDERS.find(x=>x.id===r.dataset.re); o.items.forEach(([id,q])=>setQty(id,(getCart()[id]||0)+q)); toast(`${o.items.length} item${o.items.length>1?'s':''} added to cart`); return; }
+  const ed=e.target.closest('[data-ed]'); if(ed){ addrForm(ed.dataset.ed); return; }
+  const df=e.target.closest('[data-def]'); if(df){ setAddrs(addrs().map(x=>({...x,def:x.id==df.dataset.def}))); addresses(); toast('Default address updated'); return; }
+  const dl=e.target.closest('[data-del]'); if(dl){ if(confirm('Remove this address?')){ setAddrs(addrs().filter(x=>x.id!=dl.dataset.del)); addresses(); } }
+});
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal'||e.target.closest('[data-close]')) e.currentTarget.classList.remove('on'); });
+addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('modal').classList.remove('on'); });
+addEventListener('hashchange',()=>{ if(user().name) dash(); else signIn(); });
+
+/* prototype: account.html?demo signs in the sample customer so the dashboard can be reviewed directly */
+if(new URLSearchParams(location.search).has('demo')){
+  store.set('mg_accts',{...accts(),'priya@example.com':{name:'Priya Raman',pw:'Ragi2026!'}});
+  setUser({name:'Priya Raman',email:'priya@example.com',phone:'98765 43210',...(user().email==='priya@example.com'?user():{})});
+  history.replaceState(null,'',location.pathname+location.hash);
+}
+go();
+
+reviewPanel('Account page',[{label:'Account state',key:'s',cur:user().name?'in':'out',opts:[{t:'Signed out',v:'out'},{t:'Signed in',v:'in'}],
+  on:v=>{ if(v==='out'){ localStorage.removeItem('mg_user'); signIn(); } else { if(!user().name) setUser({name:'Priya Raman',phone:'9876543210',email:'priya@example.com'}); dash(); } }}]);
+</script>
+</body>
+</html>

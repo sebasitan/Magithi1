@@ -1,0 +1,263 @@
+/* Magithi v2 — shared data + components (home + category) */
+(function(){
+const P = {
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  heart:'<path d="M12 20s-7-4.4-9-9.2C1.7 7.4 4 4 7.4 4c2 0 3.6 1.2 4.6 2.8C13 5.2 14.6 4 16.6 4 20 4 22.3 7.4 21 10.8 19 15.6 12 20 12 20z"/>',
+  cart:'<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17.5" cy="20.5" r="1.3"/>',
+  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+  truck:'<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  leaf:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19 13 11"/>',
+  flask:'<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+  shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  left:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  chevr:'<path d="m9 6 6 6-6 6"/>',
+  chevl:'<path d="m15 6-6 6 6 6"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  gift:'<path d="M4 10h16v11H4zM2 7h20v3H2zM12 7v14M12 7S10 3 7.5 3 5 5.5 7 7M12 7s2-4 4.5-4S19 5.5 17 7"/>',
+  filter:'<path d="M4 5h16l-6 8v6l-4 1v-7z"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  home:'<path d="M3 11 12 4l9 7M5 10v10h14V10"/>',
+  hands:'<path d="M12 21c-4-2-8-5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-4 8-8 10z"/>',
+  pot:'<path d="M4 10h16l-1.5 9a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7zM3 10h18M9 6c0-1.5 1-2 1-3M14 6c0-1.5 1-2 1-3"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  quote:'<path d="M9 7H5v6h4c0 2-1 3-3 4M19 7h-4v6h4c0 2-1 3-3 4"/>'
+};
+const ic = (n,c='i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const SOC = {
+  fb:'<svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v8h4v-8h3l1-4h-4V8.5c0-.3.2-.5.5-.5z"/></svg>',
+  ig:'<svg viewBox="0 0 24 24"><path d="M12 7.3A4.7 4.7 0 1 0 12 16.7 4.7 4.7 0 0 0 12 7.3zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM17 6a1.1 1.1 0 1 0 0 2.2A1.1 1.1 0 0 0 17 6zM21.9 7.4c-.1-1.6-.4-3-1.6-4.1C19.2 2.1 17.8 1.8 16.2 1.7 14.6 1.6 9.4 1.6 7.8 1.7c-1.6.1-3 .4-4.1 1.6C2.5 4.4 2.2 5.8 2.1 7.4 2 9 2 14.2 2.1 15.8c.1 1.6.4 3 1.6 4.1 1.1 1.1 2.5 1.5 4.1 1.6 1.6.1 6.8.1 8.4 0 1.6-.1 3-.4 4.1-1.6 1.1-1.1 1.5-2.5 1.6-4.1.1-1.6.1-6.8 0-8.4z"/></svg>',
+  yt:'<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3z"/></svg>'
+};
+
+/* ---------- CATALOG ---------- */
+const CATS = [
+  {id:'healthy-foods', name:'Healthy Foods', tag:'Naturally crafted', body:'#b5652a', fills:['#9b4f3a','#d9b26a','#efe2c4','#6b2f2a','#c99a52'], w:['500g','1kg'], base:85,
+   img:'img/cat-healthy-foods-1400.webp', soft:'#fbeee2',
+   items:['Ragi Flour','Kambu Flour','Thinai Rice','Samai Rice','Varagu Rice','Kuthiraivali Rice','Mappillai Samba Rice','Karuppu Kavuni Rice','Palm Jaggery (Karupatti)','Jaggery Powder','Sprouted Green Gram','Millet Noodles']},
+  {id:'health-mix', name:'Traditional Health Mix', tag:'High protein', body:'#8a6d2f', fills:['#d8c09a','#c7a77a','#b98d62','#e3d2b0'], w:['250g','500g'], base:149,
+   img:'img/cat-health-mix-1400.webp', soft:'#f6efdd',
+   items:['Sathu Maavu Health Mix','Multigrain Health Mix','Ragi Malt','Kids Health Mix','Sprouted Ragi Mix','Badam Health Mix','Moringa Health Mix','Kambu Koozh Mix','Diabetic Care Mix','Protein Power Mix','Nuts & Seeds Mix','Karupatti Health Mix']},
+  {id:'herbal', name:'Herbal Powders', tag:'Traditional ingredients', body:'#3f7a2a', fills:['#7d9a3a','#c9a62a','#8aa64a','#e2b13a','#6b8a32','#b34a5a'], w:['100g','250g'], base:79,
+   img:'img/cat-herbal-1400.webp', soft:'#ecf4e2',
+   items:['Moringa Leaf Powder','Aavaram Poo Powder','Nilavembu Powder','Thoothuvalai Powder','Vallarai Powder','Karisalankanni Powder','Amla Powder','Turmeric Powder','Curry Leaf Powder','Neem Leaf Powder','Hibiscus Powder','Triphala Powder']},
+  {id:'snacks', name:'Traditional Snacks', tag:'Made the old way', body:'#c2452d', fills:['#e0a43a','#d38a2e','#8c5a2b','#e7c46a'], w:['200g','400g'], base:99,
+   img:'img/cat-snacks-1400.webp', soft:'#fdeae3',
+   items:['Kai Murukku','Thattai','Ragi Murukku','Kambu Laddu','Ellu Urundai','Kadalai Mittai','Athirasam','Ribbon Pakoda','Millet Mixture','Banana Chips','Ragi Cookies','Thinai Laddu']},
+  {id:'breakfast', name:'Breakfast & Podi', tag:'Ready in minutes', body:'#d08a1c', fills:['#e2a238','#c8792c','#6d7a2c','#b85a2a','#efe0b8'], w:['100g','250g'], base:65,
+   img:'img/1543376798-62-900.webp', soft:'#fdf2dc',
+   items:['Idly Podi','Paruppu Podi','Karuveppilai Podi','Ellu Podi','Poondu Podi','Kollu Podi','Ragi Dosa Mix','Kambu Idly Mix','Adai Mix','Millet Upma Mix','Pongal Mix','Puttu Flour']},
+  {id:'cooking', name:'Cooking Essentials', tag:'Pure & unadulterated', body:'#2f6014', fills:['#c8541f','#a52a1a','#9c7a3a','#e7b52a','#5a3a2a','#f2dfa0'], w:['250g','500g'], base:89,
+   img:'img/1771541897176-1800.webp', soft:'#eef4e6',
+   items:['Sambar Powder','Rasam Powder','Chilli Powder','Coriander Powder','Garam Masala','Chicken Masala','Groundnut Oil (Cold-pressed)','Gingelly Oil (Cold-pressed)','Coconut Oil (Cold-pressed)','Rock Salt','Seedless Tamarind','Black Pepper']}
+];
+const rs = n => '₹'+(+n).toFixed(2);
+const PRODUCTS = [];
+CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
+  const seed = (ci*13 + i*7) % 11;
+  const price = Math.round((c.base + seed*9 + (i%3)*15)/1)*1;
+  const isOil = /Oil/.test(n);
+  const off = [0,0,10,0,15,0,0,20,0,0,5,0][(i+ci)%12];
+  PRODUCTS.push({
+    id:`${c.id}-${i}`, cat:c.id, name:n, fill:c.fills[i%c.fills.length], body:c.body,
+    w: isOil ? ['500ml','1L'] : c.w,
+    price: isOil ? 240 + i*12 : price,
+    mrp: off ? Math.round(price/(1-off/100)) : 0, off,
+    rating: (4.2 + ((ci+i*3)%8)/10).toFixed(1), reviews: 18 + ((ci*31+i*17)%240),
+    badge: i===0||i===3 ? 'best' : (i===9 ? 'new' : (off ? 'off' : '')),
+    pop: ((ci*5+i*11)%17), date: (i*7+ci*3)%23
+  });
+}));
+
+
+/* ---------- CATEGORY ICONS (flat illustrated, sample style) ---------- */
+const O='stroke="#4a3418" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"';
+const CICON = {
+  'healthy-foods':`<path d="M24 45V13" ${O} fill="none"/><path d="M24 30c-5 0-9-3-11-7 5-1 9 2 11 7zM24 30c5 0 9-3 11-7-5-1-9 2-11 7z" fill="#7cb342" ${O}/>`+
+    [[24,9,0],[19.5,15,-28],[28.5,15,28],[19.5,22,-28],[28.5,22,28]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="5.2" transform="rotate(${r} ${x} ${y})" fill="#f0b443" ${O}/>`).join(''),
+  'health-mix':`<path d="M13 21c1.5-6 5.5-9 11-9s9.5 3 11 9z" fill="#ecd7a9" ${O}/><circle cx="20" cy="16" r=".9" fill="#b9935a"/><circle cx="27" cy="15" r=".9" fill="#b9935a"/><circle cx="24" cy="18" r=".9" fill="#b9935a"/>
+    <path d="M7 21h34c0 9.5-7.5 16-17 16S7 30.5 7 21z" fill="#c9773a" ${O}/><path d="M11 25h26" stroke="#e9a466" stroke-width="1.6" fill="none"/><path d="M18 37h12l-1.5 4.5h-9z" fill="#9b5a28" ${O}/><path d="M33 8 26 19" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/>`,
+  'herbal':`<path d="M23 43C10 37 7 23 13 9c11 4 15 17 10 34z" fill="#8bc34a" ${O}/><path d="M23 43c-1-11-4-21-9-30" ${O} fill="none" stroke="#5a8a28"/>
+    <path d="M25 43c13-5 17-18 11-31-10 4-15 15-11 31z" fill="#4f8a24" ${O}/><path d="M25 43c2-10 5-19 10-28" stroke="#9ccc65" stroke-width="1.4" fill="none"/>`,
+  'snacks':`<ellipse cx="24" cy="35" rx="16" ry="6" fill="#c97a22" ${O}/><ellipse cx="24" cy="29" rx="16" ry="6" fill="#e39a32" ${O}/><ellipse cx="24" cy="23" rx="16" ry="6" fill="#f4bd52" ${O}/>
+    <path d="M24 23c-2 0-3-1-2-2s4-1 5 0 0 4-3 4-7-1-7-3 4-5 9-4 8 3 6 6" stroke="#b5701c" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
+  'breakfast':`<ellipse cx="24" cy="31" rx="19" ry="8" fill="#dfe6e0" ${O}/><ellipse cx="24" cy="30" rx="15" ry="5.5" fill="#f4f6f2" stroke="#b9c2ba" stroke-width="1"/>
+    <path d="M10 27c0-5 3-8 7-8s7 3 7 8z" fill="#fffaf0" ${O}/><path d="M18 26c0-5 3-8 7-8s7 3 7 8z" fill="#fffdf6" ${O}/><path d="M26 28c0-5 3-8 7-8s6 3 6 8z" fill="#fffaf0" ${O}/>
+    <circle cx="36" cy="33" r="3.5" fill="#7cb342" ${O}/><circle cx="13" cy="33" r="3" fill="#e8742a" ${O}/>`,
+  'cooking':`<path d="M10 21h28v11a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="#7aa64a" ${O}/><path d="M10 26h28" stroke="#5e8a34" stroke-width="1.4"/>
+    <path d="M14 19a10 6.5 0 0 1 20 0z" fill="#a5cc6b" ${O}/><path d="M7 20h34" ${O} stroke-width="2.4" fill="none"/><circle cx="24" cy="11.5" r="2.2" fill="#a5cc6b" ${O}/>
+    <path d="M10 25H6.5M38 25h3.5" ${O} stroke-width="2.4"/><path d="M19 6c-1-1.5 1-2.5 0-4M29 6c-1-1.5 1-2.5 0-4" stroke="#b9b2a2" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+};
+const catIcon = id => `<svg class="cicon" viewBox="0 0 48 48" aria-hidden="true">${CICON[id]||''}</svg>`;
+
+/* ---------- PACK ARTWORK (placeholder for real pack shots) ---------- */
+let gid = 0;
+function wrapName(n){
+  const words = n.replace(/\(.*\)/,'').trim().split(' '); const lines=[''];
+  words.forEach(w=>{ const l=lines[lines.length-1]; if((l+' '+w).trim().length>12 && l) lines.push(w); else lines[lines.length-1]=(l+' '+w).trim(); });
+  return lines.slice(0,3);
+}
+function pack(p, cls='pack'){
+  const id = 'pk'+(gid++); const lines = wrapName(p.name); const fs = lines.length>2?13:15;
+  const ty = 112 - (lines.length-1)*fs/2;
+  const dots = Array.from({length:14},(_,k)=>`<circle cx="${82+((k*37)%36)}" cy="${178+((k*23)%30)}" r="${1+(k%3)*.6}" fill="rgba(255,255,255,.35)"/>`).join('');
+  return `<svg class="${cls}" viewBox="0 0 200 240" role="img" aria-label="${p.name} pack">
+  <defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".12"/></linearGradient>
+  <clipPath id="${id}c"><circle cx="100" cy="192" r="25"/></clipPath></defs>
+  <path d="M32 26q0-10 10-10h116q10 0 10 10l7 196q0 10-10 10H35q-10 0-10-10z" fill="${p.body}"/>
+  <path d="M32 26q0-10 10-10h116q10 0 10 10l7 196q0 10-10 10H35q-10 0-10-10z" fill="url(#${id})"/>
+  <rect x="32" y="16" width="136" height="14" rx="4" fill="#000" opacity=".14"/>
+  <path d="M40 23h120" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/>
+  <circle cx="100" cy="23" r="3.2" fill="#fff" opacity=".85"/>
+  <rect x="44" y="42" width="112" height="118" rx="12" fill="#fffdf6"/>
+  <g transform="translate(64 50)"><path d="M6 14c0-7 5-11 12-11 0 7-4 12-11 12" fill="#6cb51e"/><text x="21" y="14" font-family="Inter,sans-serif" font-weight="800" font-size="15" fill="#2f6014">Magithi</text></g>
+  <path d="M56 72h88" stroke="#2f6014" stroke-opacity=".25"/>
+  <text text-anchor="middle" font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="${fs}" fill="#1b1f17">${lines.map((l,k)=>`<tspan x="100" y="${ty+k*(fs+3)}">${l}</tspan>`).join('')}</text>
+  <text x="100" y="150" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7.5" letter-spacing="1.2" fill="#4f8a24">100% NATURAL</text>
+  <circle cx="100" cy="192" r="28" fill="#fff" opacity=".9"/>
+  <g clip-path="url(#${id}c)"><rect x="70" y="160" width="60" height="60" fill="${p.fill}"/>${dots}<ellipse cx="92" cy="182" rx="14" ry="7" fill="#fff" opacity=".18"/></g>
+  <text x="160" y="224" text-anchor="end" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#fff" opacity=".85">${p.w[0]}</text>
+</svg>`;
+}
+
+/* ---------- CART / WISHLIST STATE ---------- */
+const store = {
+  get(k){ try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}} },
+  set(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
+};
+let cart = store.get('mg_cart'), wish = store.get('mg_wish');
+const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
+function syncCounts(bump){
+  document.querySelectorAll('[data-cnt=cart]').forEach(e=>{e.textContent=cartCount(); if(bump){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}});
+  document.querySelectorAll('[data-cnt=wish]').forEach(e=>e.textContent=Object.keys(wish).length);
+}
+let tt;
+function toast(msg){
+  let t=document.querySelector('.toast'); if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
+  t.innerHTML=ic('check')+msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+const priceFor = (p,k) => ({pr: k?Math.round(p.price*2.1/5)*5:p.price, m: p.mrp?(k?Math.round(p.mrp*2.1/5)*5:p.mrp):0});
+function addToCart(id,n){
+  cart[id]=(cart[id]||0)+n; store.set('mg_cart',cart);
+  document.querySelectorAll(`.pcard[data-id="${id}"] .buy`).forEach(b=>b.innerHTML=buyArea(PRODUCTS.find(x=>x.id===id)));
+  syncCounts(true);
+}
+/* ---------- PRODUCT CARD ---------- */
+const catOf = id => CATS.find(c=>c.id===id);
+function buyArea(p){
+  const q = cart[p.id]||0;
+  return q ? `<div class="qty"><button data-dec="${p.id}" aria-label="Decrease">−</button><span>${q}</span><button data-inc="${p.id}" aria-label="Increase">+</button></div>`
+           : `<button class="add" data-add="${p.id}">${ic('cart')}<span class="t">Add to Cart</span></button>`;
+}
+function card(p){
+  const b = p.badge==='best'?'<span class="badge best">Bestseller</span>':p.badge==='new'?'<span class="badge new">New</span>':p.off?`<span class="badge off">${p.off}% OFF</span>`:'';
+  return `<article class="pcard" data-id="${p.id}">
+    <a class="pimg" href="product.html?id=${p.id}" aria-label="${p.name}">${pack(p)}</a>${b}
+    <button class="wish ${wish[p.id]?'on':''}" data-wish="${p.id}" aria-label="Add to wishlist">${ic('heart')}</button>
+    <div class="pbody">
+      <span class="pcat">${catOf(p.cat).name}</span>
+      <a href="product.html?id=${p.id}" class="pname">${p.name}</a>
+      <div class="pmeta"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>(${p.reviews})</div>
+      <div class="wts">${p.w.map((w,k)=>`<button class="${k?'':'on'}" data-w="${k}">${w}</button>`).join('')}</div>
+      <div class="pfoot"><div class="price" data-price>${rs(p.price)}${p.mrp?`<s>${rs(p.mrp)}</s>`:''}</div><div class="buy">${buyArea(p)}</div></div>
+    </div></article>`;
+}
+document.addEventListener('click',e=>{
+  const t = e.target.closest('[data-add],[data-inc],[data-dec],[data-wish],[data-w]'); if(!t) return;
+  e.preventDefault();
+  if(t.dataset.w!==undefined){
+    const c=t.closest('.pcard'), p=PRODUCTS.find(x=>x.id===c.dataset.id), k=+t.dataset.w;
+    c.querySelectorAll('.wts button').forEach((b,i)=>b.classList.toggle('on',i===k));
+    const {pr,m}=priceFor(p,k);
+    c.querySelector('[data-price]').innerHTML=`${rs(pr)}${m?`<s>${rs(m)}</s>`:''}`; return;
+  }
+  if(t.dataset.wish){ const id=t.dataset.wish; if(wish[id]) delete wish[id]; else {wish[id]=1; toast('Saved to wishlist');} store.set('mg_wish',wish); t.classList.toggle('on',!!wish[id]); syncCounts(); return; }
+  const id = t.dataset.add||t.dataset.inc||t.dataset.dec;
+  if(t.dataset.add||t.dataset.inc){ cart[id]=(cart[id]||0)+1; if(t.dataset.add) toast(`${PRODUCTS.find(x=>x.id===id).name} added to cart`); }
+  else { cart[id]--; if(cart[id]<=0) delete cart[id]; }
+  store.set('mg_cart',cart);
+  document.querySelectorAll(`.pcard[data-id="${id}"] .buy`).forEach(b=>b.innerHTML=buyArea(PRODUCTS.find(x=>x.id===id)));
+  syncCounts(true);
+});
+
+/* ---------- HEADER / FOOTER ---------- */
+function header(active){
+  const catLinks = CATS.map(c=>`<a href="category.html?c=${c.id}"><span class="dot" style="background:${c.soft}">${catIcon(c.id)}</span><span>${c.name}<small>${c.tag}</small></span></a>`).join('');
+  return `
+  <div class="topbar"><div class="wrap">
+    <div class="offers"><span>${ic('tag')}Get 5% OFF on your first order</span><span>${ic('truck')}Free Shipping Above ₹999</span><span>${ic('leaf')}100% Natural</span><span>${ic('flask')}No Added Chemicals</span><span>${ic('pot')}Traditional Recipes</span></div>
+    <div class="social">Follow us&nbsp; <a class="yt" href="#" aria-label="YouTube">${SOC.yt}</a><a class="fb" href="#" aria-label="Facebook">${SOC.fb}</a><a class="ig" href="#" aria-label="Instagram">${SOC.ig}</a></div>
+  </div></div>
+  <header class="header" id="hdrBar">
+    <div class="wrap hrow">
+      <a class="logo" href="home.html"><img src="logo.webp" alt="Magithi — Grow Naturally Everyday"></a>
+      <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='category.html?q='+encodeURIComponent(this.q.value)"><input name="q" placeholder="Search for health mix, podi, millets…" aria-label="Search products"><button aria-label="Search">${ic('search')}</button></form>
+      <div class="hright">
+        <div class="help"><span class="ic">${ic('phone')}</span><span>For help call now<b>+91 99441 12252</b></span></div>
+        <nav class="hicons"><a href="account.html" class="${active==='account'?'on':''}">${ic('user')}<span>Account</span></a><a href="wishlist.html" class="${active==='wish'?'on':''}">${ic('heart')}<span>Wishlist</span><i class="cnt" data-cnt="wish">0</i></a><a href="cart.html" class="${active==='cart'?'on':''}">${ic('cart')}<span>Cart</span><i class="cnt" data-cnt="cart">0</i></a>
+        <button class="mtoggle" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">${ic('menu')}</button></nav>
+      </div>
+    </div>
+    <div class="nav"><div class="wrap">
+      <div class="dd"><button class="catbtn">${ic('menu')} All Categories ${ic('chev')}</button><div class="menu">${catLinks}</div></div>
+      <div class="navlinks">
+        <a href="home.html" class="${active==='home'?'on':''}">Home</a>
+        <a href="category.html" class="${active==='shop'?'on':''}">Shop</a>
+        <a href="category.html?best=1">Best Sellers</a>
+        <a href="category.html?sort=new">New Arrivals</a>
+        <a href="account.html#orders">Track Order</a><a href="#">Contact</a>
+      </div>
+    </div></div>
+  </header>`;
+}
+function footer(){
+  return `<footer class="footer"><div class="wrap">
+    <div class="fgrid">
+      <div><a class="flogo" href="home.html"><img src="logo.webp" alt="Magithi"></a><p>Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.</p>
+        <div class="fssai"><b>fssai</b> Lic. No. 1242XXXXXXXXXX</div></div>
+      <div><h4>Shop</h4><ul>${CATS.map(c=>`<li><a href="category.html?c=${c.id}">${c.name}</a></li>`).join('')}</ul></div>
+      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="#">Contact Us</a></li><li><a href="#">Blogs</a></li></ul></div>
+      <div><h4>Stay in touch</h4><p>Get 5% off your first order, plus recipes and new launches.</p>
+        <form class="fsub" onsubmit="event.preventDefault();this.reset()"><input type="email" placeholder="Your email" aria-label="Email"><button class="btn btn-g" style="padding:9px 16px">Join</button></form>
+        <p style="margin-top:16px">${ic('phone')} &nbsp;+91 99441 12252</p></div>
+    </div>
+    <div class="fbot"><span>© 2026 Magithi. All rights reserved.</span><span>Privacy · Terms · Secure payments</span></div>
+  </div></footer>`;
+}
+function mount(active){
+  const h=document.getElementById('hdr'), f=document.getElementById('ftr');
+  if(h) h.outerHTML=header(active); if(f) f.outerHTML=footer();
+  syncCounts();
+  const bar=document.getElementById('hdrBar');
+  addEventListener('scroll',()=>bar&&bar.classList.toggle('sm',scrollY>40),{passive:true});
+}
+/* review panel helper (client review only) */
+function reviewPanel(title, groups){
+  const el=document.createElement('div'); el.className='review';
+  el.innerHTML=`<span class="lbl">⚙ Layout options</span><button class="x" aria-label="Minimise">–</button><b>${title}</b>`+
+    groups.map(g=>`<div style="margin-bottom:4px;font-weight:700">${g.label}</div><div class="seg">${g.opts.map((o,i)=>`<button data-g="${g.key}" data-v="${o.v}" class="${g.cur===o.v?'on':''}">${o.t}</button>`).join('')}</div>`).join('');
+  el.addEventListener('click',e=>{
+    if(e.target.closest('.x')){el.classList.add('min');e.stopPropagation();return;}
+    if(el.classList.contains('min')){el.classList.remove('min');return;}
+    const b=e.target.closest('[data-g]'); if(!b) return;
+    el.querySelectorAll(`[data-g="${b.dataset.g}"]`).forEach(x=>x.classList.toggle('on',x===b));
+    groups.find(g=>g.key===b.dataset.g).on(b.dataset.v);
+  });
+  document.body.appendChild(el);
+}
+
+/* cart / wishlist access for cart, wishlist and account pages */
+function setQty(id,n){ if(n>0) cart[id]=n; else delete cart[id]; store.set('mg_cart',cart); syncCounts(true); }
+function setWish(id,on){ if(on) wish[id]=1; else delete wish[id]; store.set('mg_wish',wish); syncCounts(); }
+function reload(){ cart=store.get('mg_cart'); wish=store.get('mg_wish'); syncCounts(); }
+
+window.MG = {CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
+  getCart:()=>cart, getWish:()=>wish, setQty, setWish, reload, store, byId:id=>PRODUCTS.find(x=>x.id===id),
+  FREE_SHIP:999, SHIP_FEE:60};
+})();

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=7">
+<style>
+.crumb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:16px 0;flex-wrap:wrap}
+.crumb a:hover{color:var(--g7)}
+.crumb svg{width:14px;height:14px}
+.crumb b{color:var(--ink);font-weight:600}
+
+/* ===== TOP: gallery + info ===== */
+.pd{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start;padding-bottom:56px}
+.gal{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;position:sticky;top:150px}
+.thumbs{display:flex;flex-direction:column;gap:10px}
+.thumbs button{aspect-ratio:1/1;border-radius:14px;border:1.5px solid var(--line);background:#fff;overflow:hidden;display:grid;place-items:center;padding:6px;transition:.2s}
+.thumbs button.on{border-color:var(--g7);box-shadow:0 0 0 3px var(--g1)}
+.thumbs button:hover{border-color:var(--g5)}
+.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.thumbs svg{width:78%;height:auto}
+.main{position:relative;aspect-ratio:1/1;border-radius:22px;background:#fff;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;cursor:zoom-in}
+.main .view{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .35s}
+.main .view.on{opacity:1}
+.main .view svg.pack{width:58%;height:auto;filter:drop-shadow(0 26px 26px rgba(0,0,0,.16));transition:transform .3s}
+.main .view img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.main .view.soft{background:var(--soft)}
+.main.zoom .view.on img,.main.zoom .view.on svg{transform:scale(1.7)}
+.main .badge{z-index:2;top:18px;left:18px;font-size:12px;padding:6px 12px}
+.main .hint{position:absolute;right:16px;bottom:14px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.9);padding:5px 10px;border-radius:999px;z-index:2}
+
+.info .k{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
+.info h1{font-size:clamp(32px,3.4vw,46px);margin:10px 0 12px}
+.rrow{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.rrow .stars{font-size:13px;padding:3px 9px}
+.rrow a{text-decoration:underline;text-underline-offset:3px}
+.rrow .sep{width:1px;height:16px;background:var(--line)}
+.prow{display:flex;align-items:baseline;gap:12px;margin:22px 0 4px;flex-wrap:wrap}
+.prow .now{font-size:34px;font-weight:700;color:var(--g7)}
+.prow s{font-size:18px;color:#9a9d93}
+.prow .badge{position:static}
+.tax{font-size:13px;color:var(--muted)}
+.lead{color:#4a5047;font-size:15.5px;line-height:1.65;margin:18px 0 22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.lbl{font-size:12.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:block}
+.sizes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.sizes button{min-width:110px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;text-align:left;transition:.2s}
+.sizes button b{display:block;font-size:15px}
+.sizes button span{font-size:13px;color:var(--muted)}
+.sizes button.on{border-color:var(--g7);background:var(--g0)}
+.sizes button.on span{color:var(--g7)}
+.buyrow{display:flex;gap:10px;align-items:stretch}
+.bigqty{flex:none;display:flex;align-items:center;height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff}
+.bigqty button{width:46px;height:100%;font-size:20px;font-weight:700;color:var(--g7)}
+.bigqty span{min-width:34px;text-align:center;font-weight:700;font-size:16px}
+.addbig{flex:1;min-width:0;height:54px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;transition:.2s}
+.addbig:hover{background:var(--g9)}
+.addbig svg{width:20px;height:20px}
+.wishbig{flex:none;width:54px;height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--muted);transition:.2s}
+.wishbig svg{width:22px;height:22px}
+.wishbig.on{color:var(--red);border-color:#f3c8bd}
+.wishbig.on svg{fill:var(--red)}
+.buynow{width:100%;height:52px;margin-top:12px;border-radius:14px;border:1.5px solid var(--g7);color:var(--g7);font-weight:600;font-size:16px;background:#fff;transition:.2s}
+.buynow:hover{background:var(--g9);border-color:var(--g9);color:#fff}
+
+.deliv{margin-top:24px;border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px}
+.deliv form{display:flex;gap:10px;margin-top:4px}
+.deliv input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;background:var(--cream)}
+.deliv input:focus{outline:0;border-color:var(--g5);background:#fff}
+.deliv form button{height:44px;padding:0 20px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600}
+.deliv .msg{font-size:13.5px;margin-top:10px;display:flex;gap:8px;align-items:center;color:var(--muted)}
+.deliv .msg svg{width:18px;height:18px;color:var(--g7)}
+.deliv .msg.ok{color:var(--g7);font-weight:600}
+.deliv .msg.err{color:var(--red)}
+.ptrust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
+.ptrust div{text-align:center;font-size:12.5px;color:var(--ink);line-height:1.3;padding:12px 6px;border-radius:14px;background:var(--g0)}
+.ptrust svg{display:block;width:28px;height:28px;color:var(--g7);margin:0 auto 6px;stroke-width:1.5}
+.hl{list-style:none;display:grid;gap:9px;margin-top:22px}
+.hl li{display:flex;gap:10px;font-size:14.5px;color:#3d433a}
+.hl svg{width:18px;height:18px;color:var(--g7);margin-top:2px}
+
+/* ===== TABS ===== */
+.tabsec{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 0 56px}
+.tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:sticky;top:136px;background:#fff;z-index:5}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{padding:20px 22px 18px;font-weight:600;font-size:15.5px;color:var(--muted);border-bottom:2.5px solid transparent;white-space:nowrap;transition:.2s}
+.tabbar button:hover{color:var(--ink)}
+.tabbar button.on{color:var(--g7);border-color:var(--g7)}
+.pane{display:none;padding-top:36px;max-width:900px}
+.pane.on{display:block;animation:fadeUp .4s var(--ease)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}}
+.pane h3{font-size:26px;margin-bottom:12px}
+.pane p{color:#4a5047;line-height:1.75;margin-bottom:14px;font-size:15.5px}
+.ingr{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.ingr span{padding:9px 16px;border-radius:999px;background:var(--g0);border:1px solid #d9e8c9;font-weight:500;font-size:14px;color:var(--g8)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps div{background:var(--cream);border-radius:16px;padding:22px;border:1px solid var(--line)}
+.steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g7);color:#fff;font-weight:700;margin-bottom:12px}
+.steps b{display:block;margin-bottom:4px}
+.steps p{font-size:14px;margin:0;line-height:1.55}
+.spec{width:100%;border-collapse:collapse;font-size:15px}
+.spec th,.spec td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+.spec th{width:220px;color:var(--muted);font-weight:500;background:var(--cream)}
+.veg{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #2e7d32;vertical-align:-3px;margin-right:6px}
+.veg::after{content:"";width:8px;height:8px;border-radius:50%;background:#2e7d32}
+
+.rvwrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;max-width:none}
+.rsum{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:24px;align-self:start}
+.rsum .big{font-family:var(--serif);font-size:52px;line-height:1;color:var(--g7)}
+.rsum .st{color:var(--gold);letter-spacing:3px;margin:6px 0 2px}
+.rsum small{color:var(--muted)}
+.bars{display:grid;gap:8px;margin:18px 0}
+.bars div{display:grid;grid-template-columns:26px 1fr 34px;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.bars i{height:7px;border-radius:9px;background:#ece6d8;overflow:hidden;position:relative}
+.bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--g5);border-radius:9px}
+.rsum .btn{width:100%;justify-content:center}
+.rlist{display:grid;gap:14px}
+.rcard{border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:#fff}
+.rcard .top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rcard .av{width:40px;height:40px;border-radius:50%;background:var(--g7);color:#fff;display:grid;place-items:center;font-weight:700}
+.rcard .top b{display:block;font-size:14.5px}
+.rcard .top small{color:var(--muted);font-size:12.5px}
+.rcard .st{margin-left:auto;color:var(--gold);letter-spacing:2px}
+.rcard p{font-size:15px;margin:0}
+.rcard .ver{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--g7);font-weight:600;margin-top:10px}
+.rcard .ver svg{width:14px;height:14px}
+
+.related{padding:64px 0 20px}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+
+/* mobile sticky buy bar */
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 30px -18px rgba(0,0,0,.3);display:none;align-items:center;gap:12px;padding:10px 16px;transform:translateY(110%);transition:transform .3s var(--ease)}
+.sbar.show{transform:none}
+.sbar .p{font-weight:700;color:var(--g7);font-size:18px;line-height:1.1}
+.sbar .p small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.sbar .addbig{height:46px}
+
+@media(max-width:1000px){
+  .pd{grid-template-columns:minmax(0,1fr);gap:28px}
+  .gal{position:static}
+  .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .rvwrap{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .tabbar{top:118px}
+}
+@media(max-width:900px){.sbar{display:flex}.footer{padding-bottom:70px}}
+@media(max-width:560px){
+  .gal{grid-template-columns:minmax(0,1fr)}
+  .thumbs{flex-direction:row;order:2}
+  .thumbs button{width:64px}
+  .ptrust{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spec th{width:130px}
+  .tabbar button{padding:16px 14px 14px;font-size:14.5px}
+  .prow .now{font-size:28px}
+  .bigqty button{width:38px}
+  .bigqty span{min-width:26px}
+}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main>
+  <div class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+    <section class="pd" id="pd"></section>
+  </div>
+
+  <section class="tabsec" aria-label="Product information">
+    <div class="wrap">
+      <div class="tabbar" role="tablist" id="tabbar"></div>
+      <div id="panes"></div>
+    </div>
+  </section>
+
+  <section class="wrap related" aria-labelledby="ymal">
+    <div class="ctitle"><span class="k">More from this range</span><h2 id="ymal">You May Also Like</h2></div>
+    <div class="rgrid" id="related"></div>
+  </section>
+</main>
+
+<div class="sbar" id="sbar"><div class="p" id="sbPrice"></div><button class="addbig" id="sbAdd"></button></div>
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=5"></script>
+<script>
+const {CATS,PRODUCTS,ic,pack,card,mount,catOf,catIcon,rs,priceFor,addToCart,isWish,toast} = MG;
+mount('shop');
+
+const id = new URLSearchParams(location.search).get('id');
+const p = PRODUCTS.find(x=>x.id===id) || PRODUCTS.find(x=>x.id==='health-mix-0');
+const c = catOf(p.cat);
+const base = p.name.replace(/\s*\(.*\)/,'').replace(/ (Powder|Flour|Rice|Mix|Podi)$/,'').trim();
+document.title = `${p.name} | Magithi`;
+
+/* ---- copy per category (sample text: replace with real product copy) ---- */
+const COPY = {
+  'healthy-foods':{d:`${p.name} is sourced directly from small farms in Tamil Nadu, cleaned by hand and stone-ground in small batches. No polishing, no bleaching and no preservatives — just the grain the way our grandparents ate it.`,
+    i:[`100% ${base}`], use:[['Rinse or sieve','Sieve flour or rinse grains once before use.'],['Cook the traditional way','Use for kanji, roti, dosa or as a rice replacement.'],['Store well','Keep in an airtight jar in a cool, dry place.']], life:'4 months'},
+  'health-mix':{d:`Our ${p.name} blends sprouted millets, pulses and nuts that are slow-roasted and stone-ground in small batches. A wholesome, protein-rich daily drink for kids and adults — no added sugar, no preservatives.`,
+    i:['Sprouted ragi','Kambu (pearl millet)','Cholam (sorghum)','Green gram','Roasted gram','Almonds','Cashews','Cardamom'], use:[['Mix','Add 2 tbsp of mix to 200 ml water and stir well.'],['Boil','Cook on low flame for 3–4 minutes, stirring continuously.'],['Serve','Add milk and palm jaggery or a pinch of salt to taste.']], life:'4 months'},
+  'herbal':{d:`${p.name} is made from hand-picked ${base.toLowerCase()} that is shade-dried to keep its natural colour and goodness, then finely powdered. Used in traditional Siddha and home remedies for generations.`,
+    i:[`100% ${base} (shade-dried)`], use:[['Measure','Take ½ teaspoon of powder.'],['Mix','Mix with warm water, honey or buttermilk.'],['Daily habit','Have once a day, preferably in the morning.']], life:'6 months'},
+  'snacks':{d:`${p.name} is made the old way — in small batches with cold-pressed oil, fresh flour and spices from our own kitchen. Crisp, fresh and free from palm oil and artificial colour.`,
+    i:['Rice flour','Urad dal flour','Cold-pressed groundnut oil','Sesame','Cumin','Butter','Rock salt'], use:[['Open fresh','Best enjoyed fresh after opening.'],['Pair it','Perfect with evening tea or filter coffee.'],['Reseal','Store in an airtight container after opening.']], life:'2 months'},
+  'breakfast':{d:`${p.name} is roasted and ground in small batches using a traditional family recipe. Mix with gingelly oil or ghee for a quick, flavourful breakfast companion.`,
+    i:['Urad dal','Chana dal','Dry red chillies','Sesame','Curry leaves','Asafoetida','Rock salt'], use:[['Take','Take 2 teaspoons in a small bowl.'],['Mix','Add gingelly oil or ghee and mix well.'],['Serve','Serve with hot idly, dosa or rice.']], life:'4 months'},
+  'cooking':{d:`${p.name} is made from carefully selected ingredients, sun-dried and processed without any additives, colour or preservatives — pure flavour for everyday cooking.`,
+    i:/Oil/.test(p.name)?[`100% ${base.replace(/ Oil$/,'')} (wood-pressed)`]:['Coriander seeds','Red chillies','Turmeric','Pepper','Cumin','Fenugreek','Curry leaves'],
+    use:[['Measure','Use as per your recipe — a little goes a long way.'],['Cook','Add while tempering or cooking for full aroma.'],['Store','Keep the pack sealed, away from moisture.']], life:'6 months'}
+}[p.cat];
+
+/* ---- breadcrumb ---- */
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<a href="category.html">Shop</a>${ic('chevr')}<a href="category.html?c=${c.id}">${c.name}</a>${ic('chevr')}<b>${p.name}</b>`;
+
+/* ---- gallery views ---- */
+const inside = `<svg viewBox="0 0 200 200" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="200" height="200" fill="${c.soft}"/><circle cx="100" cy="104" r="74" fill="${p.fill}"/>${Array.from({length:60},(_,k)=>`<circle cx="${40+((k*37)%120)}" cy="${44+((k*53)%120)}" r="${1+(k%4)*.7}" fill="rgba(255,255,255,${.12+(k%3)*.1})"/>`).join('')}<ellipse cx="78" cy="78" rx="34" ry="16" fill="#fff" opacity=".16"/></svg>`;
+const VIEWS = [
+  {t:'Pack', html:pack(p), thumb:pack(p,'')},
+  {t:'Ingredients', html:`<img src="${c.img}" alt="${c.name}">`, thumb:`<img src="${c.img.replace('-1400','-700')}" alt="">`},
+  {t:'Inside the pack', html:inside, thumb:inside},
+  {t:'Pack', html:pack(p), thumb:pack(p,''), soft:true}
+];
+const {pr:p0,m:m0} = priceFor(p,0);
+const off = m0 ? Math.round((1-p0/m0)*100) : 0;
+const badge = p.badge==='best'?'<span class="badge best">Bestseller</span>':p.badge==='new'?'<span class="badge new">New</span>':'';
+
+document.getElementById('pd').innerHTML = `
+  <div class="gal">
+    <div class="thumbs" role="tablist">${VIEWS.map((v,i)=>`<button class="${i?'':'on'}" data-v="${i}" aria-label="View ${i+1}: ${v.t}" style="${v.soft?`background:${c.soft}`:''}">${v.thumb}</button>`).join('')}</div>
+    <div class="main" id="main" style="--soft:${c.soft}">${badge}
+      ${VIEWS.map((v,i)=>`<div class="view ${i?'':'on'} ${v.soft?'soft':''}">${v.html}</div>`).join('')}
+      <span class="hint">Hover to zoom</span></div>
+  </div>
+  <div class="info">
+    <span class="k">${c.name}</span>
+    <h1>${p.name}</h1>
+    <div class="rrow"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>
+      <a href="#tab-reviews" data-goto="reviews">${p.reviews} reviews</a><span class="sep"></span><span>${100+p.reviews*3}+ bought this month</span></div>
+    <div class="prow"><span class="now" id="now">${rs(p0)}</span>${m0?`<s id="mrp">${rs(m0)}</s><span class="badge off" id="off">${off}% OFF</span>`:''}</div>
+    <div class="tax">Inclusive of all taxes · Free shipping above ₹999</div>
+    <p class="lead">${COPY.d}</p>
+    <span class="lbl">Pack size</span>
+    <div class="sizes" id="sizes">${p.w.map((w,k)=>`<button class="${k?'':'on'}" data-pw="${k}"><b>${w}</b><span>${rs(priceFor(p,k).pr)}</span></button>`).join('')}</div>
+    <span class="lbl">Quantity</span>
+    <div class="buyrow">
+      <div class="bigqty"><button id="qm" aria-label="Decrease quantity">−</button><span id="qv">1</span><button id="qp" aria-label="Increase quantity">+</button></div>
+      <button class="addbig" id="add">${ic('cart')}Add to Cart</button>
+      <button class="wishbig ${isWish(p.id)?'on':''}" data-wish="${p.id}" aria-label="Add to wishlist">${ic('heart')}</button>
+    </div>
+    <button class="buynow" id="buynow">Buy Now</button>
+    <div class="deliv">
+      <span class="lbl" style="margin-bottom:6px">Check delivery</span>
+      <form id="pin"><input inputmode="numeric" maxlength="6" placeholder="Enter 6-digit pincode" aria-label="Pincode"><button>Check</button></form>
+      <div class="msg" id="pinmsg">${ic('truck')}Usually delivered in 3–5 days across India.</div>
+    </div>
+    <div class="ptrust">
+      <div>${ic('leaf')}100% Natural</div><div>${ic('flask')}No Added Chemicals</div><div>${ic('shield')}FSSAI Registered</div><div>${ic('pot')}Traditional Recipe</div>
+    </div>
+    <ul class="hl">
+      <li>${ic('check')}Made in small batches in Tamil Nadu</li>
+      <li>${ic('check')}No preservatives, artificial colour or flavour</li>
+      <li>${ic('check')}Sealed, food-grade pack · Shelf life ${COPY.life}</li>
+    </ul>
+  </div>`;
+
+/* gallery interactions */
+const main=document.getElementById('main'), views=main.querySelectorAll('.view'), thumbs=document.querySelectorAll('.thumbs button');
+thumbs.forEach(b=>b.onclick=()=>{const i=+b.dataset.v; thumbs.forEach(t=>t.classList.toggle('on',t===b)); views.forEach((v,k)=>v.classList.toggle('on',k===i));});
+if(matchMedia('(hover:hover)').matches){
+  main.addEventListener('mousemove',e=>{const r=main.getBoundingClientRect(); const o=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;
+    main.querySelectorAll('.view.on img,.view.on svg').forEach(el=>el.style.transformOrigin=o); main.classList.add('zoom');});
+  main.addEventListener('mouseleave',()=>main.classList.remove('zoom'));
+} else main.querySelector('.hint').remove();
+
+/* size, qty, cart */
+let size=0, qty=1;
+const curPrice=()=>priceFor(p,size);
+function updatePrice(){
+  const {pr,m}=curPrice(); document.getElementById('now').textContent=rs(pr*qty);
+  if(m){document.getElementById('mrp').textContent=rs(m*qty);}
+  document.getElementById('sbPrice').innerHTML=`${rs(pr*qty)}<small>${p.w[size]} · Qty ${qty}</small>`;
+}
+document.getElementById('sizes').onclick=e=>{const b=e.target.closest('[data-pw]'); if(!b) return; size=+b.dataset.pw; document.querySelectorAll('#sizes button').forEach(x=>x.classList.toggle('on',x===b)); updatePrice();};
+document.getElementById('qm').onclick=()=>{qty=Math.max(1,qty-1); document.getElementById('qv').textContent=qty; updatePrice();};
+document.getElementById('qp').onclick=()=>{qty=Math.min(20,qty+1); document.getElementById('qv').textContent=qty; updatePrice();};
+const add=()=>{addToCart(p.id,qty); toast(`${qty} × ${p.name} (${p.w[size]}) added to cart`);};
+document.getElementById('add').onclick=add;
+const sbAdd=document.getElementById('sbAdd'); sbAdd.innerHTML=`${ic('cart')}Add to Cart`; sbAdd.onclick=add;
+document.getElementById('buynow').onclick=()=>{addToCart(p.id,qty); toast('Taking you to checkout…');};
+updatePrice();
+
+/* pincode check (demo) */
+document.getElementById('pin').onsubmit=e=>{e.preventDefault(); const v=e.target.querySelector('input').value.trim(), m=document.getElementById('pinmsg');
+  if(!/^[1-9]\d{5}$/.test(v)){m.className='msg err'; m.innerHTML=`${ic('x')}Please enter a valid 6-digit pincode.`; return;}
+  const days=v.startsWith('6')?3:5, d=new Date(Date.now()+days*864e5).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  m.className='msg ok'; m.innerHTML=`${ic('check')}Delivery by ${d} · ${(p0*qty)>=999?'Free shipping':'Free shipping above ₹999'}`;};
+
+/* mobile sticky bar appears once main Add button scrolls away */
+const sbar=document.getElementById('sbar');
+new IntersectionObserver(([en])=>sbar.classList.toggle('show',!en.isIntersecting && en.boundingClientRect.top<0)).observe(document.getElementById('add'));
+
+/* ---- tabs ---- */
+const R=[{n:'Priya K.',c:'Madurai',s:5,t:`Very fresh and you can smell the difference. ${p.name} is now a regular in our house.`},
+         {n:'Arun V.',c:'Chennai',s:5,t:'Neatly packed, arrived in 3 days. Tastes homemade, nothing artificial. Will order again.'},
+         {n:'Meena S.',c:'Tiruppur',s:4,t:'Good quality and honest product. Would love a bigger pack size for families.'}];
+const dist=[72,18,6,3,1];
+const TABS=[
+  ['desc','Description',`<h3>About this product</h3><p>${COPY.d}</p><p>Every Magithi product is made in small batches without preservatives, artificial colour or flavour enhancers, and packed fresh in a sealed, food-grade pouch.</p>`],
+  ['ingr','Ingredients',`<h3>What's inside</h3><div class="ingr">${COPY.i.map(x=>`<span>${x}</span>`).join('')}</div><p>No preservatives · No artificial colour · No added sugar</p>`],
+  ['use','How to Use',`<h3>How to use</h3><div class="steps">${COPY.use.map(([b,t])=>`<div><b>${b}</b><p>${t}</p></div>`).join('')}</div>`],
+  ['spec','Product Details',`<table class="spec"><tr><th>Net weight</th><td>${p.w.join(' / ')}</td></tr><tr><th>Shelf life</th><td>${COPY.life} from packing</td></tr><tr><th>Storage</th><td>Store in a cool, dry place. Keep in an airtight container after opening.</td></tr><tr><th>Diet</th><td><span class="veg"></span>100% Vegetarian</td></tr><tr><th>Country of origin</th><td>India</td></tr><tr><th>FSSAI Lic. No.</th><td>1242XXXXXXXXXX</td></tr><tr><th>Manufactured by</th><td>Magithi Foods, Tamil Nadu</td></tr></table>`],
+  ['reviews',`Reviews (${p.reviews})`,`<div class="rvwrap"><div class="rsum"><div class="big">${p.rating}</div><div class="st">★★★★★</div><small>Based on ${p.reviews} reviews</small>
+     <div class="bars">${dist.map((d,i)=>`<div><span>${5-i}★</span><i style="--w:${d}%"></i><span>${d}%</span></div>`).join('')}</div><button class="btn btn-o" onclick="MG.toast('Review form coming soon')">Write a review</button></div>
+     <div class="rlist">${R.map(r=>`<article class="rcard"><div class="top"><span class="av">${r.n[0]}</span><span><b>${r.n}</b><small>${r.c}</small></span><span class="st">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span></div><p>${r.t}</p><span class="ver">${ic('check')}Verified buyer</span></article>`).join('')}</div></div>`]
+];
+document.getElementById('tabbar').innerHTML = TABS.map(([k,t],i)=>`<button role="tab" id="tab-${k}" data-t="${k}" class="${i?'':'on'}">${t}</button>`).join('');
+document.getElementById('panes').innerHTML = TABS.map(([k,,h],i)=>`<div class="pane ${i?'':'on'}" data-p="${k}" role="tabpanel">${h}</div>`).join('');
+const showTab=k=>{document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t===k)); document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.dataset.p===k));};
+document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-t]'); if(b) showTab(b.dataset.t);};
+document.querySelector('[data-goto=reviews]').onclick=e=>{e.preventDefault(); showTab('reviews'); document.querySelector('.tabsec').scrollIntoView({behavior:'smooth'});};
+
+/* ---- related ---- */
+document.getElementById('related').innerHTML = PRODUCTS.filter(x=>x.cat===p.cat && x.id!==p.id).slice(0,4).map(card).join('');
+</script>
+</body>
+</html>

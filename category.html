@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=7">
+<style>
+.crumb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:16px 0}
+.crumb a:hover{color:var(--g7)}
+.crumb svg{width:14px;height:14px}
+.crumb b{color:var(--ink);font-weight:700}
+
+/* compact category header */
+.chero{position:relative;display:grid;grid-template-columns:1fr 46%;background:#fdf7ec;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:230px}
+.chero .txt{padding:30px 44px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+.chero .k{font-size:11.5px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--ink);margin-bottom:12px}
+.chero h1{font-size:clamp(32px,3.4vw,46px)}
+.chero p{color:#4a5047;font-size:16px;margin-top:10px;max-width:440px}
+.chero .pic{position:relative;margin-left:-12%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 38%);mask-image:linear-gradient(90deg,transparent 0,#000 38%)}
+.chero .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* category quick-switch (Flipkart-style row) */
+.qcats{display:flex;gap:10px;overflow-x:auto;padding:18px 0 4px;scrollbar-width:none}
+.qcats::-webkit-scrollbar{display:none}
+.qcats a{flex:none;display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:500;font-size:14.5px;transition:.2s}
+.qcats a:hover{border-color:var(--g5)}
+.qcats a.on{border-color:var(--g7);background:var(--g7);color:#fff}
+.qcats a.on .d{background:#fff!important}
+.qcats .d{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.qcats .d svg{width:26px;height:26px}
+
+.layout{display:grid;grid-template-columns:260px 1fr;gap:28px;padding:20px 0 40px;align-items:start}
+
+/* sidebar filters */
+.side{background:#fff;border:1px solid var(--line);border-radius:18px;position:sticky;top:150px;max-height:calc(100vh - 170px);overflow:auto}
+.side .sh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);font-weight:800}
+.side .sh button{font-size:12.5px;color:var(--red);font-weight:700}
+.fg{padding:14px 18px;border-bottom:1px solid var(--line)}
+.fg:last-child{border-bottom:0}
+.fg h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.fg label{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px;cursor:pointer}
+.fg input{accent-color:var(--g7);width:16px;height:16px}
+.fg label.on{color:var(--g7);font-weight:700}
+.closeside{display:none}
+
+/* toolbar */
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.bar .r{display:flex;align-items:center;gap:10px}
+.sel{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;font-weight:600;font-size:13.5px}
+.fbtn{display:none;height:40px;padding:0 14px;border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:13.5px;align-items:center;gap:8px}
+.fbtn svg{width:16px;height:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chips:empty{display:none}
+.chips button{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 12px;border-radius:999px;background:var(--g1);color:var(--g8);font-weight:700;font-size:12.5px}
+.chips svg{width:14px;height:14px}
+
+.grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:18px}
+.grid .pcard{animation:fadeUp .45s var(--ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;background:#fff;border-radius:18px;border:1px dashed var(--line);color:var(--muted)}
+
+/* skeleton (infinite scroll loading) */
+.sk{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sk i{display:block;background:linear-gradient(90deg,#f2eee4 25%,#faf7f0 50%,#f2eee4 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+.sk .a{aspect-ratio:1/1}.sk .b{height:14px;margin:14px 16px 8px;border-radius:6px;width:70%}.sk .c{height:12px;margin:0 16px 16px;border-radius:6px;width:40%}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* pagination */
+.pager{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:32px;flex-wrap:wrap}
+.pager button{min-width:40px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;transition:.2s}
+.pager button:hover:not(:disabled){border-color:var(--g5);color:var(--g7)}
+.pager button.on{background:var(--g7);border-color:var(--g7);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager svg{width:16px;height:16px}
+.pager .info{width:100%;text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
+.endnote{text-align:center;color:var(--muted);font-size:13.5px;margin-top:28px;display:flex;align-items:center;justify-content:center;gap:12px}
+.endnote::before,.endnote::after{content:"";height:1px;width:60px;background:var(--line)}
+#sentinel{height:1px}
+.totop{position:fixed;left:18px;bottom:18px;width:44px;height:44px;border-radius:50%;background:var(--g7);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s;z-index:40}
+.totop.show{opacity:1;pointer-events:auto}
+
+@media(max-width:1100px){.grid{--cols:3!important}}
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);max-height:none;top:0;border-radius:0 18px 18px 0;z-index:120;transform:translateX(-105%);transition:transform .35s var(--ease)}
+  .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+  .closeside{display:grid;place-items:center}
+  .fbtn{display:flex}
+  .chero{grid-template-columns:1fr}
+  .chero .pic{display:none}
+  .grid{--cols:2!important}
+}
+@media(max-width:560px){.grid{gap:10px}.chero .txt{padding:22px}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="home.html">Home</a><span data-i="chevr"></span><a href="category.html">Shop</a><span id="crumbCat"></span></nav>
+
+  <section class="chero" id="chero">
+    <div class="txt"><span class="k">Natural • Pure • Traditional</span><h1 id="cTitle">All Products</h1><p id="cTag">Traditional South Indian foods, 100% natural</p></div>
+    <div class="pic"><img id="cImg" src="img/1771541897176-1800.webp" alt=""></div>
+  </section>
+
+  <div class="qcats" id="qcats"></div>
+
+  <div class="layout">
+    <aside class="side" id="side" aria-label="Filters">
+      <div class="sh">Filters <span style="display:flex;gap:10px;align-items:center"><button id="clear">Clear all</button><button class="closeside" id="closeSide" aria-label="Close filters" data-i="x"></button></span></div>
+      <div class="fg"><h4>Category</h4><div id="fCat"></div></div>
+      <div class="fg"><h4>Price</h4><div id="fPrice"></div></div>
+      <div class="fg"><h4>Customer rating</h4><div id="fRate"></div></div>
+      <div class="fg"><h4>Offers</h4><label><input type="checkbox" id="fOff"> On discount</label><label><input type="checkbox" id="fBest"> Bestsellers only</label></div>
+    </aside>
+
+    <section aria-label="Products">
+      <div class="bar">
+        <div class="r">
+          <button class="fbtn" id="openSide"><span data-i="filter"></span>Filters</button>
+          <select class="sel" id="sort" aria-label="Sort products">
+            <option value="pop">Sort: Popularity</option><option value="new">Newest first</option>
+            <option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option><option value="rate">Customer rating</option>
+          </select>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+      <div id="pager" class="pager"></div>
+      <div id="sentinel"></div>
+      <div id="end"></div>
+    </section>
+  </div>
+</main>
+<button class="totop" id="totop" aria-label="Back to top" data-i="arrow" style="transform:rotate(-90deg)"></button>
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=5"></script>
+<script>
+const {CATS,PRODUCTS,ic,pack,card,mount,catOf,reviewPanel,catIcon} = MG;
+mount('shop');
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));
+
+const qs = new URLSearchParams(location.search);
+const S = {cat: qs.get('c')||'', q:(qs.get('q')||'').trim(), price:'', rate:'', off:false, best:qs.get('best')==='1', sort:qs.get('sort')||'pop', page:1,
+           mode: 'scroll', shown:0};
+const PER = 12;
+const PR = [{v:'0-99',t:'Under ₹100'},{v:'100-199',t:'₹100 – ₹199'},{v:'200-299',t:'₹200 – ₹299'},{v:'300-9999',t:'₹300 & above'}];
+
+/* category quick-switch row + sidebar list */
+function renderCats(){
+  const sample = c => PRODUCTS.find(p=>p.cat===c.id);
+  document.getElementById('qcats').innerHTML =
+    `<a href="category.html" data-c="" class="${S.cat?'':'on'}"><span class="d" style="--soft:#eef4e6">${ic('grid')}</span>All Products</a>`+
+    CATS.filter(c=>c.id!=='cooking').map(c=>`<a href="?c=${c.id}" data-c="${c.id}" class="${S.cat===c.id?'on':''}"><span class="d" style="--soft:${c.soft}">${catIcon(c.id)}</span>${c.name}</a>`).join('');
+  document.getElementById('fCat').innerHTML =
+    `<label class="${S.cat?'':'on'}"><input type="radio" name="cat" value="" ${S.cat?'':'checked'}> All products</label>`+
+    CATS.map(c=>`<label class="${S.cat===c.id?'on':''}"><input type="radio" name="cat" value="${c.id}" ${S.cat===c.id?'checked':''}> ${c.name}</label>`).join('');
+}
+document.getElementById('fPrice').innerHTML = PR.map(r=>`<label><input type="radio" name="price" value="${r.v}"> ${r.t}</label>`).join('')+`<label><input type="radio" name="price" value="" checked> Any price</label>`;
+document.getElementById('fRate').innerHTML = ['4.5','4'].map(r=>`<label><input type="radio" name="rate" value="${r}"> ${r}★ &amp; above</label>`).join('')+`<label><input type="radio" name="rate" value="" checked> Any rating</label>`;
+
+function header(){
+  const c = catOf(S.cat);
+  document.getElementById('cTitle').textContent = S.q ? `Results for “${S.q}”` : (c ? c.name : 'All Products');
+  document.getElementById('cTag').textContent = c ? `${c.tag} — straight from traditional South Indian kitchens.` : 'Traditional South Indian foods, 100% natural, no added chemicals.';
+  document.getElementById('cImg').src = c ? c.img : 'img/1771541897176-1800.webp';
+  document.getElementById('crumbCat').innerHTML = c ? `${ic('chevr')} <b>${c.name}</b>` : '';
+  document.title = (c ? c.name : 'Shop') + ' | Magithi';
+}
+
+function list(){
+  let l = PRODUCTS.filter(p=>
+    (!S.cat || p.cat===S.cat) &&
+    (!S.q || (p.name+' '+catOf(p.cat).name).toLowerCase().includes(S.q.toLowerCase())) &&
+    (!S.price || (p.price>=+S.price.split('-')[0] && p.price<=+S.price.split('-')[1])) &&
+    (!S.rate || +p.rating>=+S.rate) && (!S.off || p.off) && (!S.best || p.badge==='best'));
+  const f = {pop:(a,b)=>a.pop-b.pop, new:(a,b)=>a.date-b.date, lo:(a,b)=>a.price-b.price, hi:(a,b)=>b.price-a.price, rate:(a,b)=>b.rating-a.rating}[S.sort];
+  return l.sort(f);
+}
+
+const grid=document.getElementById('grid'), pager=document.getElementById('pager'), end=document.getElementById('end');
+function render(scroll){
+  const l = list(); header(); renderCats(); chips();
+  end.innerHTML='';
+  if(!l.length){ grid.innerHTML=`<div class="empty"><b style="color:var(--ink);font-size:17px">No products match these filters</b><br>Try removing a filter or <a href="category.html" style="color:var(--g7);font-weight:700">browse all products</a>.</div>`; pager.innerHTML=''; return; }
+  if(S.mode==='pages'){
+    const pages = Math.ceil(l.length/PER); S.page=Math.min(S.page,pages);
+    const from=(S.page-1)*PER, to=Math.min(from+PER,l.length);
+    grid.innerHTML = l.slice(from,to).map(card).join('');
+    const nums=[]; for(let i=1;i<=pages;i++){ if(i===1||i===pages||Math.abs(i-S.page)<=1) nums.push(i); else if(nums[nums.length-1]!=='…') nums.push('…'); }
+    pager.innerHTML = pages<2 ? '' : `<button data-p="${S.page-1}" ${S.page===1?'disabled':''}>${ic('chevl')} Prev</button>`+
+      nums.map(n=>n==='…'?'<span style="padding:0 4px;color:var(--muted)">…</span>':`<button data-p="${n}" class="${n===S.page?'on':''}">${n}</button>`).join('')+
+      `<button data-p="${S.page+1}" ${S.page===pages?'disabled':''}>Next ${ic('chevr')}</button><div class="info">Page ${S.page} of ${pages}</div>`;
+    if(scroll) document.querySelector('.layout').scrollIntoView({behavior:'smooth'});
+  } else {
+    pager.innerHTML=''; S.shown=Math.min(PER,l.length);
+    grid.innerHTML = l.slice(0,S.shown).map(card).join('');
+    countScroll(l); setTimeout(nearEnd,50);
+  }
+}
+function countScroll(l){
+  if(S.shown>=l.length) end.innerHTML = `<div class="endnote">You've reached the end</div>`;
+}
+let loading=false;
+function loadMore(){
+  if(S.mode!=='scroll'||loading) return; const l=list(); if(S.shown>=l.length) return;
+  loading=true; const n=Math.min(PER,l.length-S.shown);
+  grid.insertAdjacentHTML('beforeend', Array.from({length:n},()=>'<div class="sk"><i class="a"></i><i class="b"></i><i class="c"></i></div>').join(''));
+  setTimeout(()=>{ grid.querySelectorAll('.sk').forEach(s=>s.remove()); grid.insertAdjacentHTML('beforeend', l.slice(S.shown,S.shown+n).map(card).join('')); S.shown+=n; countScroll(l); loading=false; nearEnd(); }, 650);
+}
+const sent=document.getElementById('sentinel');
+const nearEnd=()=>{ if(sent.getBoundingClientRect().top < innerHeight+400) loadMore(); };
+addEventListener('scroll',nearEnd,{passive:true});
+
+function chips(){
+  const c=[]; if(S.cat) c.push(['cat',catOf(S.cat).name]); if(S.q) c.push(['q',`“${S.q}”`]);
+  if(S.price) c.push(['price',PR.find(r=>r.v===S.price).t]); if(S.rate) c.push(['rate',S.rate+'★ & above']);
+  if(S.off) c.push(['off','On discount']); if(S.best) c.push(['best','Bestsellers']);
+  document.getElementById('chips').innerHTML = c.map(([k,t])=>`<button data-rm="${k}">${t}${ic('x')}</button>`).join('');
+}
+function setURL(){ const u=new URLSearchParams(); if(S.cat) u.set('c',S.cat); if(S.q) u.set('q',S.q); history.replaceState(null,'','category.html'+(u+''?'?'+u:'')); }
+const reset = () => { S.page=1; setURL(); render(); };
+
+document.getElementById('qcats').addEventListener('click',e=>{const a=e.target.closest('a'); if(!a) return; e.preventDefault(); S.cat=a.dataset.c; reset(); a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});});
+document.getElementById('side').addEventListener('change',e=>{
+  const t=e.target; if(t.name==='cat') S.cat=t.value; if(t.name==='price') S.price=t.value; if(t.name==='rate') S.rate=t.value;
+  if(t.id==='fOff') S.off=t.checked; if(t.id==='fBest') S.best=t.checked; reset();
+});
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]'); if(!b) return; const k=b.dataset.rm;
+  if(k==='off'||k==='best'){S[k]=false; document.getElementById(k==='off'?'fOff':'fBest').checked=false;} else { S[k]=''; const r=document.querySelector(`[name="${k}"][value=""]`); if(r) r.checked=true; } reset();});
+document.getElementById('clear').onclick=()=>{Object.assign(S,{cat:'',q:'',price:'',rate:'',off:false,best:false}); document.querySelectorAll('.side input').forEach(i=>i.checked=i.value===''&&i.type==='radio'); reset();};
+document.getElementById('sort').value=S.sort; document.getElementById('fBest').checked=S.best;
+document.getElementById('sort').onchange=e=>{S.sort=e.target.value; reset();};
+pager.addEventListener('click',e=>{const b=e.target.closest('[data-p]'); if(!b||b.disabled) return; S.page=+b.dataset.p; render(true);});
+const side=document.getElementById('side');
+document.getElementById('openSide').onclick=()=>side.classList.add('open');
+document.getElementById('closeSide').onclick=()=>side.classList.remove('open');
+const tt=document.getElementById('totop'); addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{passive:true}); tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
+render();
+
+
+</script>
+</body>
+</html>
