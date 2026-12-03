@@ -239,7 +239,16 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
 @media(max-width:560px){.recs .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.phead{padding-bottom:20px}}
 
 /* ===== FULL WIDTH: more columns on wide screens ===== */
-@media(min-width:1600px){
-  .wgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-  .grid{--cols:5}
+@media(min-width:1600px){.wgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(min-width:1860px){.grid{--cols:5}}
+
+/* narrow cards: price + icon-only cart button, never overflow */
+.pcard{container-type:inline-size}
+.pfoot{min-width:0}
+@container (max-width:290px){
+  .pfoot .add{width:40px;padding:0;justify-content:center}
+  .pfoot .add .t{display:none}
+}
+@container (max-width:330px){
+  .pfoot .price s{display:block;margin-left:0;font-size:11.5px;line-height:1.1}
 }
