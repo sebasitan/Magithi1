@@ -124,7 +124,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;line-he
 
 
 /* ===== SECTION HEAD ===== */
-.sec{padding:64px 0}
+.sec{padding-top:64px;padding-bottom:64px}
 .shead{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}
 .shead .k{font-size:12.5px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--ink);margin-bottom:10px;display:block}
 .ctitle{text-align:center;margin-bottom:34px}
@@ -200,7 +200,7 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
 @media(max-width:560px){
   .wrap{padding:0 16px}
   .fgrid{grid-template-columns:1fr}
-  .sec{padding:44px 0}
+  .sec{padding-top:44px;padding-bottom:44px}
   .pbody{padding:12px}
   .pname{font-size:14px}
   .price{font-size:16px;min-width:0}
@@ -252,3 +252,9 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
 @container (max-width:330px){
   .pfoot .price s{display:block;margin-left:0;font-size:11.5px;line-height:1.1}
 }
+
+/* home product grid: 6 across on wide screens (12 items = 2 rows) */
+@media(min-width:1500px){.pgrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:16px!important}}
+@media(min-width:1500px){.rgrid#related{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:16px!important}}
+@media(min-width:1400px){.wgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(max-width:1499px){.rgrid#related .pcard:nth-child(n+5){display:none}}

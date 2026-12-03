@@ -6,7 +6,7 @@
 <title>Product | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=12">
+<link rel="stylesheet" href="v2.css?v=14">
 <style>
 .crumb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:16px 0;flex-wrap:wrap}
 .crumb a:hover{color:var(--g7)}
@@ -127,7 +127,7 @@
 .rcard .ver{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--g7);font-weight:600;margin-top:10px}
 .rcard .ver svg{width:14px;height:14px}
 
-.related{padding:64px 0 20px}
+.related{padding-top:64px;padding-bottom:20px}
 .rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 
 /* mobile sticky buy bar */
@@ -324,7 +324,7 @@ document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-t]
 document.querySelector('[data-goto=reviews]').onclick=e=>{e.preventDefault(); showTab('reviews'); document.querySelector('.tabsec').scrollIntoView({behavior:'smooth'});};
 
 /* ---- related ---- */
-document.getElementById('related').innerHTML = PRODUCTS.filter(x=>x.cat===p.cat && x.id!==p.id).slice(0,4).map(card).join('');
+document.getElementById('related').innerHTML = PRODUCTS.filter(x=>x.cat===p.cat && x.id!==p.id).slice(0,6).map(card).join('');
 </script>
 </body>
 </html>
