@@ -239,9 +239,9 @@ document.getElementById('pd').innerHTML = `
     <span class="k">${c.name}</span>
     <h1>${p.name}</h1>
     <div class="rrow"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>
-      <a href="#tab-reviews" data-goto="reviews">${p.reviews} reviews</a><span class="sep"></span><span>${100+p.reviews*3}+ bought this month</span></div>
+      <a href="#tab-reviews" data-goto="reviews">${p.reviews} reviews</a></div>
     <div class="prow"><span class="now" id="now">${rs(p0)}</span>${m0?`<s id="mrp">${rs(m0)}</s><span class="badge off" id="off">${off}% OFF</span>`:''}</div>
-    <div class="tax">Inclusive of all taxes · Free shipping above ₹999</div>
+    <div class="tax">Inclusive of all taxes · Free shipping above ₹800</div>
     <p class="lead">${COPY.d}</p>
     <span class="lbl">Pack size</span>
     <div class="sizes" id="sizes">${p.w.map((w,k)=>`<button class="${k?'':'on'}" data-pw="${k}"><b>${w}</b><span>${rs(priceFor(p,k).pr)}</span></button>`).join('')}</div>
@@ -297,7 +297,7 @@ updatePrice();
 document.getElementById('pin').onsubmit=e=>{e.preventDefault(); const v=e.target.querySelector('input').value.trim(), m=document.getElementById('pinmsg');
   if(!/^[1-9]\d{5}$/.test(v)){m.className='msg err'; m.innerHTML=`${ic('x')}Please enter a valid 6-digit pincode.`; return;}
   const days=v.startsWith('6')?3:5, d=new Date(Date.now()+days*864e5).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
-  m.className='msg ok'; m.innerHTML=`${ic('check')}Delivery by ${d} · ${(p0*qty)>=999?'Free shipping':'Free shipping above ₹999'}`;};
+  m.className='msg ok'; m.innerHTML=`${ic('check')}Delivery by ${d} · ${(p0*qty)>=800?'Free shipping':'Free shipping above ₹800'}`;};
 
 /* mobile sticky bar appears once main Add button scrolls away */
 const sbar=document.getElementById('sbar');

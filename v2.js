@@ -191,7 +191,7 @@ function header(active){
   const catLinks = CATS.map(c=>`<a href="category.html?c=${c.id}"><span class="dot" style="background:${c.soft}">${catIcon(c.id)}</span><span>${c.name}<small>${c.tag}</small></span></a>`).join('');
   return `
   <div class="topbar"><div class="wrap">
-    <div class="offers"><span>${ic('tag')}Get 5% OFF on your first order</span><span>${ic('truck')}Free Shipping Above ₹999</span><span>${ic('leaf')}100% Natural</span><span>${ic('flask')}No Added Chemicals</span><span>${ic('pot')}Traditional Recipes</span></div>
+    <div class="offers"><span>${ic('tag')}Get 5% OFF on your first order</span><span>${ic('truck')}Free Shipping Above ₹800</span><span>${ic('leaf')}100% Natural</span><span>${ic('flask')}No Added Chemicals</span><span>${ic('pot')}Traditional Recipes</span></div>
     <div class="social">Follow us&nbsp; <a class="yt" href="#" aria-label="YouTube">${SOC.yt}</a><a class="fb" href="#" aria-label="Facebook">${SOC.fb}</a><a class="ig" href="#" aria-label="Instagram">${SOC.ig}</a></div>
   </div></div>
   <header class="header" id="hdrBar">
@@ -259,5 +259,5 @@ function reload(){ cart=store.get('mg_cart'); wish=store.get('mg_wish'); syncCou
 
 window.MG = {CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
   getCart:()=>cart, getWish:()=>wish, setQty, setWish, reload, store, byId:id=>PRODUCTS.find(x=>x.id===id),
-  FREE_SHIP:999, SHIP_FEE:60};
+  FREE_SHIP:800, SHIP_FEE:60};
 })();
