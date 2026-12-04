@@ -26,16 +26,12 @@
 
 
 /* ===== 5-SLIDE BANNER SLIDER (slides 1-2: three cards, slides 3-5: full single banner) ===== */
-.fb{position:relative;display:flex;align-items:center;gap:32px;height:min(380px,44vh);min-height:320px;border-radius:20px;overflow:hidden;isolation:isolate;padding:40px 56px;color:#fff}
-.fb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 6s linear}
-.fb::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(18,32,10,.82) 0,rgba(18,32,10,.55) 45%,rgba(18,32,10,.25) 100%)}
-.fb:hover img{transform:scale(1.04)}
-.fbtxt{flex:1;min-width:0;max-width:640px}
-.fb .k{font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:#cfe8b0}
-.fb h2{color:#fff;font-size:clamp(30px,3.4vw,50px);line-height:1.1;margin:12px 0 10px}
-.fb p{font-size:16px;color:#e8efe0}
-.fb .code{display:inline-block;padding:1px 10px;border:1.5px dashed #cfe8b0;border-radius:8px;color:#fff}
-.fb .btn{margin-left:auto;align-self:flex-end;flex:none;padding:15px 30px;font-size:16px}
+.bp.full{height:min(380px,44vh);min-height:320px;padding:40px 60px 46px}
+.bp.full .imgs{width:62%}
+.bp.full h2{font-size:clamp(32px,3.4vw,50px);max-width:52%}
+.bp.full p{font-size:16.5px;max-width:44%}
+.bp.full .btn{padding:14px 28px;font-size:16px}
+.bp .code{display:inline-block;padding:1px 10px;border:1.5px dashed var(--g7);border-radius:8px;color:var(--g7);background:#fff;font-weight:700}
 .slider{position:relative}
 .sview{overflow:hidden;border-radius:20px}
 .track{display:flex;transition:transform .7s var(--ease)}
@@ -151,11 +147,10 @@
 @media(max-width:900px){
   .trio{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:340px;gap:12px;scrollbar-width:none}
   .sarrow{display:none}
-  .fb{height:340px;min-height:0;padding:26px 22px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:16px}
-  .fb::before{background:linear-gradient(0deg,rgba(18,32,10,.85) 0,rgba(18,32,10,.45) 60%,rgba(18,32,10,.15) 100%)}
-  .fb h2{font-size:26px}
-  .fb p{font-size:14.5px}
-  .fb .btn{margin-left:0;align-self:flex-start;padding:12px 22px;font-size:14.5px}
+  .bp.full{height:340px;min-height:0;padding:26px 22px 40px}
+  .bp.full h2{font-size:27px;max-width:68%}
+  .bp.full p{font-size:14.5px;max-width:62%}
+  .bp.full .btn{padding:12px 22px;font-size:14.5px}
   .trio::-webkit-scrollbar{display:none}
   .trio .bp{flex:0 0 86%;scroll-snap-align:center}
   .trust{grid-template-columns:1fr 1fr}
@@ -301,16 +296,16 @@ const SLIDES = [
     {k:'Made the old way', t:'Traditional Snacks', p:'Murukku, chikki and laddu, crisp and honest.', bg:'#fdeae3', href:'category.html?c=snacks', im:catImg('snacks','Traditional Snacks'), cta:'Buy Now'},
     {k:'Ready in minutes', t:'Breakfast & Podi', p:'Podi and instant mixes for busy mornings.', bg:'#fdf2dc', href:'category.html?c=breakfast', im:catImg('breakfast','Breakfast and Podi'), cta:'Buy Now'}]},
   /* slides 3-5: full single banner (current offers / updates) with Shop Now at the end */
-  {type:'full', k:'Welcome offer', t:'5% OFF on Your First Order', p:'Use code <b class="code">FIRST5</b> at checkout.', href:'category.html', cta:'Shop Now',
+  {type:'full', bg:'#f6efdd', k:'Welcome offer', t:'5% OFF on Your First Order', p:'Use code <b class="code">FIRST5</b> at checkout.', href:'category.html', cta:'Shop Now',
    im:img('img/1792130910504-900.webp','img/1792130910504-900.webp 900w, img/1792130910504-1800.webp 1800w','100vw','Millets in a clay pot')},
-  {type:'full', k:'Free shipping', t:'Free Shipping on Orders Above ₹800', p:'Stock up on your kitchen essentials and save on delivery.', href:'category.html?c=cooking', cta:'Shop Now',
+  {type:'full', bg:'#fbeddb', k:'Free shipping', t:'Free Shipping on Orders Above ₹800', p:'Stock up on your kitchen essentials and save on delivery.', href:'category.html?c=cooking', cta:'Shop Now',
    im:img('img/1771541897176-1800.webp','','','Traditional spice box')},
-  {type:'full', k:'New update', t:'Wood-Pressed Oils, the Traditional Way', p:'Groundnut, gingelly and coconut oil — nothing refined, nothing added.', href:'category.html?c=cooking', cta:'Shop Now',
+  {type:'full', bg:'#fdf7ed', k:'New update', t:'Wood-Pressed Oils, the Traditional Way', p:'Groundnut, gingelly and coconut oil — nothing refined, nothing added.', href:'category.html?c=cooking', cta:'Shop Now',
    im:img('img/1474979266404-1800.webp','img/1474979266404-1000.webp 1000w, img/1474979266404-1800.webp 1800w','100vw','Cold-pressed oil bottle')}
 ];
 const panel = b => `<a class="bp" href="${b.href}" style="--bg:${b.bg}"><div class="imgs">${b.im}</div>
   <span class="k">${b.k}</span><h2>${b.t}</h2><p>${b.p}</p><span class="btn btn-g">${b.cta} ${ic('arrow')}</span></a>`;
-const full = b => `<a class="fb" href="${b.href}">${b.im}<span class="fbtxt"><span class="k">${b.k}</span><h2>${b.t}</h2><p>${b.p}</p></span><span class="btn btn-g">${b.cta} ${ic('arrow')}</span></a>`;
+const full = b => panel(b).replace('class="bp"','class="bp full"');
 const track=document.getElementById('track'), sdots=document.getElementById('sdots');
 track.innerHTML = SLIDES.map((s,i)=>`<div class="slide" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" ${i?'aria-hidden="true"':''}>${s.type==='trio'?`<div class="trio">${s.cards.map(panel).join('')}</div>`:full(s)}</div>`).join('');
 sdots.innerHTML = SLIDES.map((_,i)=>`<button class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('');
