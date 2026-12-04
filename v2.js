@@ -70,9 +70,22 @@ CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
     mrp: off ? Math.round(price/(1-off/100)) : 0, off,
     rating: (4.2 + ((ci+i*3)%8)/10).toFixed(1), reviews: 18 + ((ci*31+i*17)%240),
     badge: i===0||i===3 ? 'best' : (i===9 ? 'new' : (off ? 'off' : '')),
-    pop: ((ci*5+i*11)%17), date: (i*7+ci*3)%23
+    pop: ((ci*5+i*11)%17), date: (i*7+ci*3)%23,
+    /* stock per pack size (sample numbers; live store reads these from Admin > Inventory) */
+    stock: [0,1].map(k => (ci*5+i*7+k*3)%13===4 ? 0 : 2+((ci*7+i*3+k*11)%28)),
+    /* YouTube video ID for "How to Prepare" (set in Admin; empty = section hidden) */
+    video: ''
   });
 }));
+/* demo cases asked for in the client's feedback */
+const _p = id => PRODUCTS.find(x=>x.id===id);
+_p('health-mix-0').stock = [24,0];          /* Health Mix 500g sold out, 250g available */
+_p('herbal-2').stock = [0,0];               /* fully sold out product */
+_p('snacks-1').stock = [3,8];               /* low stock: "Only 3 left" */
+['health-mix-0','health-mix-1','health-mix-2','breakfast-6','healthy-foods-0'].forEach(id=>_p(id).video='demo');
+const inStock = (p,k) => (p.stock[k]||0) > 0;
+const firstSize = p => { const k = p.stock.findIndex(s=>s>0); return k<0 ? 0 : k; };
+const soldOut = p => p.stock.every(s=>!s);
 
 
 /* ---------- CATEGORY ICONS (flat illustrated, sample style) ---------- */
@@ -143,29 +156,40 @@ function toast(msg){
 }
 
 const priceFor = (p,k) => ({pr: k?Math.round(p.price*2.1/5)*5:p.price, m: p.mrp?(k?Math.round(p.mrp*2.1/5)*5:p.mrp):0});
-function addToCart(id,n){
-  cart[id]=(cart[id]||0)+n; store.set('mg_cart',cart);
-  document.querySelectorAll(`.pcard[data-id="${id}"] .buy`).forEach(b=>b.innerHTML=buyArea(PRODUCTS.find(x=>x.id===id)));
-  syncCounts(true);
+/* add n of size k; never more than the stock of that size. Returns how many were added. */
+function addToCart(id,n,k=0){
+  const p=PRODUCTS.find(x=>x.id===id), max=p.stock[k]||0, have=cart[id]||0;
+  const add=Math.max(0,Math.min(n,max-have));
+  if(add){ cart[id]=have+add; store.set('mg_cart',cart); }
+  refreshBuy(id); syncCounts(!!add);
+  return add;
+}
+function refreshBuy(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+  document.querySelectorAll(`.pcard[data-id="${id}"]`).forEach(c=>c.querySelector('.buy').innerHTML=buyArea(p,+c.dataset.sz||0));
 }
 /* ---------- PRODUCT CARD ---------- */
 const catOf = id => CATS.find(c=>c.id===id);
-function buyArea(p){
-  const q = cart[p.id]||0;
-  return q ? `<div class="qty"><button data-dec="${p.id}" aria-label="Decrease">−</button><span>${q}</span><button data-inc="${p.id}" aria-label="Increase">+</button></div>`
+function buyArea(p,k=firstSize(p)){
+  if(!inStock(p,k)) return `<button class="add sold" disabled>Sold Out</button>`;
+  const q = cart[p.id]||0, full = q>=p.stock[k];
+  return q ? `<div class="qty"><button data-dec="${p.id}" aria-label="Decrease">−</button><span>${q}</span><button data-inc="${p.id}" aria-label="Increase" ${full?'disabled':''}>+</button></div>`
            : `<button class="add" data-add="${p.id}">${ic('cart')}<span class="t">Add to Cart</span></button>`;
 }
+const stockNote = (p,k) => !inStock(p,k) ? '<span class="stk out">Sold out</span>' : p.stock[k]<=5 ? `<span class="stk low">Only ${p.stock[k]} left</span>` : '';
 function card(p){
-  const b = p.badge==='best'?'<span class="badge best">Bestseller</span>':p.badge==='new'?'<span class="badge new">New</span>':p.off?`<span class="badge off">${p.off}% OFF</span>`:'';
-  return `<article class="pcard" data-id="${p.id}">
+  const k0 = firstSize(p), all = soldOut(p);
+  const b = all?'<span class="badge sold">Sold Out</span>':p.badge==='best'?'<span class="badge best">Bestseller</span>':p.badge==='new'?'<span class="badge new">New</span>':p.off?`<span class="badge off">${p.off}% OFF</span>`:'';
+  const {pr,m}=priceFor(p,k0);
+  return `<article class="pcard ${all?'is-sold':''}" data-id="${p.id}" data-sz="${k0}">
     <a class="pimg" href="product.html?id=${p.id}" aria-label="${p.name}">${pack(p)}</a>${b}
     <button class="wish ${wish[p.id]?'on':''}" data-wish="${p.id}" aria-label="Add to wishlist">${ic('heart')}</button>
     <div class="pbody">
       <span class="pcat">${catOf(p.cat).name}</span>
       <a href="product.html?id=${p.id}" class="pname">${p.name}</a>
-      <div class="pmeta"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>(${p.reviews})</div>
-      <div class="wts">${p.w.map((w,k)=>`<button class="${k?'':'on'}" data-w="${k}">${w}</button>`).join('')}</div>
-      <div class="pfoot"><div class="price" data-price>${rs(p.price)}${p.mrp?`<s>${rs(p.mrp)}</s>`:''}</div><div class="buy">${buyArea(p)}</div></div>
+      <div class="pmeta"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>(${p.reviews})<span data-stk>${stockNote(p,k0)}</span></div>
+      <div class="wts">${p.w.map((w,k)=>`<button class="${k===k0?'on':''} ${inStock(p,k)?'':'out'}" data-w="${k}" title="${inStock(p,k)?w:w+' – sold out'}">${w}</button>`).join('')}</div>
+      <div class="pfoot"><div class="price" data-price>${rs(pr)}${m?`<s>${rs(m)}</s>`:''}</div><div class="buy">${buyArea(p,k0)}</div></div>
     </div></article>`;
 }
 document.addEventListener('click',e=>{
@@ -173,17 +197,23 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   if(t.dataset.w!==undefined){
     const c=t.closest('.pcard'), p=PRODUCTS.find(x=>x.id===c.dataset.id), k=+t.dataset.w;
+    c.dataset.sz=k;
     c.querySelectorAll('.wts button').forEach((b,i)=>b.classList.toggle('on',i===k));
     const {pr,m}=priceFor(p,k);
-    c.querySelector('[data-price]').innerHTML=`${rs(pr)}${m?`<s>${rs(m)}</s>`:''}`; return;
+    c.querySelector('[data-price]').innerHTML=`${rs(pr)}${m?`<s>${rs(m)}</s>`:''}`;
+    c.querySelector('[data-stk]').innerHTML=stockNote(p,k);
+    c.querySelector('.buy').innerHTML=buyArea(p,k); return;
   }
-  if(t.dataset.wish){ const id=t.dataset.wish; if(wish[id]) delete wish[id]; else {wish[id]=1; toast('Saved to wishlist');} store.set('mg_wish',wish); t.classList.toggle('on',!!wish[id]); syncCounts(); return; }
-  const id = t.dataset.add||t.dataset.inc||t.dataset.dec;
-  if(t.dataset.add||t.dataset.inc){ cart[id]=(cart[id]||0)+1; if(t.dataset.add) toast(`${PRODUCTS.find(x=>x.id===id).name} added to cart`); }
-  else { cart[id]--; if(cart[id]<=0) delete cart[id]; }
-  store.set('mg_cart',cart);
-  document.querySelectorAll(`.pcard[data-id="${id}"] .buy`).forEach(b=>b.innerHTML=buyArea(PRODUCTS.find(x=>x.id===id)));
-  syncCounts(true);
+  if(t.dataset.wish){ const id=t.dataset.wish; if(wish[id]) delete wish[id]; else {wish[id]=1; toast('Saved to wishlist');} store.set('mg_wish',wish); document.querySelectorAll(`[data-wish="${id}"]`).forEach(b=>b.classList.toggle('on',!!wish[id])); syncCounts(); return; }
+  const id = t.dataset.add||t.dataset.inc||t.dataset.dec, p=PRODUCTS.find(x=>x.id===id);
+  const c = t.closest('.pcard'), k = c ? +c.dataset.sz||0 : firstSize(p);
+  if(t.dataset.add||t.dataset.inc){
+    if(addToCart(id,1,k)){ if(t.dataset.add) toast(`${p.name} added to cart`); }
+    else toast(`Only ${p.stock[k]} in stock for ${p.w[k]}`);
+    return;
+  }
+  cart[id]--; if(cart[id]<=0) delete cart[id];
+  store.set('mg_cart',cart); refreshBuy(id); syncCounts(true);
 });
 
 /* ---------- HEADER / FOOTER ---------- */
@@ -211,6 +241,8 @@ function header(active){
         <a href="category.html" class="${active==='shop'?'on':''}">Shop</a>
         <a href="category.html?best=1">Best Sellers</a>
         <a href="category.html?sort=new">New Arrivals</a>
+        <a href="blog.html" class="${active==='blog'?'on':''}">Blog</a>
+        <a href="faq.html" class="${active==='faq'?'on':''}">FAQ</a>
         <a href="account.html#orders">Track Order</a><a href="#">Contact</a>
       </div>
     </div></div>
@@ -222,7 +254,7 @@ function footer(){
       <div><a class="flogo" href="home.html"><img src="logo.webp" alt="Magithi"></a><p>Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.</p>
         <div class="fssai"><b>fssai</b> Lic. No. 1242XXXXXXXXXX</div></div>
       <div><h4>Shop</h4><ul>${CATS.map(c=>`<li><a href="category.html?c=${c.id}">${c.name}</a></li>`).join('')}</ul></div>
-      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="#">Contact Us</a></li><li><a href="#">Blogs</a></li></ul></div>
+      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="faq.html">FAQs</a></li><li><a href="#">Contact Us</a></li><li><a href="blog.html">Blogs</a></li></ul></div>
       <div><h4>Stay in touch</h4><p>Get 5% off your first order, plus recipes and new launches.</p>
         <form class="fsub" onsubmit="event.preventDefault();this.reset()"><input type="email" placeholder="Your email" aria-label="Email"><button class="btn btn-g" style="padding:9px 16px">Join</button></form>
         <p style="margin-top:16px">${ic('phone')} &nbsp;+91 99441 12252</p></div>
@@ -252,6 +284,61 @@ function reviewPanel(title, groups){
   document.body.appendChild(el);
 }
 
+/* ---------- BLOG + FAQ (sample content; live site manages these in Admin) ---------- */
+const BLOGS = [
+  {id:'millets-everyday', cat:'Millets', title:'5 Easy Ways to Add Millets to Your Everyday Meals', img:'img/1792130910504-900.webp', date:'2026-11-28', mins:4,
+   short:'Swap rice for thinai or samai, start the day with ragi dosa and more simple ideas for busy kitchens.',
+   body:['Millets were the everyday grain of Tamil homes for generations. Bringing them back does not need a full menu change — small swaps work best.',
+         'Start with one meal a day: cook thinai or samai rice instead of white rice for lunch, or try a ragi dosa for breakfast.',
+         'Soak millets for 30 minutes before cooking for a softer texture, and use a little more water than you would for rice.',
+         'Mix millet flour into your regular chapati dough, or keep a millet health mix ready for a quick evening drink.']},
+  {id:'sathu-maavu-guide', cat:'Health Mix', title:'Sathu Maavu: How to Prepare It for Kids and Adults', img:'img/cat-health-mix-700.webp', date:'2026-11-20', mins:3,
+   short:'A simple step-by-step method for a smooth, lump-free health mix drink, with sweet and salt versions.',
+   body:['A good health mix drink is all about the mixing. Always add the powder to cold water first and stir until there are no lumps.',
+         'Cook on a low flame for 3–4 minutes, stirring all the time, until it thickens slightly.',
+         'For kids, add milk and palm jaggery. For a savoury version, add buttermilk and a pinch of salt.']},
+  {id:'cold-pressed-oils', cat:'Cooking', title:'Why Cold-Pressed Oils Belong in a Traditional Kitchen', img:'img/1474979266404-1000.webp', date:'2026-11-12', mins:5,
+   short:'What "cold-pressed" means, how it differs from refined oil, and how to store it well.',
+   body:['Cold-pressed (marachekku) oil is extracted by slowly pressing seeds without high heat or chemicals.',
+         'Use gingelly oil for podi and tempering, groundnut oil for everyday cooking, and coconut oil for Kerala-style dishes.',
+         'Store oils in a cool, dark place and close the bottle tightly after use.']},
+  {id:'podi-pairings', cat:'Recipes', title:'Podi Pairings: Which Podi Goes With What', img:'img/1543376798-62-900.webp', date:'2026-11-05', mins:3,
+   short:'Idly podi, paruppu podi, karuveppilai podi — a quick guide to the best pairings.',
+   body:['Idly podi with gingelly oil is the classic partner for idly and dosa.',
+         'Paruppu podi with hot rice and ghee makes a quick, comforting meal.',
+         'Karuveppilai podi works well with curd rice and as a topping for upma.']},
+  {id:'herbal-powders-daily', cat:'Herbal', title:'Herbal Powders: Simple Daily Habits', img:'img/cat-herbal-700.webp', date:'2026-10-29', mins:4,
+   short:'How families have used moringa, amla and other herbal powders as part of daily routines.',
+   body:['Herbal powders have long been part of traditional Tamil home routines.',
+         'A common way to use them is half a teaspoon mixed in warm water, buttermilk or honey.',
+         'Herbal powders are not a replacement for medical advice — please consult your doctor if you have a health condition.']},
+  {id:'festival-snacks', cat:'Recipes', title:'Festival Snacks Made the Old Way', img:'img/cat-snacks-700.webp', date:'2026-10-20', mins:3,
+   short:'Murukku, thattai and athirasam — the stories behind our small-batch festival snacks.',
+   body:['Our snacks are made in small batches with cold-pressed oil and fresh flour.',
+         'Store them in an airtight container after opening so they stay crisp.']}
+];
+const FAQ_CATS = ['Orders','Payments','Shipping','Products','Returns'];
+const FAQS = [
+  {c:'Orders', q:'How do I place an order?', a:'Add products to your cart, go to Cart and click Checkout. Enter your delivery address and complete the online payment. You will get an order confirmation by email.', home:1},
+  {c:'Orders', q:'How can I track my order?', a:'Log in and open My Account → Orders. The status of each order (Placed, Packed, Shipped, Delivered) is shown there.', home:1},
+  {c:'Orders', q:'Can I cancel my order?', a:'You can request a cancellation before the order is shipped. Please contact us with your order number.'},
+  {c:'Payments', q:'Which payment methods do you accept?', a:'We accept online payments only: UPI, debit and credit cards, and net banking.', home:1},
+  {c:'Payments', q:'Do you offer Cash on Delivery?', a:'No. To keep prices low and orders secure, we accept online payments only.', home:1},
+  {c:'Payments', q:'My payment failed but money was deducted. What should I do?', a:'Failed payments are usually reversed automatically by your bank. If not, contact us with the payment reference and we will help.'},
+  {c:'Shipping', q:'Is shipping free?', a:'Shipping is free for orders above ₹800. A small shipping fee applies to smaller orders and is shown at checkout.', home:1},
+  {c:'Shipping', q:'Where do you deliver?', a:'We deliver across India. Delivery time depends on your location and will be shown when you place the order.'},
+  {c:'Products', q:'Do your products contain preservatives?', a:'No. Our products are made in small batches without preservatives, artificial colour or flavour.'},
+  {c:'Products', q:'How should I store the products?', a:'Keep them in an airtight container in a cool, dry place. Storage and shelf life details are on each product page and pack.'},
+  {c:'Products', q:'What does "Sold Out" mean?', a:'The selected pack size is out of stock. Other sizes may still be available, or you can add the product to your wishlist and check back.'},
+  {c:'Returns', q:'Can I return a product?', a:'Food products cannot be returned once opened. If you receive a damaged or wrong item, contact us within 48 hours of delivery with photos.'},
+  {c:'Returns', q:'How will I get my refund?', a:'Approved refunds are sent back to the original payment method.'}
+];
+const fmtDate = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const blogCard = b => `<article class="bcard"><a class="bimg" href="blog-post.html?id=${b.id}"><img src="${b.img}" alt="" loading="lazy"><span class="bcat">${b.cat}</span></a>
+  <div class="bbody"><small>${fmtDate(b.date)} · ${b.mins} min read</small><h3><a href="blog-post.html?id=${b.id}">${b.title}</a></h3><p>${b.short}</p>
+  <a class="link" href="blog-post.html?id=${b.id}">Read More ${ic('arrow')}</a></div></article>`;
+const faqItem = f => `<details class="faq"><summary>${f.q}${ic('chev')}</summary><p>${f.a}</p></details>`;
+
 /* cart / wishlist access for cart, wishlist and account pages */
 function setQty(id,n){ if(n>0) cart[id]=n; else delete cart[id]; store.set('mg_cart',cart); syncCounts(true); }
 function setWish(id,on){ if(on) wish[id]=1; else delete wish[id]; store.set('mg_wish',wish); syncCounts(); }
@@ -259,5 +346,6 @@ function reload(){ cart=store.get('mg_cart'); wish=store.get('mg_wish'); syncCou
 
 window.MG = {CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
   getCart:()=>cart, getWish:()=>wish, setQty, setWish, reload, store, byId:id=>PRODUCTS.find(x=>x.id===id),
+  inStock, firstSize, soldOut, BLOGS, FAQS, FAQ_CATS, blogCard, faqItem, fmtDate,
   FREE_SHIP:800, SHIP_FEE:60};
 })();

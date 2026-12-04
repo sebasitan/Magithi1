@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog | Magithi</title>
+<meta name="description" content="Recipes, tips and stories about traditional South Indian food from Magithi.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=15">
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.chips button{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13.5px;color:var(--muted);transition:.2s}
+.chips button:hover{color:var(--g7);border-color:var(--g5)}
+.chips button.on{background:var(--g7);border-color:var(--g7);color:#fff}
+.feat{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:28px}
+.feat .bimg{aspect-ratio:auto;min-height:320px}
+.feat .bbody{padding:36px;justify-content:center}
+.feat h3{font-size:clamp(24px,2.4vw,32px)}
+@media(max-width:800px){.feat{grid-template-columns:minmax(0,1fr)}.feat .bimg{min-height:220px}.feat .bbody{padding:22px}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap" style="padding-bottom:72px">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <div class="phead"><div><span class="k">From our kitchen</span><h1>Magithi Blog</h1></div></div>
+  <div class="chips" id="chips" role="tablist" aria-label="Blog categories"></div>
+  <div id="feat"></div>
+  <div class="bgrid" id="list"></div>
+</main>
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=7"></script>
+<script>
+/* sample posts: the live site lists published posts from Admin > Blog */
+const {ic,mount,BLOGS,blogCard} = MG;
+mount('blog');
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>Blog</b>`;
+const cats = ['All',...new Set(BLOGS.map(b=>b.cat))];
+const chips = document.getElementById('chips');
+chips.innerHTML = cats.map((c,i)=>`<button class="${i?'':'on'}" data-c="${c}">${c}</button>`).join('');
+function show(c){
+  const list = c==='All' ? BLOGS : BLOGS.filter(b=>b.cat===c);
+  const [f,...rest] = c==='All' ? list : [null,...list];
+  document.getElementById('feat').innerHTML = f ? blogCard(f).replace('class="bcard"','class="bcard feat"') : '';
+  document.getElementById('list').innerHTML = rest.map(blogCard).join('');
+}
+chips.onclick = e => { const b=e.target.closest('[data-c]'); if(!b) return; chips.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); show(b.dataset.c); };
+show('All');
+</script>
+</body>
+</html>

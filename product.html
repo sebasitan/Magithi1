@@ -6,7 +6,7 @@
 <title>Product | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=14">
+<link rel="stylesheet" href="v2.css?v=15">
 <style>
 .crumb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:16px 0;flex-wrap:wrap}
 .crumb a:hover{color:var(--g7)}
@@ -30,6 +30,36 @@
 .main .view.soft{background:var(--soft)}
 .main.zoom .view.on img,.main.zoom .view.on svg{transform:scale(1.7)}
 .main .badge{z-index:2;top:18px;left:18px;font-size:12px;padding:6px 12px}
+.mact{position:absolute;top:14px;right:14px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.mact button{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);box-shadow:0 8px 18px -12px rgba(0,0,0,.35);transition:.2s}
+.mact button:hover{color:var(--g7);border-color:var(--g5)}
+.mact svg{width:19px;height:19px}
+.mact .on{color:var(--red);border-color:#f3c8bd}
+.mact .on svg{fill:var(--red)}
+.vthumb{grid-column:2;display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:10px;text-align:left;transition:.2s}
+.vthumb:hover{border-color:var(--g5);box-shadow:0 12px 26px -20px rgba(0,0,0,.4)}
+.vthumb .vt{position:relative;flex:none;width:120px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#222}
+.vthumb .vt img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.vthumb .play{position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;background:#e62117;display:grid;place-items:center}
+.vthumb .play::after{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
+.vthumb b{display:block;font-size:15px}
+.vthumb small{color:var(--muted);font-size:13px}
+.vmodal{position:fixed;inset:0;z-index:300;background:rgba(10,14,8,.75);display:none;place-items:center;padding:20px}
+.vmodal.on{display:grid}
+.vbox{position:relative;width:min(900px,100%);aspect-ratio:16/9;background:#111;border-radius:16px;overflow:hidden}
+.vbox iframe{width:100%;height:100%;border:0}
+.vbox .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#dfe6d6;padding:24px;font-size:15px;line-height:1.6}
+.vclose{position:absolute;top:-46px;right:0;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.vclose svg{width:18px;height:18px}
+.stocknote{font-size:13.5px;font-weight:600;margin:-12px 0 18px;display:flex;align-items:center;gap:6px}
+.stocknote.low{color:#b45309}.stocknote.out{color:var(--red)}.stocknote.ok{color:var(--g7)}
+.sizes button.out{border-style:dashed;color:#9a9d93}
+.sizes button.out b{text-decoration:line-through}
+.sizes button.out span{color:var(--red);font-weight:600}
+.addbig:disabled,.buynow:disabled{background:#e9e6de;border-color:#e9e6de;color:#8a8d84;cursor:not-allowed}
+.bigqty button:disabled{opacity:.35;cursor:not-allowed}
+.vpane{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start;margin-bottom:24px}
+.vpane .vthumb{grid-column:auto}
 .main .hint{position:absolute;right:16px;bottom:14px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.9);padding:5px 10px;border-radius:999px;z-index:2}
 
 .info .k{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
@@ -149,6 +179,8 @@
 @media(max-width:560px){
   .gal{grid-template-columns:minmax(0,1fr)}
   .thumbs{flex-direction:row;order:2}
+  .vthumb{grid-column:1;order:3}
+  .vpane{grid-template-columns:minmax(0,1fr)}
   .thumbs button{width:64px}
   .ptrust{grid-template-columns:repeat(2,minmax(0,1fr))}
   .spec th{width:130px}
@@ -185,9 +217,9 @@
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=6"></script>
+<script src="v2.js?v=7"></script>
 <script>
-const {CATS,PRODUCTS,ic,pack,card,mount,catOf,catIcon,rs,priceFor,addToCart,isWish,toast} = MG;
+const {CATS,PRODUCTS,ic,pack,card,mount,catOf,catIcon,rs,priceFor,addToCart,isWish,toast,inStock,firstSize,getCart} = MG;
 mount('shop');
 
 const id = new URLSearchParams(location.search).get('id');
@@ -224,7 +256,11 @@ const VIEWS = [
   {t:'Inside the pack', html:inside, thumb:inside},
   {t:'Pack', html:pack(p), thumb:pack(p,''), soft:true}
 ];
-const {pr:p0,m:m0} = priceFor(p,0);
+let size=firstSize(p), qty=1;
+const {pr:p0,m:m0} = priceFor(p,size);
+const SHARE='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+/* "How to Prepare" video: shown only when the product has a YouTube link in Admin */
+const vthumb = `<button class="vthumb" data-video type="button"><span class="vt"><img src="${c.img.replace('-1400','-700')}" alt=""><span class="play"></span></span><span><b>How to Prepare</b><small>Watch the video tutorial</small></span></button>`;
 const off = m0 ? Math.round((1-p0/m0)*100) : 0;
 const badge = p.badge==='best'?'<span class="badge best">Bestseller</span>':p.badge==='new'?'<span class="badge new">New</span>':'';
 
@@ -233,7 +269,9 @@ document.getElementById('pd').innerHTML = `
     <div class="thumbs" role="tablist">${VIEWS.map((v,i)=>`<button class="${i?'':'on'}" data-v="${i}" aria-label="View ${i+1}: ${v.t}" style="${v.soft?`background:${c.soft}`:''}">${v.thumb}</button>`).join('')}</div>
     <div class="main" id="main" style="--soft:${c.soft}">${badge}
       ${VIEWS.map((v,i)=>`<div class="view ${i?'':'on'} ${v.soft?'soft':''}">${v.html}</div>`).join('')}
+      <div class="mact"><button class="${isWish(p.id)?'on':''}" data-wish="${p.id}" aria-label="Add to wishlist" title="Wishlist">${ic('heart')}</button><button id="share" aria-label="Share this product" title="Share">${SHARE}</button></div>
       <span class="hint">Hover to zoom</span></div>
+    ${p.video?vthumb:''}
   </div>
   <div class="info">
     <span class="k">${c.name}</span>
@@ -244,7 +282,8 @@ document.getElementById('pd').innerHTML = `
     <div class="tax">Inclusive of all taxes · Free shipping above ₹800</div>
     <p class="lead">${COPY.d}</p>
     <span class="lbl">Pack size</span>
-    <div class="sizes" id="sizes">${p.w.map((w,k)=>`<button class="${k?'':'on'}" data-pw="${k}"><b>${w}</b><span>${rs(priceFor(p,k).pr)}</span></button>`).join('')}</div>
+    <div class="sizes" id="sizes">${p.w.map((w,k)=>`<button class="${k===size?'on':''} ${inStock(p,k)?'':'out'}" data-pw="${k}"><b>${w}</b><span>${inStock(p,k)?rs(priceFor(p,k).pr):'Sold out'}</span></button>`).join('')}</div>
+    <div class="stocknote" id="stk"></div>
     <span class="lbl">Quantity</span>
     <div class="buyrow">
       <div class="bigqty"><button id="qm" aria-label="Decrease quantity">−</button><span id="qv">1</span><button id="qp" aria-label="Increase quantity">+</button></div>
@@ -276,22 +315,53 @@ if(matchMedia('(hover:hover)').matches){
   main.addEventListener('mouseleave',()=>main.classList.remove('zoom'));
 } else main.querySelector('.hint').remove();
 
-/* size, qty, cart */
-let size=0, qty=1;
+/* size, qty, cart — limited to the stock of the selected size */
 const curPrice=()=>priceFor(p,size);
+const left=()=>Math.max(0,p.stock[size]-(getCart()[p.id]||0));   /* what can still be added */
+const addBtn=document.getElementById('add'), sbAdd=document.getElementById('sbAdd'), buyNow=document.getElementById('buynow');
 function updatePrice(){
-  const {pr,m}=curPrice(); document.getElementById('now').textContent=rs(pr*qty);
+  const {pr,m}=curPrice(), out=!inStock(p,size), l=left();
+  if(qty>Math.max(1,l)) qty=Math.max(1,l);
+  document.getElementById('qv').textContent=qty;
+  document.getElementById('now').textContent=rs(pr*qty);
   if(m){document.getElementById('mrp').textContent=rs(m*qty);}
   document.getElementById('sbPrice').innerHTML=`${rs(pr*qty)}<small>${p.w[size]} · Qty ${qty}</small>`;
+  const st=document.getElementById('stk'), s=p.stock[size];
+  st.className='stocknote '+(out?'out':s<=5?'low':'ok');
+  st.innerHTML = out ? `${ic('x')}${p.w[size]} is sold out${p.stock.some(x=>x>0)?' — choose another size':''}` : s<=5 ? `Only ${s} left in stock` : `${ic('check')}In stock`;
+  const dis = out || l<=0;
+  [addBtn,sbAdd].forEach(b=>{ b.disabled=dis; b.innerHTML = out?'Sold Out':l<=0?'Max quantity in cart':`${ic('cart')}Add to Cart`; });
+  buyNow.disabled=dis;
+  document.getElementById('qm').disabled = qty<=1;
+  document.getElementById('qp').disabled = dis || qty>=l;
 }
-document.getElementById('sizes').onclick=e=>{const b=e.target.closest('[data-pw]'); if(!b) return; size=+b.dataset.pw; document.querySelectorAll('#sizes button').forEach(x=>x.classList.toggle('on',x===b)); updatePrice();};
-document.getElementById('qm').onclick=()=>{qty=Math.max(1,qty-1); document.getElementById('qv').textContent=qty; updatePrice();};
-document.getElementById('qp').onclick=()=>{qty=Math.min(20,qty+1); document.getElementById('qv').textContent=qty; updatePrice();};
-const add=()=>{addToCart(p.id,qty); toast(`${qty} × ${p.name} (${p.w[size]}) added to cart`);};
-document.getElementById('add').onclick=add;
-const sbAdd=document.getElementById('sbAdd'); sbAdd.innerHTML=`${ic('cart')}Add to Cart`; sbAdd.onclick=add;
-document.getElementById('buynow').onclick=()=>{addToCart(p.id,qty); toast('Taking you to checkout…');};
+document.getElementById('sizes').onclick=e=>{const b=e.target.closest('[data-pw]'); if(!b) return; size=+b.dataset.pw; qty=1; document.querySelectorAll('#sizes button').forEach(x=>x.classList.toggle('on',x===b)); updatePrice();};
+document.getElementById('qm').onclick=()=>{qty=Math.max(1,qty-1); updatePrice();};
+document.getElementById('qp').onclick=()=>{ if(qty<left()) qty++; else toast(`Only ${p.stock[size]} in stock for ${p.w[size]}`); updatePrice();};
+const add=()=>{ const n=addToCart(p.id,qty,size); if(n) toast(`${n} × ${p.name} (${p.w[size]}) added to cart`); else toast('No more stock available for this size'); qty=1; updatePrice(); return n; };
+addBtn.onclick=add; sbAdd.onclick=add;
+buyNow.onclick=()=>{ if(add()) toast('Taking you to checkout…'); };
 updatePrice();
+
+/* share: native share sheet on phones, copy link elsewhere */
+document.getElementById('share').onclick=async()=>{
+  const data={title:p.name+' | Magithi', text:`${p.name} – Magithi`, url:location.href};
+  if(navigator.share){ try{ await navigator.share(data); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(location.href); toast('Link copied'); }catch(e){ prompt('Copy this link:',location.href); }
+};
+
+/* video modal (YouTube embed; prototype has no real video IDs yet) */
+const vm=document.createElement('div'); vm.className='vmodal'; vm.setAttribute('role','dialog'); vm.setAttribute('aria-label','How to Prepare video');
+vm.innerHTML=`<div class="vbox"><button class="vclose" aria-label="Close video">${ic('x')}</button><div id="vbody"></div></div>`;
+document.body.appendChild(vm);
+const closeV=()=>{ vm.classList.remove('on'); document.getElementById('vbody').innerHTML=''; };
+vm.onclick=e=>{ if(e.target===vm||e.target.closest('.vclose')) closeV(); };
+addEventListener('keydown',e=>{ if(e.key==='Escape') closeV(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-video]')) return;
+  const yt=/^[\w-]{11}$/.test(p.video)?p.video:'';
+  document.getElementById('vbody').innerHTML = yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0" title="How to prepare ${p.name}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+    : `<div class="ph">The "How to Prepare" YouTube video will play here.<br>The video link is added per product in Admin.</div>`;
+  vm.classList.add('on'); vm.querySelector('.vclose').focus(); });
 
 /* pincode check (demo) */
 document.getElementById('pin').onsubmit=e=>{e.preventDefault(); const v=e.target.querySelector('input').value.trim(), m=document.getElementById('pinmsg');
@@ -311,8 +381,8 @@ const dist=[72,18,6,3,1];
 const TABS=[
   ['desc','Description',`<h3>About this product</h3><p>${COPY.d}</p><p>Every Magithi product is made in small batches without preservatives, artificial colour or flavour enhancers, and packed fresh in a sealed, food-grade pouch.</p>`],
   ['ingr','Ingredients',`<h3>What's inside</h3><div class="ingr">${COPY.i.map(x=>`<span>${x}</span>`).join('')}</div><p>No preservatives · No artificial colour · No added sugar</p>`],
-  ['use','How to Use',`<h3>How to use</h3><div class="steps">${COPY.use.map(([b,t])=>`<div><b>${b}</b><p>${t}</p></div>`).join('')}</div>`],
-  ['spec','Product Details',`<table class="spec"><tr><th>Net weight</th><td>${p.w.join(' / ')}</td></tr><tr><th>Shelf life</th><td>${COPY.life} from packing</td></tr><tr><th>Storage</th><td>Store in a cool, dry place. Keep in an airtight container after opening.</td></tr><tr><th>Diet</th><td><span class="veg"></span>100% Vegetarian</td></tr><tr><th>Country of origin</th><td>India</td></tr><tr><th>FSSAI Lic. No.</th><td>1242XXXXXXXXXX</td></tr><tr><th>Manufactured by</th><td>Magithi Foods, Tamil Nadu</td></tr></table>`],
+  ['use','How to Use',`<h3>How to use</h3>${p.video?`<div class="vpane">${vthumb}<p style="margin:0">Watch the short video, or follow the steps below.</p></div>`:''}<div class="steps">${COPY.use.map(([b,t])=>`<div><b>${b}</b><p>${t}</p></div>`).join('')}</div>`],
+  ['spec','Product Details',`<table class="spec"><tr><th>Net weight</th><td>${p.w.join(' / ')}</td></tr><tr><th>Shelf life</th><td>${COPY.life} from packing</td></tr><tr><th>Storage instructions</th><td>Store in a cool, dry place. Keep in an airtight container after opening.</td></tr><tr><th>Nutritional information</th><td style="color:var(--muted)">Per 100 g — to be added from the pack label</td></tr><tr><th>Diet</th><td><span class="veg"></span>100% Vegetarian</td></tr><tr><th>Country of origin</th><td>India</td></tr><tr><th>FSSAI Lic. No.</th><td>1242XXXXXXXXXX</td></tr><tr><th>Manufactured by</th><td>Magithi Foods, Tamil Nadu</td></tr></table>`],
   ['reviews',`Reviews (${p.reviews})`,`<div class="rvwrap"><div class="rsum"><div class="big">${p.rating}</div><div class="st">★★★★★</div><small>Based on ${p.reviews} reviews</small>
      <div class="bars">${dist.map((d,i)=>`<div><span>${5-i}★</span><i style="--w:${d}%"></i><span>${d}%</span></div>`).join('')}</div><button class="btn btn-o" onclick="MG.toast('Review form coming soon')">Write a review</button></div>
      <div class="rlist">${R.map(r=>`<article class="rcard"><div class="top"><span class="av">${r.n[0]}</span><span><b>${r.n}</b><small>${r.c}</small></span><span class="st">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span></div><p>${r.t}</p><span class="ver">${ic('check')}Verified buyer</span></article>`).join('')}</div></div>`]

@@ -7,7 +7,7 @@
 <meta name="description" content="Traditional South Indian health mixes, podi, millets, herbal powders and snacks. 100% natural, no added chemicals.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=14">
+<link rel="stylesheet" href="v2.css?v=15">
 <style>
 /* ===== BANNERS (sample style: cream panel, text left, photo blended right) ===== */
 .banners{padding-top:20px}
@@ -24,6 +24,33 @@
 .bp .dots i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.16);transition:.3s}
 .bp .dots i.on{background:var(--g7)}
 
+
+/* ===== 5-SLIDE BANNER SLIDER (slides 1-2: three cards, slides 3-5: full single banner) ===== */
+.fb{position:relative;display:flex;align-items:center;gap:32px;height:min(380px,44vh);min-height:320px;border-radius:20px;overflow:hidden;isolation:isolate;padding:40px 56px;color:#fff}
+.fb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 6s linear}
+.fb::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(18,32,10,.82) 0,rgba(18,32,10,.55) 45%,rgba(18,32,10,.25) 100%)}
+.fb:hover img{transform:scale(1.04)}
+.fbtxt{flex:1;min-width:0;max-width:640px}
+.fb .k{font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:#cfe8b0}
+.fb h2{color:#fff;font-size:clamp(30px,3.4vw,50px);line-height:1.1;margin:12px 0 10px}
+.fb p{font-size:16px;color:#e8efe0}
+.fb .code{display:inline-block;padding:1px 10px;border:1.5px dashed #cfe8b0;border-radius:8px;color:#fff}
+.fb .btn{margin-left:auto;align-self:flex-end;flex:none;padding:15px 30px;font-size:16px}
+.slider{position:relative}
+.sview{overflow:hidden;border-radius:20px}
+.track{display:flex;transition:transform .7s var(--ease)}
+.slide{flex:0 0 100%;min-width:0}
+.sarrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--g7);box-shadow:0 10px 24px -14px rgba(0,0,0,.4);transition:.2s}
+.sarrow:hover{background:var(--g7);color:#fff;border-color:var(--g7)}
+.sarrow svg{width:18px;height:18px}
+.sarrow.prev{left:-14px}.sarrow.next{right:-14px}
+.sdots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.sdots button{width:9px;height:9px;border-radius:999px;background:#d6d0c2;transition:.3s;padding:0}
+.sdots button.on{width:28px;background:var(--g7)}
+
+/* ===== BLOG + FAQ on home ===== */
+.homeblog{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.homefaq .more{margin-top:26px}
 
 /* ===== TRUST (sample style) ===== */
 .trust{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -123,6 +150,12 @@
 }
 @media(max-width:900px){
   .trio{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:340px;gap:12px;scrollbar-width:none}
+  .sarrow{display:none}
+  .fb{height:340px;min-height:0;padding:26px 22px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:16px}
+  .fb::before{background:linear-gradient(0deg,rgba(18,32,10,.85) 0,rgba(18,32,10,.45) 60%,rgba(18,32,10,.15) 100%)}
+  .fb h2{font-size:26px}
+  .fb p{font-size:14.5px}
+  .fb .btn{margin-left:0;align-self:flex-start;padding:12px 22px;font-size:14.5px}
   .trio::-webkit-scrollbar{display:none}
   .trio .bp{flex:0 0 86%;scroll-snap-align:center}
   .trust{grid-template-columns:1fr 1fr}
@@ -155,9 +188,14 @@
 <div id="hdr"></div>
 
 <main>
-<!-- BANNERS: 3 category banners side-by-side -->
-<section class="banners wrap" id="banners" aria-label="Featured categories">
-  <div class="trio" id="trio"></div>
+<!-- BANNERS: 5 slides (live site: managed in Admin > Banners) -->
+<section class="banners wrap" id="banners" aria-label="Featured offers and categories">
+  <div class="slider" id="slider" aria-roledescription="carousel">
+    <div class="sview"><div class="track" id="track"></div></div>
+    <button class="sarrow prev" id="sPrev" aria-label="Previous slide"></button>
+    <button class="sarrow next" id="sNext" aria-label="Next slide"></button>
+  </div>
+  <div class="sdots" id="sdots" role="tablist" aria-label="Choose slide"></div>
   <div class="trust">
     <div><span class="ti" data-i="truck"></span><span><b>Free Shipping</b>On orders above ₹800</span></div>
     <div><span class="ti" data-i="leaf"></span><span><b>100% Natural</b>Farm-sourced ingredients</span></div>
@@ -214,6 +252,22 @@
   </div>
 </section>
 
+<!-- LATEST BLOG (live site: latest 3 published posts from Admin > Blog) -->
+<section class="sec homeblog" aria-labelledby="lb">
+  <div class="wrap">
+    <div class="ctitle"><span class="k">From our kitchen</span><h2 id="lb">Latest from Our Blog</h2></div>
+    <div class="bgrid" id="homeBlog"></div>
+    <div class="more"><a class="btn btn-o" href="blog.html">View all posts <span data-i="arrow"></span></a></div>
+  </div>
+</section>
+
+<!-- FAQ (live site: FAQs marked "show on home" in Admin > FAQ) -->
+<section class="sec wrap homefaq" aria-labelledby="fq">
+  <div class="ctitle"><span class="k">Need help?</span><h2 id="fq">Frequently Asked Questions</h2></div>
+  <div class="faqs" id="homeFaq"></div>
+  <div class="more"><a class="btn btn-o" href="faq.html">View All FAQs <span data-i="arrow"></span></a></div>
+</section>
+
 <!-- FSSAI -->
 <section class="wrap" style="padding-top:0;padding-bottom:56px" aria-label="FSSAI registered">
   <div class="fssai-strip">
@@ -226,32 +280,55 @@
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=6"></script>
+<script src="v2.js?v=7"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catIcon,rs} = MG;
 mount('home');
 const byCat = id => PRODUCTS.filter(p=>p.cat===id);
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));
 
-/* ---- banners ---- */
-const BAN = [
-  {k:'Natural • Pure • Traditional', t:'Natural Food Products', p:'Traditionally crafted, naturally nutritious.', bg:'#fdf6ea', href:'category.html?c=healthy-foods',
-   imgs:['img/hero-natural']},
-  {k:'Traditional • Homemade', t:'Traditional Health Mix', p:'Nutrient-rich blends for daily wellness.', bg:'#fbeddb', href:'category.html?c=health-mix',
-   imgs:['img/hero-healthmix']},
-  {k:'Cold-pressed • Pure', t:'Cooking Essentials', p:'Oils, masalas and jaggery, nothing added.', bg:'#fdf7ed', href:'category.html?c=cooking',
-   imgs:['img/hero-cooking']}
+/* ---- banners: 5 slides = 2 x three cards + 3 full single banners (sample content; live site manages image, text and link per slide in Admin) ---- */
+const img = (src,set,sizes,alt,first) => `<img src="${src}" ${set?`srcset="${set}" sizes="${sizes}"`:''} alt="${alt}" class="on" ${first?'fetchpriority="high"':'loading="lazy"'}>`;
+const hero = (n,alt,first) => img(`img/hero-${n}-600.webp`,`img/hero-${n}-600.webp 600w, img/hero-${n}-1200.webp 1200w`,'(max-width:900px) 52vw, 300px',alt,first);
+const catImg = (id,alt) => { const c=MG.catOf(id), s=c.img; return /-1400/.test(s) ? img(s.replace('-1400','-700'),`${s.replace('-1400','-700')} 700w, ${s} 1400w`,'(max-width:900px) 52vw, 300px',alt) : img(s,'','',alt); };
+const SLIDES = [
+  {type:'trio', cards:[
+    {k:'Natural • Pure • Traditional', t:'Natural Food Products', p:'Traditionally crafted, naturally nutritious.', bg:'#fdf6ea', href:'category.html?c=healthy-foods', im:hero('natural','Natural Food Products',1), cta:'Shop Now'},
+    {k:'Traditional • Homemade', t:'Traditional Health Mix', p:'Nutrient-rich blends for daily wellness.', bg:'#fbeddb', href:'category.html?c=health-mix', im:hero('healthmix','Traditional Health Mix',1), cta:'Shop Now'},
+    {k:'Cold-pressed • Pure', t:'Cooking Essentials', p:'Oils, masalas and jaggery, nothing added.', bg:'#fdf7ed', href:'category.html?c=cooking', im:hero('cooking','Cooking Essentials',1), cta:'Shop Now'}]},
+  {type:'trio', cards:[
+    {k:'Pure • Sun-dried', t:'Herbal Powders', p:'Moringa, amla, turmeric and more.', bg:'#ecf4e2', href:'category.html?c=herbal', im:catImg('herbal','Herbal Powders'), cta:'Buy Now'},
+    {k:'Made the old way', t:'Traditional Snacks', p:'Murukku, chikki and laddu, crisp and honest.', bg:'#fdeae3', href:'category.html?c=snacks', im:catImg('snacks','Traditional Snacks'), cta:'Buy Now'},
+    {k:'Ready in minutes', t:'Breakfast & Podi', p:'Podi and instant mixes for busy mornings.', bg:'#fdf2dc', href:'category.html?c=breakfast', im:catImg('breakfast','Breakfast and Podi'), cta:'Buy Now'}]},
+  /* slides 3-5: full single banner (current offers / updates) with Shop Now at the end */
+  {type:'full', k:'Welcome offer', t:'5% OFF on Your First Order', p:'Use code <b class="code">FIRST5</b> at checkout.', href:'category.html', cta:'Shop Now',
+   im:img('img/1792130910504-900.webp','img/1792130910504-900.webp 900w, img/1792130910504-1800.webp 1800w','100vw','Millets in a clay pot')},
+  {type:'full', k:'Free shipping', t:'Free Shipping on Orders Above ₹800', p:'Stock up on your kitchen essentials and save on delivery.', href:'category.html?c=cooking', cta:'Shop Now',
+   im:img('img/1771541897176-1800.webp','','','Traditional spice box')},
+  {type:'full', k:'New update', t:'Wood-Pressed Oils, the Traditional Way', p:'Groundnut, gingelly and coconut oil — nothing refined, nothing added.', href:'category.html?c=cooking', cta:'Shop Now',
+   im:img('img/1474979266404-1800.webp','img/1474979266404-1000.webp 1000w, img/1474979266404-1800.webp 1800w','100vw','Cold-pressed oil bottle')}
 ];
-const trio=document.getElementById('trio');
-trio.innerHTML = BAN.map((b,i)=>`<a class="bp" href="${b.href}" style="--bg:${b.bg}">
-  <div class="imgs">${b.imgs.map((s,k)=>`<img src="${s}-600.webp" srcset="${s}-600.webp 600w, ${s}-1200.webp 1200w" sizes="(max-width:900px) 52vw, 300px" alt="${b.t}" class="${k?'':'on'}" ${k?'loading="lazy"':'fetchpriority="high"'}>`).join('')}</div>
-  <span class="k">${b.k}</span><h2>${b.t}</h2><p>${b.p}</p>
-  <span class="btn btn-g">Shop Now ${ic('arrow')}</span>${b.imgs.length>1?`<span class="dots">${b.imgs.map((_,k)=>`<i class="${k?'':'on'}"></i>`).join('')}</span>`:''}</a>`).join('');
-// each panel cycles its own category images, staggered
-document.querySelectorAll('.bp').forEach((bp,i)=>{
-  let n=0; const imgs=bp.querySelectorAll('.imgs img'), dots=bp.querySelectorAll('.dots i'); if(imgs.length<2) return;
-  setTimeout(()=>setInterval(()=>{n=(n+1)%imgs.length; imgs.forEach((im,k)=>im.classList.toggle('on',k===n)); dots.forEach((d,k)=>d.classList.toggle('on',k===n));},4500), i*1500);
-});
+const panel = b => `<a class="bp" href="${b.href}" style="--bg:${b.bg}"><div class="imgs">${b.im}</div>
+  <span class="k">${b.k}</span><h2>${b.t}</h2><p>${b.p}</p><span class="btn btn-g">${b.cta} ${ic('arrow')}</span></a>`;
+const full = b => `<a class="fb" href="${b.href}">${b.im}<span class="fbtxt"><span class="k">${b.k}</span><h2>${b.t}</h2><p>${b.p}</p></span><span class="btn btn-g">${b.cta} ${ic('arrow')}</span></a>`;
+const track=document.getElementById('track'), sdots=document.getElementById('sdots');
+track.innerHTML = SLIDES.map((s,i)=>`<div class="slide" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" ${i?'aria-hidden="true"':''}>${s.type==='trio'?`<div class="trio">${s.cards.map(panel).join('')}</div>`:full(s)}</div>`).join('');
+sdots.innerHTML = SLIDES.map((_,i)=>`<button class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('');
+document.getElementById('sPrev').innerHTML=ic('chevl'); document.getElementById('sNext').innerHTML=ic('chevr');
+let cur=0, timer;
+function go(n){
+  cur=(n+SLIDES.length)%SLIDES.length; track.style.transform=`translateX(-${cur*100}%)`;
+  sdots.querySelectorAll('button').forEach((d,i)=>d.classList.toggle('on',i===cur));
+  track.querySelectorAll('.slide').forEach((s,i)=>{ s.setAttribute('aria-hidden',i!==cur); s.querySelectorAll('a').forEach(a=>a.tabIndex=i===cur?0:-1); });
+}
+const play=()=>{ clearInterval(timer); if(!matchMedia('(prefers-reduced-motion: reduce)').matches) timer=setInterval(()=>go(cur+1),6000); };
+sdots.onclick=e=>{const b=e.target.closest('button'); if(b){ go([...sdots.children].indexOf(b)); play(); }};
+document.getElementById('sPrev').onclick=()=>{go(cur-1); play();};
+document.getElementById('sNext').onclick=()=>{go(cur+1); play();};
+const sl=document.getElementById('slider');
+sl.addEventListener('mouseenter',()=>clearInterval(timer)); sl.addEventListener('mouseleave',play);
+sl.addEventListener('touchstart',()=>clearInterval(timer),{passive:true}); sl.addEventListener('focusin',()=>clearInterval(timer));
+go(0); play();
 
 /* ---- explore (wireframe 4 columns) ---- */
 const E4=['healthy-foods','health-mix','herbal','snacks'];
@@ -287,6 +364,10 @@ const R=[
   {n:'Sowmya P.',c:'Hyderabad',d:'2 months ago',s:5,p:'healthy-foods-0',h:'Soft rotis every time',t:'Ragi flour is finely ground and fresh. Rotis come out soft. My parents are very happy with the quality.'}
 ];
 document.getElementById('sumStars').innerHTML=STAR.repeat(5);
+/* ---- latest blog + home FAQs ---- */
+document.getElementById('homeBlog').innerHTML = MG.BLOGS.slice(0,3).map(MG.blogCard).join('');
+document.getElementById('homeFaq').innerHTML = MG.FAQS.filter(f=>f.home).slice(0,5).map(MG.faqItem).join('');
+
 document.getElementById('revs').innerHTML=R.slice(0,4).map(r=>`<article class="rv">${stars(r.s)}<p>${r.t}</p>
   <div class="who"><span class="av">${r.n[0]}</span><span><b>${r.n}</b><small>${r.c} · ${ic('check')}Verified</small></span></div></article>`).join('');
 

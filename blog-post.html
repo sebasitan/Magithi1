@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=15">
+<style>
+.post{max-width:780px;margin:0 auto}
+.post .k{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
+.post h1{font-size:clamp(30px,3.6vw,46px);line-height:1.15;margin:10px 0 12px}
+.post .meta{color:var(--muted);font-size:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.post .meta button{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--g7)}
+.post .meta button svg{width:16px;height:16px}
+.post .cover{margin:26px 0 30px;border-radius:22px;overflow:hidden;aspect-ratio:16/9}
+.post .cover img{width:100%;height:100%;object-fit:cover}
+.post .body p{font-size:17px;line-height:1.8;color:#3d433a;margin-bottom:18px}
+.post .shop{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--g0);border:1px solid var(--g1);border-radius:18px;padding:20px 24px;margin:30px 0}
+.post .shop b{display:block;font-size:17px}
+.post .shop span{color:var(--muted);font-size:14px}
+.more-posts{padding-top:40px}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap" style="padding-bottom:72px">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <article class="post" id="post"></article>
+  <section class="more-posts" aria-labelledby="mp">
+    <div class="ctitle"><h2 id="mp">More from the Blog</h2></div>
+    <div class="bgrid" id="more"></div>
+  </section>
+</main>
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=7"></script>
+<script>
+/* sample post: the live site loads the post (title, image, content, category) from Admin > Blog */
+const {ic,mount,BLOGS,blogCard,fmtDate,toast} = MG;
+mount('blog');
+const id = new URLSearchParams(location.search).get('id');
+const b = BLOGS.find(x=>x.id===id) || BLOGS[0];
+document.title = `${b.title} | Magithi Blog`;
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<a href="blog.html">Blog</a>${ic('chevr')}<b>${b.title}</b>`;
+const SHARE='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+document.getElementById('post').innerHTML = `
+  <span class="k">${b.cat}</span>
+  <h1>${b.title}</h1>
+  <div class="meta"><span>${fmtDate(b.date)}</span><span>·</span><span>${b.mins} min read</span><button id="share" type="button">${SHARE}Share</button></div>
+  <div class="cover"><img src="${b.img}" alt=""></div>
+  <div class="body">${b.body.map(t=>`<p>${t}</p>`).join('')}</div>
+  <div class="shop"><span><b>Try it in your kitchen</b><span>Traditional products, made in small batches.</span></span><a class="btn btn-g" href="category.html">Shop Now ${ic('arrow')}</a></div>
+  <a class="link" href="blog.html">${ic('left')} Back to all posts</a>`;
+document.getElementById('share').onclick = async () => {
+  if(navigator.share){ try{ await navigator.share({title:b.title, url:location.href}); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(location.href); toast('Link copied'); }catch(e){ prompt('Copy this link:', location.href); }
+};
+document.getElementById('more').innerHTML = BLOGS.filter(x=>x.id!==b.id).slice(0,3).map(blogCard).join('');
+</script>
+</body>
+</html>

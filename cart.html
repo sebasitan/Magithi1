@@ -6,7 +6,7 @@
 <title>Your Cart | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=14">
+<link rel="stylesheet" href="v2.css?v=15">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
 .steps span{display:flex;align-items:center;gap:8px}
@@ -130,7 +130,7 @@
 <div class="mbar" id="mbar"></div>
 <div id="ftr"></div>
 
-<script src="v2.js?v=6"></script>
+<script src="v2.js?v=7"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catOf,rs,toast,getCart,setQty,setWish,isWish,byId,store,reviewPanel,FREE_SHIP,SHIP_FEE} = MG;
 mount('cart');
@@ -225,7 +225,7 @@ function removeLine(id, then){
 
 view.addEventListener('click',e=>{
   const q=e.target.closest('[data-q]'), rm=e.target.closest('[data-rm]'), sv=e.target.closest('[data-save]'), code=e.target.closest('[data-code]');
-  if(q){ const id=q.dataset.id, n=(getCart()[id]||0)+(+q.dataset.q); if(n<=0) return removeLine(id,()=>setQty(id,0)); setQty(id,n); render(); return; }
+  if(q){ const id=q.dataset.id, n=(getCart()[id]||0)+(+q.dataset.q); if(n<=0) return removeLine(id,()=>setQty(id,0)); const mx=Math.max(...byId(id).stock); if(n>mx){ toast(`Only ${mx} in stock`); return; } setQty(id,n); render(); return; }
   if(rm){ const p=byId(rm.dataset.rm); removeLine(p.id,()=>setQty(p.id,0)); toast(`${p.name} removed`); return; }
   if(sv){ const p=byId(sv.dataset.save); removeLine(p.id,()=>{setQty(p.id,0); setWish(p.id,true);}); toast('Moved to wishlist'); return; }
   if(code){ coupon=code.dataset.code; localStorage.setItem('mg_coupon',coupon); render(); toast(`${coupon} applied`); return; }
