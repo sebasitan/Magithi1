@@ -10,6 +10,7 @@ const rs2 = n => '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigit
 
 /* ---------- icons ---------- */
 const I = {
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
@@ -97,7 +98,7 @@ S.customers = NAMES.map(([n,city,pin],i) => ({id:'C'+(1001+i), name:n, email:n.t
   city, pin, joined:`2026-${i>7?'11':'10'}-${String(2+(i*3)%18).padStart(2,'0')}`, blocked:false,
   addr:`${12+i}, ${['Gandhi Street','Anna Nagar 2nd Main Road','Bharathi Road','Kamarajar Salai'][i%4]}, ${city} - ${pin}`}));
 const STATUSES = ['Pending','Packed','Shipped','Delivered','Cancelled','Refunded'];
-const COURIERS = ['DTDC','Professional Couriers','ST Courier','India Post','Delhivery'];
+const COURIERS = ['DTDC','Professional Couriers','ST Courier','India Post','Delhivery','Xpressbees','Ekart'];
 const METHODS = ['UPI','UPI','Card','Net banking','UPI'];
 /* FIRST5 is used only on a customer's first (oldest) order, and not by everyone */
 const oldestOf = {}; for(let i=0;i<26;i++) oldestOf[S.customers[(i*5)%S.customers.length].id] = i;
@@ -124,7 +125,7 @@ const cust = id => S.customers.find(c => c.id===id) || {};
 const TODAY = new Date(2026, 11, 7);
 const sameDay = (a,b) => a.toDateString()===b.toDateString();
 const inMonth = d => d.getFullYear()===TODAY.getFullYear() && d.getMonth()===TODAY.getMonth();
-const live = o => !['Cancelled','Refunded'].includes(o.status);   /* counts as a sale */
+const live = o => !o.repl && !['Cancelled','Refunded'].includes(o.status);   /* counts as a sale (a free replacement is not a sale) */
 const FLOW = ['Pending','Packed','Shipped','Delivered'];
 /* "now" inside the prototype: today's date with the real clock time */
 const CLOCK0 = new Date(2026, 11, 7, 20, 0), LOADED = Date.now();
@@ -146,7 +147,7 @@ const dOnly = s => { const [y,m,d] = String(s).split('-').map(Number); return ne
 const fmtD = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
 const fmtDT = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
 const stCls = s => ({Pending:'gold', Packed:'blue', Shipped:'blue', Delivered:'green', Cancelled:'grey', Refunded:'red', Paid:'green', Captured:'green', Failed:'red',
-  Published:'green', Draft:'grey', Archived:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red'})[s] || 'grey';
+  Published:'green', Draft:'grey', Archived:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red', 'Partly refunded':'gold', 'No charge':'grey'})[s] || 'grey';
 
 S.coupons = [
   {code:'FIRST5', type:'Percentage', value:5, min:0, from:'2026-12-01', to:'2027-03-31', used:18, limit:'1 per customer', active:true, desc:'5% off the first order'},
@@ -211,7 +212,8 @@ const TOKENS = ['{free_shipping}','{welcome_coupon}'];
 const tok = s => String(s ?? '').split('{free_shipping}').join(rs(S.ship.free)).split('{welcome_coupon}').join(S.welcome || '');
 const usesTok = k => [['top strip', S.header.strip.join(' ')], ...S.banners.flatMap((b,i) => b.type==='full' ? [[`banner ${i+1}`, b.k+b.t+b.p]] : b.cards.map(c => [`banner ${i+1}`, c.k+c.t+c.p])),
   ...S.tpl.map(t => [`email “${t.name}”`, t.subject+t.body]), ['SEO description', S.seo.desc], ...S.faqs.map(f => [`FAQ “${f.q}”`, f.a])].filter(([,x]) => x.includes(k)).map(([n]) => n).filter((n,i,a) => a.indexOf(n)===i);
-S.ship = {free:800, slabs:[[0,500,60],[501,1000,80],[1001,2000,110],[2001,5000,160]], extraPerKg:40, days:'3–5 working days', fromPin:'', pinCheck:false};
+S.ship = {free:800, slabs:[[0,500,60],[501,1000,80],[1001,2000,110],[2001,5000,160]], extraPerKg:40, days:'3–5 working days', fromPin:'600017', pinCheck:false,
+  pins:{mode:'all', allow:'', block:'744, 737101'}, sr:{mode:'Shiprocket', email:'orders@magithi.in', pickup:'Magithi Warehouse', dims:'20 x 15 x 10', pack:100}};
 /* order weight → shipping from the slabs; free shipping is checked on the amount after the coupon */
 const orderGrams = o => o.items.reduce((a,x) => a + ((sizeOf(x)||{}).g || 0) * x.qty, 0);
 const priceOrder = o => { o.ship = shipCost(orderGrams(o), o.sub - o.disc); o.total = o.sub - o.disc + o.ship; return o; };
@@ -247,8 +249,8 @@ S.alerts = {sound:true, browser:false};
 /* ---------- shell ---------- */
 const NAV = [
   ['Overview', [['dashboard','Dashboard','dash'],['reports','Reports','chart',1]]],
-  ['Catalog', [['products','Products','box'],['categories','Categories','grid'],['inventory','Inventory','layers']]],
-  ['Sales', [['orders','Orders','cart'],['customers','Customers','users'],['payments','Payments','card'],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1]]],
+  ['Catalog', [['products','Products','box'],['categories','Categories','grid'],['inventory','Inventory','layers'],['batches','Batches & expiry','clock',1]]],
+  ['Sales', [['orders','Orders','cart'],['customers','Customers','users'],['payments','Payments','card'],['carts','Abandoned carts','cart',1],['returns','Returns & claims','refresh',1],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1]]],
   ['Website content', [['homepage','Home page','layout',1],['banners','Homepage banners','image',1],['blog','Blog','pen',1],['faq','FAQ','help',1],['pages','Pages','doc',1],['headerfooter','Header & Footer','layout',1]]],
   ['Settings', [['shipping','Shipping','truck'],['tax','Tax & GST','percent',1],['gateway','Payment gateway','wallet'],['notifications','Notifications & emails','bell',1],['seo','SEO','globe'],['store','Store details','store'],['account','Admin account','lock']]]
 ];
@@ -299,18 +301,18 @@ const V = {};
 
 V.dashboard = () => {
   const today = S.orders.filter(o => sameDay(o.date, TODAY) && live(o));
-  const sales = today.reduce((a,o) => a+o.total, 0);
+  const sales = today.reduce((a,o) => a+netOf(o), 0);
   const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed');
   const month = S.orders.filter(o => inMonth(o.date));
   const low = []; S.products.forEach(p => p.status!=='Archived' && p.sizes.forEach(s => { if(s.stock<=S.lowAt) low.push([p,s]); }));
   /* real totals only: a day with no paid orders shows 0 */
-  const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => sameDay(o.date, d) && live(o)).reduce((a,o)=>a+o.total,0); return [d,v]; });
+  const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => sameDay(o.date, d) && live(o)).reduce((a,o)=>a+netOf(o),0); return [d,v]; });
   const max = Math.max(1, ...days.map(d => d[1]));
   return head('Dashboard', 'Monday, 7 December 2026 · sample data', `<a class="btn btn-o" href="#/products/new">${ic('plus')}Add product</a><a class="btn btn-g" href="#/orders">${ic('cart')}View orders</a>`) +
   `<div class="grid g4">
     <div class="card kpi"><small>${ic('wallet')}Today's sales</small><b>${rs(sales)}</b><span class="d">${today.length} orders</span></div>
     <div class="card kpi"><small>${ic('cart')}To pack</small><b>${pend.length}</b><span class="d dn">${pend.length} pending · ${pack.length} packed, not shipped</span></div>
-    <div class="card kpi"><small>${ic('chart')}This month</small><b>${rs(month.filter(live).reduce((a,o)=>a+o.total,0))}</b><span class="d">${month.filter(live).length} paid orders in December, by order date (cancelled and refunded left out)</span></div>
+    <div class="card kpi"><small>${ic('chart')}This month</small><b>${rs(month.filter(live).reduce((a,o)=>a+netOf(o),0))}</b><span class="d">${month.filter(live).length} paid orders in December, by order date (cancelled and refunded left out)</span></div>
     <div class="card kpi"><small>${ic('layers')}Low / sold out</small><b>${low.length}</b><span class="d dn">pack sizes at ${S.lowAt} or below</span></div>
   </div>
   <div class="grid g-side" style="margin-top:18px">
@@ -324,7 +326,7 @@ V.dashboard = () => {
       <div class="card"><div class="hd"><h3>Needs attention</h3></div><div class="bd" style="display:grid;gap:10px">
         <a class="note gold" href="#/orders">${ic('cart')}<span><b>${pend.length} orders</b> are waiting to be packed.</span></a>
         <a class="note gold" href="#/reviews">${ic('star')}<span><b>${S.reviews.filter(r=>r.st==='Pending').length} reviews</b> waiting for approval. ${P2}</span></a>
-        <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>
+        <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>${dashP2()}
       </div></div>
       <div class="card"><div class="hd"><h3>Low stock</h3><a class="lnk small" href="#/inventory">Inventory</a></div>
         ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${pill(s.stock<=0?'Sold out':s.stock+' left', s.stock<=0?'red':'gold')}</div>`).join('')}
@@ -353,7 +355,7 @@ V.products = () => {
   const counts = Object.fromEntries(Object.entries(TABS).map(([k,f]) => [k, S.products.filter(f).length]));
   const list = S.products.filter(p => TABS[pf.tab](p)
     && (!pf.cat || p.cat===pf.cat) && (!pf.q || (p.name+' '+p.sizes.map(s=>s.sku).join(' ')).toLowerCase().includes(pf.q.toLowerCase())));
-  return head('Products', `${S.products.length} products in ${S.cats.length} categories`, `<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export</button><a class="btn btn-g" href="#/products/new">${ic('plus')}Add product</a>`) +
+  return head('Products', `${S.products.length} products in ${S.cats.length} categories`, `<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export</button><button class="btn btn-o" data-act="csvimport">${ic('upload')}Import CSV</button><a class="btn btn-g" href="#/products/new">${ic('plus')}Add product</a>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${Object.entries(counts).map(([k,n]) => `<button data-ptab="${k}" class="${pf.tab===k?'on':''}">${k}<span>${n}</span></button>`).join('')}</div><span class="sp"></span>
     ${sel([['','All categories'], ...S.cats.map(c=>[c.id,c.name])], pf.cat, 'id="pcat" style="width:auto"')}
     <label class="search">${ic('search')}<input id="pq" placeholder="Search name or SKU" value="${esc(pf.q)}"></label></div>
@@ -393,7 +395,7 @@ V.product = id => {
         <td><input class="in" name="sku" value="${esc(s.sku)}" style="min-width:170px"></td><td>${liveS ? `<input class="in" name="stock" type="number" value="${liveS.stock}" disabled title="Change stock under Inventory" style="width:86px">` : `<input class="in" name="stock" type="number" value="${s.stock}" style="width:86px" placeholder="Opening stock">`}</td>
         <td><button type="button" class="btn btn-r btn-s" data-rmsize="${k}" title="Remove">${ic('trash')}</button></td></tr>`; }).join('')}
       </tbody></table></div>
-      <div class="bd" style="padding-top:0"><div class="note green">${ic('info')}<span>Stock goes down automatically when an order is paid, and comes back when an order is cancelled or refunded. When a pack size reaches 0 the website shows <b>Sold Out</b>, and customers cannot order more than the stock left. Weight is used to calculate shipping. Stock of an existing pack size is changed under <a href="#/inventory">Inventory</a>, with a reason.</span></div></div>
+      <div class="bd" style="padding-top:0"><div class="note green">${ic('info')}<span>Stock goes down automatically when an order is paid, and comes back when an order is cancelled or refunded. When a pack size reaches 0 the website shows <b>Sold Out</b>, and customers cannot order more than the stock left. Weight is used to calculate shipping. Stock of an existing pack size is changed under <a href="#/inventory">Inventory</a>, with a reason. Opening stock of a new pack size is recorded as batch OPENING (expiry from the shelf life); later stock is added with <a href="#/batches">Receive stock</a>, with its batch number and expiry.</span></div></div>
     </div>
     <div class="card"><div class="hd"><h3>Product information ${P2}</h3></div><div class="bd f">
       ${field('How to use / preparation', ta(p.howto, 'name="howto" placeholder="Mix 2 tablespoons in 200 ml water…"'))}
@@ -442,7 +444,7 @@ V.inventory = () => {
   const rows = []; S.products.filter(p => p.status!=='Archived').forEach(p => p.sizes.forEach((s,k) => rows.push({p,s,k})));
   const cnt = t => rows.filter(r => t==='All' || stockState(r.s.stock)===t).length;
   const list = rows.filter(r => (inv.tab==='All' || stockState(r.s.stock)===inv.tab) && (!inv.q || (r.p.name+' '+r.s.sku).toLowerCase().includes(inv.q.toLowerCase())));
-  return head('Inventory', 'Stock for every pack size. Type the new quantity and save. Archived products are not listed.', `<button class="btn btn-o" data-act="soon" data-msg="Stock CSV import">${ic('upload')}Import CSV</button>`) +
+  return head('Inventory', 'Stock for every pack size. Type the new quantity and save. Archived products are not listed.', `<a class="btn btn-o" href="#/batches">${ic('clock')}Batches &amp; expiry</a><button class="btn btn-g" data-act="receive">${ic('plus')}Receive stock</button>`) +
   `<div class="grid g3" style="margin-bottom:18px">
     <div class="card kpi"><small>In stock</small><b>${cnt('In stock')}</b><span class="d">pack sizes</span></div>
     <div class="card kpi"><small>Low stock (${S.lowAt} or less)</small><b>${cnt('Low stock')}</b><span class="d dn">pack sizes</span></div>
@@ -451,13 +453,13 @@ V.inventory = () => {
     <span class="small muted">Low-stock level</span><input class="in" id="lowat" type="number" value="${S.lowAt}" style="width:70px">
     <label class="search">${ic('search')}<input id="iq" placeholder="Search product or SKU" value="${esc(inv.q)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack size</th><th>SKU</th><th>Status</th><th class="r">Stock</th></tr></thead><tbody>
-  ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}</td>
+  ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}${lotNote(p.id, s)}</td>
     <td>${pill(stockState(s.stock), stCls(stockState(s.stock)))}</td><td class="r"><input class="qty ${s.stock<=0?'zero':s.stock<=S.lowAt?'low':''}" type="number" min="0" value="${invEd[p.id+'|'+k] ?? s.stock}" data-stk="${p.id}|${k}"></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing here.</td></tr>'}
   </tbody></table></div></div>
-  <div class="note green" style="margin-top:16px">${ic('info')}<span>Automatic: stock goes down when payment succeeds and comes back when an order is cancelled or refunded. Two customers cannot buy the last pack at the same time; the second one sees “Only 0 left”. Low-stock email alert to the admin: ${P2}</span></div>` +
+  <div class="note green" style="margin-top:16px">${ic('info')}<span>Automatic: stock goes down when payment succeeds and comes back when an order is cancelled or refunded. Two customers cannot buy the last pack at the same time; the second one sees “Only 0 left”. New stock is added with <b>Receive stock</b>, with its batch number and expiry; orders take the batch that expires first and expired packs are not sold. Low-stock email alert to the admin: ${P2}</span></div>` +
   `<div class="card" style="margin-top:18px"><div class="hd"><h3>Recent stock changes</h3><span class="muted small">Who changed what, and why</span></div>
     ${S.stockLog.length ? `<div class="tw"><table class="t"><thead><tr><th>When</th><th>Product</th><th class="r">Before</th><th class="r">After</th><th>Reason</th></tr></thead><tbody>${S.stockLog.slice(0,8).map(l => `<tr><td class="muted">${fmtDT(l.d)}</td><td>${esc(pv(l.pid).name)} <span class="muted">${esc(l.w)}</span></td><td class="r">${l.from}</td><td class="r"><b>${l.to}</b> <small class="${l.to>=l.from?'':'muted'}">(${l.to>=l.from?'+':''}${l.to-l.from})</small></td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No changes yet.</div>'}</div>` +
-  savebar('Edited quantities are saved together.', `<select class="in" id="stkreason" style="width:auto"><option value="">Reason for the change…</option>${REASONS.map(r => `<option>${r}</option>`).join('')}</select>`);
+  savebar('Edited quantities are saved together.', `<select class="in" id="stkreason" style="width:auto"><option value="">Reason for the change…</option>${REASONS.filter(r => r!=='New stock received').map(r => `<option>${r}</option>`).join('')}</select>`);
 };
 
 /* --- orders --- */
@@ -486,14 +488,14 @@ V.orders = () => {
   <div class="tbar">${sel([['all','All dates'],['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['month','This month'],['custom','Custom range']], of.range, 'id="orange" style="width:auto"')}
     ${of.range==='custom' ? `<input class="in" type="date" id="ofrom" value="${of.from}" style="width:auto" aria-label="From"><span class="muted">to</span><input class="in" type="date" id="oto" value="${of.to}" style="width:auto" aria-label="To">` : ''}
     <span class="sp"></span><label class="search">${ic('search')}<input id="oq" placeholder="Order no., name or phone" value="${esc(of.q)}"></label></div>
-  ${n ? `<div class="tbar" style="background:var(--g0)"><b>${n} selected</b><button class="btn btn-o btn-s" data-act="bulkpack">${ic('box')}Mark as Packed</button><button class="btn btn-o btn-s" data-act="bulkslips">${ic('printer')}Print packing slips</button><span class="sp"></span><button class="btn btn-o btn-s" data-act="bulkclear">Clear</button></div>` : ''}
+  ${n ? `<div class="tbar" style="background:var(--g0)"><b>${n} selected</b><button class="btn btn-o btn-s" data-act="bulkpack">${ic('box')}Mark as Packed</button><button class="btn btn-o btn-s" data-act="bulkslips">${ic('printer')}Print packing slips</button><button class="btn btn-o btn-s" data-act="bulkship">${ic('truck')}Create shipments</button><button class="btn btn-o btn-s" data-act="bulklabels">${ic('printer')}Labels &amp; manifest</button><span class="sp"></span><button class="btn btn-o btn-s" data-act="bulkclear">Clear</button></div>` : ''}
   ${orderTable(list, true)}<div class="pager"><span>${list.length} orders</span><span>Tick orders to pack or print them together</span></div></div>`;
 };
 /* packing slip: what goes in the box, no prices */
 const slip = o => { const c = cust(o.cust); return `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px">
-  <div style="display:flex;justify-content:space-between;gap:10px"><b>Order #${o.id}</b><span class="muted small">${fmtD(o.date)}</span></div>
-  <div class="small" style="margin:6px 0 10px"><b>${esc(c.name)}</b> · ${esc(c.phone)}<br>${esc(o.addr||c.addr)}</div>
-  <table class="t"><tbody>${o.items.map(x => `<tr><td>${esc(pv(x.pid).name)}</td><td>${x.w}</td><td class="r">× ${x.qty}</td></tr>`).join('')}</tbody></table>
+  <div style="display:flex;justify-content:space-between;gap:10px"><b>Order #${o.id}${o.repl?' · replacement':''}</b><span class="muted small">${fmtD(o.date)}</span></div>
+  <div class="small" style="margin:6px 0 10px"><b>${esc(o.shipName||c.name)}</b> · ${esc(o.phone||c.phone)}<br>${esc(shipTo(o))}</div>
+  <table class="t"><tbody>${o.items.map(x => `<tr><td>${esc(pv(x.pid).name)}</td><td>${x.w}</td><td class="small muted">${x.alloc ? 'Batch ' + x.alloc.map(a => esc(a.no)).join(', ') : ''}</td><td class="r">× ${x.qty}</td></tr>`).join('')}</tbody></table>
   ${o.cnote ? `<div class="note gold" style="margin-top:10px">${ic('doc')}<span>${esc(o.cnote)}</span></div>` : ''}</div>`; };
 const slipsModal = list => { const m = modal(`Packing slips (${list.length})`, list.map(slip).join(''), () => { toast('Sent to printer (prototype)'); }, 'Print'); m.querySelector('.box').style.maxWidth = '640px'; };
 V.order = id => {
@@ -504,13 +506,13 @@ V.order = id => {
   return head(`Order #${o.id} ${pill(o.status, stCls(o.status))} ${pill(o.pay, stCls(o.pay))}`, `Placed ${fmtDT(o.date)} · ${o.method}`,
     `<button class="btn btn-o" data-act="oneslip">${ic('printer')}Packing slip</button><button class="btn btn-o" data-act="soon" data-msg="PDF invoice (Phase 2)">${ic('file')}Invoice</button>`, `<a href="#/orders">Orders</a> / #${o.id}`) +
   `<div class="grid g-side"><div class="stack">
-    <div class="card"><div class="hd"><h3>Items</h3></div><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead><tbody>
+    ${o.repl ? `<div class="note gold">${ic('refresh')}<span>Free replacement for claim <b>${esc(o.claim)}</b> on order <a class="lnk" href="#/orders/${o.repl}">#${o.repl}</a>. No payment and no invoice; the packs come from the batches that expire first.</span></div>` : ''}<div class="card"><div class="hd"><h3>Items</h3></div><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead><tbody>
       ${o.items.map(x => { const p = pv(x.pid); return `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(x.sku||'')}${sizeOf(x)?'':' · pack size no longer on sale'}</small></div></div></td><td>${x.w}</td><td class="r num">${rs(x.price)}</td><td class="r">${x.qty}</td><td class="r num"><b>${rs(x.price*x.qty)}</b></td></tr>`; }).join('')}
     </tbody></table></div><div class="bd"><div class="tot">
       <div><span class="muted">Subtotal</span><span class="num">${rs2(o.sub)}</span></div>
       <div><span class="muted">Shipping</span><span class="num">${o.ship ? rs2(o.ship) : '<b style="color:var(--g7)">FREE</b>'}</span></div>
       ${o.disc ? `<div><span class="muted">Coupon ${esc(o.coupon||'')}</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
-      <div class="g"><span>Total paid</span><span class="num">${rs2(o.total)}</span></div></div></div></div>
+      <div class="g"><span>${o.repl?'Replacement, no charge':'Total paid'}</span><span class="num">${rs2(o.total)}</span></div>${claimRefund(o) ? `<div><span class="muted">Refunded for claims</span><span class="num">− ${rs2(claimRefund(o))}</span></div>` : ''}</div></div></div>
     <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
       ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
       <div class="f3">${field('Status', sel(FLOW.slice(si), o.status, 'id="ostatus"'), 'Status only moves forward.')}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier && !COURIERS.includes(o.courier) ? 'Other' : o.courier, 'id="ocourier"') + `<input class="in" id="oother" placeholder="Courier name" value="${o.courier && !COURIERS.includes(o.courier) ? esc(o.courier) : ''}" style="margin-top:6px;${o.courier && !COURIERS.includes(o.courier) ? '' : 'display:none'}">`)}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
@@ -524,12 +526,13 @@ V.order = id => {
       ${ta('', 'id="onote" style="min-height:64px" placeholder="e.g. Customer called, wants delivery after Pongal"')}
       <div><button class="btn btn-o" data-act="addnote">${ic('plus')}Add note</button></div>
     </div></div>
+    ${shipCard(o)}${claimsCard(o)}
    </div><div class="stack">
     ${o.cnote ? `<div class="card"><div class="hd"><h3>Customer note</h3><span class="muted small">Written at checkout</span></div><div class="bd"><div class="note gold">${ic('doc')}<span>${esc(o.cnote)}</span></div></div></div>` : ''}
-    <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(o.addr||c.addr)}<br><small class="muted">Address given with this order</small></dd></dl></div></div>
-    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd>${o.refund?`<dt>Refund ID</dt><dd class="small"><span class="code">${o.refund.id}</span></dd><dt>Refunded on</dt><dd>${fmtDT(o.refund.d)} · ${rs2(o.refund.amount)}</dd>`:''}<dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Deliver to</dt><dd>${esc(o.shipName||c.name)} · ${esc(o.phone||c.phone)}<br>${esc(shipTo(o))}<br><small class="muted">${esc(pinState(o.pin))} · given with this order</small></dd></dl>${['Pending','Packed'].includes(o.status) ? `<button class="btn btn-o btn-s" data-act="editaddr" style="margin-top:10px">${ic('edit')}Edit delivery details</button>` : ''}</div></div>
+    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd>${o.refund?`<dt>Refund ID</dt><dd class="small"><span class="code">${o.refund.id}</span></dd><dt>Refunded on</dt><dd>${fmtDT(o.refund.d)} · ${rs2(o.refund.amount)}</dd>`:''}${S.returns.filter(r => r.order===o.id && r.refund).map(r => `<dt>Claim refund</dt><dd>${rs2(r.amount)} · ${fmtDT(r.refund.d)}<br><span class="code small">${r.refund.id}</span></dd>`).join('')}${o.repl ? '' : `<dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd>`}</dl></div></div>
     <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
-      ${[...steps, ...(closed?[o.status]:[])].filter(st => o.hist[st] || !closed).map(st => `<li class="${o.hist[st]?'done':''}"><b>${st==='Pending'?'Order placed & paid':st}</b><small>${o.hist[st] ? fmtDT(o.hist[st]) + (st==='Shipped'&&o.courier?` · ${esc(o.courier)} · ${esc(o.tracking)}`:'') + (closed&&st===o.status?` · ${o.restocked===false?'not added back to stock':'stock added back'}`:'') : 'Waiting'}</small></li>`).join('')}
+      ${[...steps, ...(closed?[o.status]:[])].filter(st => o.hist[st] || !closed).map(st => `<li class="${o.hist[st]?'done':''}"><b>${st==='Pending'?(o.repl?'Replacement created':'Order placed & paid'):st}</b><small>${o.hist[st] ? fmtDT(o.hist[st]) + (st==='Shipped'&&o.courier?` · ${esc(o.courier)} · ${esc(o.tracking)}`:'') + (closed&&st===o.status?` · ${o.restocked===false?'not added back to stock':'stock added back'}`:'') : 'Waiting'}</small></li>`).join('')}
     </ul></div></div>
    </div></div>`;
 };
@@ -554,7 +557,7 @@ V.customers = () => {
   `<div class="card"><div class="tbar"><label class="search">${ic('search')}<input id="cq" placeholder="Name, email, phone or city" value="${esc(cq)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Customer</th><th>Phone</th><th>City</th><th class="r">Orders</th><th class="r">Spent</th><th>Joined</th><th>Status</th></tr></thead><tbody>
   ${list.map(c => { const os = ordersOf(c.id); return `<tr class="click" data-go="#/customers/${c.id}"><td><b>${esc(c.name)}</b><br><small class="muted">${esc(c.email)}</small></td><td>${esc(c.phone)}</td><td>${esc(c.city)}</td>
-    <td class="r">${os.length}</td><td class="r num">${rs(os.filter(o=>o.pay==='Paid').reduce((a,o)=>a+o.total,0))}</td><td class="muted">${fmtD(dOnly(c.joined))}</td><td>${pill(c.blocked?'Blocked':'Active', c.blocked?'red':'green')}</td></tr>`; }).join('')}
+    <td class="r">${os.length}</td><td class="r num">${rs(os.filter(o => !o.repl && o.pay!=='Refunded').reduce((a,o)=>a+netOf(o),0))}</td><td class="muted">${fmtD(dOnly(c.joined))}</td><td>${pill(c.blocked?'Blocked':'Active', c.blocked?'red':'green')}</td></tr>`; }).join('')}
   </tbody></table></div></div>`;
 };
 V.customer = id => {
@@ -562,7 +565,7 @@ V.customer = id => {
   const os = ordersOf(id);
   return head(esc(c.name), `Customer since ${fmtD(dOnly(c.joined))}`, '', `<a href="#/customers">Customers</a> / ${esc(c.name)}`) +
   `<div class="grid g-side"><div class="card"><div class="hd"><h3>Orders (${os.length})</h3></div>${orderTable(os)}</div><div class="stack">
-    <div class="card"><div class="hd"><h3>Contact</h3></div><div class="bd"><dl class="kv"><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Address</dt><dd>${esc(c.addr)}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Contact</h3></div><div class="bd"><dl class="kv"><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Address</dt><dd>${esc(c.addr)}<br><small class="muted">${esc(pinState(c.pin))}</small></dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Account</h3></div><div class="bd">${swRow('Block this customer', 'Blocked customers cannot log in or place orders', c.blocked, `data-block="${c.id}"`)}
       <button class="btn btn-o btn-s" data-act="soon" data-msg="Password reset email sent (prototype)" style="margin-top:8px">${ic('mail')}Send password reset</button></div></div>
   </div></div>`;
@@ -571,24 +574,25 @@ V.customer = id => {
 /* --- payments --- */
 V.payments = () => {
   /* each order has its captured payment; a refund is its own row with its own ID and date */
-  const paid = S.orders.filter(o => inMonth(o.date)), refd = S.orders.filter(o => o.refund && inMonth(o.refund.d));
-  const net = paid.reduce((a,o)=>a+o.total,0) - refd.reduce((a,o)=>a+o.refund.amount,0);
-  const rows = [...S.orders.map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:'Captured'})),
+  const paid = S.orders.filter(o => !o.repl && inMonth(o.date)), refd = [...S.orders.filter(o => o.refund && inMonth(o.refund.d)).map(o => o.refund), ...S.returns.filter(r => r.refund && inMonth(r.refund.d)).map(r => ({amount:r.amount}))];
+  const net = paid.reduce((a,o)=>a+o.total,0) - refd.reduce((a,r)=>a+r.amount,0);
+  const rows = [...S.orders.filter(o => !o.repl).map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:'Captured'})),
     ...S.orders.filter(o => o.refund).map(o => ({txn:o.refund.id, order:o.id, cust:o.cust, amount:-o.refund.amount, method:o.method, date:o.refund.d, st:'Refunded', note:`Refund of ${o.txn}`})),
+    ...S.returns.filter(r => r.refund).map(r => { const o = S.orders.find(x => x.id===r.order); return {txn:r.refund.id, order:r.order, cust:o.cust, amount:-r.amount, method:o.method, date:r.refund.d, st:'Refunded', note:`Claim ${r.id}: part refund of ${o.txn}`}; }),
     ...S.failed.map(f => ({...f, order:'—', st:'Failed'}))].sort((a,b) => b.date-a.date);
   return head('Payments', `${S.pay.provider} · ${S.pay.mode} mode · every payment is verified on the server and by webhook`) +
   `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Collected in Dec <span class="muted">(by payment date)</span></small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments · net ${rs(net)} after refunds</span></div>
-    <div class="card kpi"><small>Refunded in Dec <span class="muted">(by refund date)</span></small><b>${rs(refd.reduce((a,o)=>a+o.refund.amount,0))}</b><span class="d dn">${refd.length} refunds</span></div>
-    <div class="card kpi"><small>Failed attempts</small><b>${S.failed.length}</b><span class="d dn">no money taken, no order created</span></div></div>
+    <div class="card kpi"><small>Refunded in Dec <span class="muted">(by refund date)</span></small><b>${rs(refd.reduce((a,r)=>a+r.amount,0))}</b><span class="d dn">${refd.length} refunds, including claim part refunds</span></div>
+    <div class="card kpi"><small>Failed attempts</small><b>${S.failed.length}</b><span class="d dn">no money taken, no order created · send a payment link from the row</span></div></div>
   <div class="card"><div class="tw"><table class="t"><thead><tr><th>Payment ID</th><th>Order</th><th>Customer</th><th>Method</th><th>Date</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
-  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${r.amount<0 ? '− '+rs(-r.amount) : rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}</td></tr>`).join('')}
-  </tbody></table></div></div>`;
+  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${r.amount<0 ? '− '+rs(-r.amount) : rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}${r.st==='Failed' ? failCell(r) : ''}</td></tr>`).join('')}
+  </tbody></table></div></div>` + settleCard();
 };
 
 /* --- invoices (P2) --- */
 V.invoices = () => head(`Invoices ${P2}`, 'A PDF invoice is created for every paid order (GST-ready format).', `<a class="btn btn-o" href="#/tax">${ic('percent')}Invoice &amp; GST settings</a>`) +
   `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Invoice no.</th><th>Order</th><th>Customer</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody>
-  ${S.orders.filter(o=>o.inv).sort((a,b)=>b.inv-a.inv).map(o => `<tr><td><b>${S.tax.prefix}${String(o.inv).padStart(4,'0')}</b>${o.pay==='Refunded'?'<br><small class="muted">Refunded: credit note issued</small>':''}</td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
+  ${S.orders.filter(o=>o.inv).sort((a,b)=>b.inv-a.inv).map(o => `<tr><td><b>${S.tax.prefix}${String(o.inv).padStart(4,'0')}</b>${o.pay==='Refunded'?'<br><small class="muted">Refunded: credit note issued</small>':claimRefund(o)?'<br><small class="muted">Part refund for a claim: credit note issued</small>':''}</td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
     <td class="r"><button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice PDF download">${ic('download')}PDF</button> <button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice emailed (prototype)">${ic('mail')}Email</button></td></tr>`).join('')}
   </tbody></table></div></div>`;
 
@@ -741,8 +745,18 @@ V.shipping = () => head('Shipping', 'India-wide delivery. Charges are calculated
       <div class="tw"><table class="t var"><thead><tr><th>From (g)</th><th>To (g)</th><th>Charge (₹)</th><th></th></tr></thead><tbody>
       ${SH().slabs.map((s,i) => `<tr><td><input class="in" type="number" value="${s[0]}" data-slab="${i}|0" style="width:110px"></td><td><input class="in" type="number" value="${s[1]}" data-slab="${i}|1" style="width:110px"></td><td><input class="in" type="number" value="${s[2]}" data-slab="${i}|2" style="width:110px"></td><td><button type="button" class="btn btn-r btn-s" data-rmslab="${i}">${ic('trash')}</button></td></tr>`).join('')}
       </tbody></table></div><div class="bd f"><div class="hint">Slabs start at 0 g and follow each other: if one ends at 500 g, the next starts at 501 g. Free shipping is checked on the order amount after the coupon.</div>${field('Above the last slab, add for every extra kg', `<div class="ig" style="max-width:220px"><span>₹</span>${inp(SH().extraPerKg,'name="extra" type="number"')}</div>`)}</div></div>
-    <div class="card"><div class="hd"><h3>Delivery</h3></div><div class="bd f"><div class="f2">${field('Delivery time shown to customers', inp(SH().days,'name="days"'))}${field('Ship-from PIN code', inp(SH().fromPin,'name="fromPin" placeholder="6 digits"'))}</div>
-      ${swRow('PIN code check on product page', 'Optional in the proposal; added only if you want it', SH().pinCheck, 'name="pinCheck"')}</div></div>
+    <div class="card"><div class="hd"><h3>Delivery</h3></div><div class="bd f"><div class="f2">${field('Delivery time shown to customers', inp(SH().days,'name="days" data-sh="days"'))}${field('Ship-from PIN code', inp(SH().fromPin,'name="fromPin" data-sh="fromPin" placeholder="6 digits"'))}</div>
+      ${swRow('PIN code check on product page', 'Optional in the proposal; uses the delivery list below', SH().pinCheck, 'name="pinCheck" data-sh="pinCheck"')}</div></div>
+    <div class="card"><div class="hd"><h3>Where we deliver ${P2}</h3></div><div class="bd f">
+      ${field('Deliver to', sel([['all','All of India, except blocked PIN codes'],['list','Only the PIN codes listed below']], SH().pins.mode, 'data-sh="pins.mode"'))}
+      ${field('PIN codes we deliver to <em>(used only with “Only the PIN codes listed”)</em>', ta(SH().pins.allow, 'data-sh="pins.allow" style="min-height:60px" placeholder="600040, 600017, 641"'))}
+      ${field('Blocked PIN codes', ta(SH().pins.block, 'data-sh="pins.block" style="min-height:60px" placeholder="744, 737101"'), '6 digits for one PIN code, or the first 3 digits for a whole area (744 = Andaman &amp; Nicobar). Separate with commas or new lines. Checked at checkout and when you edit an order address.')}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="in" id="pintest" data-nodirty placeholder="Check a PIN code" maxlength="6" style="max-width:170px"><button type="button" class="btn btn-o" data-act="pintest">Check</button><span id="pinres" class="small"></span></div></div></div>
+    <div class="card"><div class="hd"><h3>Courier booking ${P2}</h3></div><div class="bd f">
+      ${field('How you book couriers', sel([['Manual','Manual: type the courier and tracking number on each order'],['Shiprocket','Shiprocket: book shipments and print labels from Orders']], SH().sr.mode, 'data-sh="sr.mode"'))}
+      <div class="f2">${field('Shiprocket login email', inp(SH().sr.email, 'data-sh="sr.email" type="email"'))}${field('Shiprocket API password', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}</div>
+      <div class="f3">${field('Pickup location <em>(as in Shiprocket)</em>', inp(SH().sr.pickup, 'data-sh="sr.pickup"'))}${field('Default box (cm)', inp(SH().sr.dims, 'data-sh="sr.dims" placeholder="20 x 15 x 10"'))}${field('Packing weight (g)', inp(SH().sr.pack, 'data-sh="sr.pack" type="number"'), 'Added to the item weight')}</div>
+      <div class="hint">Shiprocket moves orders to Shipped and Delivered from courier tracking. Courier charges are billed by Shiprocket to you; the customer pays only the shipping set above.</div></div></div>
   </div><div class="stack"><div class="card"><div class="hd"><h3>Example</h3></div><div class="bd" id="shipex">${shipExample()}</div></div></div></form>` + savebar();
 function shipCost(g, total, sh=S.ship){ if(total >= sh.free) return 0; const sl = sh.slabs; if(!sl.length) return 0; const s = sl.find(x => g>=x[0] && g<=x[1]); if(s) return s[2]; const last = sl[sl.length-1]; return last[2] + Math.ceil(Math.max(0, g-last[1])/1000)*sh.extraPerKg; }
 /* slabs must start at 0 g and follow each other with no gap or overlap; returns the first problem, or '' */
@@ -811,7 +825,7 @@ const fill = s => esc(s).replace(/\{[a-z_]+\}/g, v => { const x = TOKENS.include
 V.template = k => { const t = S.tpl.find(x => x.k===k); if(!t) return head('Template not found');
   return head(`${t.name} ${P2}`, `Sent to the ${t.who.toLowerCase()}`, `<button class="btn btn-o" data-act="soon" data-msg="Test email sent to ${S.admin.email} (prototype)">${ic('mail')}Send test</button>`, `<a href="#/notifications">Notifications &amp; emails</a> / ${t.name}`) +
   `<div class="grid g2"><div class="card"><div class="bd f" id="tform" data-k="${k}">${field('Subject', inp(t.subject,'name="subject"'))}${field('Message', ta(t.body,'name="body" style="min-height:220px"'))}
-    <div><label class="l">Insert a field <em>(click to add)</em></label><div class="chips">${VARS.map(v => `<span class="code" data-var="${v}">${v}</span>`).join('')}</div></div></div></div>
+    <div><label class="l">Insert a field <em>(click to add)</em></label><div class="chips">${VARS.filter(v => !VAR_ONLY[v] || VAR_ONLY[v].includes(k)).map(v => `<span class="code" data-var="${v}">${v}</span>`).join('')}</div></div></div></div>
   <div class="card"><div class="hd"><h3>Preview</h3><span class="muted small">with sample data</span></div><div class="bd"><div class="email"><div class="in-mail" id="tprev">${tplPrev(t)}</div></div></div></div></div>` + savebar(); };
 const tplPrev = t => `<img src="logo.webp" alt="Magithi"><p><b>${fill(t.subject)}</b></p><p>${fill(t.body)}</p><p class="muted small">Magithi · ${esc(S.store.addr)}</p>`;
 
@@ -851,18 +865,469 @@ const inPeriod = d => { const back = n => new Date(TODAY.getFullYear(), TODAY.ge
   return rp==='month' ? inMonth(d) : rp==='year' ? d.getFullYear()===TODAY.getFullYear() : d >= back(rp==='7d'?6:29) && d < back(-1); };
 V.reports = () => {
   const inP = S.orders.filter(o => inPeriod(o.date)), ok = inP.filter(live), label = RP.find(x=>x[0]===rp)[1].toLowerCase();
-  const rev = ok.reduce((a,o)=>a+o.total,0);
+  const rev = ok.reduce((a,o)=>a+netOf(o),0);
   const byP = {}; ok.forEach(o => o.items.forEach(x => { byP[x.pid] = (byP[x.pid]||0) + x.price*x.qty; }));
   const top = Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,6); const tmax = top[0]?.[1]||1;
   const byC = {}; ok.forEach(o => o.items.forEach(x => { const c = pv(x.pid).cat; byC[c] = (byC[c]||0) + x.price*x.qty; }));
   const cmax = Math.max(...Object.values(byC), 1);
   return head(`Reports ${P2}`, 'Sales and stock reports. Sample data.', `${sel(RP, rp, 'id="rperiod" style="width:auto"')}<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export CSV</button>`) +
-  `<div class="grid g4"><div class="card kpi"><small>Revenue</small><b>${rs(rev)}</b><span class="d">paid orders, ${label}</span></div><div class="card kpi"><small>Orders</small><b>${ok.length}</b><span class="d">${inP.length-ok.length} cancelled / refunded</span></div>
+  `<div class="grid g4"><div class="card kpi"><small>Revenue</small><b>${rs(rev)}</b><span class="d">paid orders, ${label}, after claim refunds</span></div><div class="card kpi"><small>Orders</small><b>${ok.length}</b><span class="d">${inP.length-ok.length} cancelled / refunded</span></div>
    <div class="card kpi"><small>Average order</small><b>${rs(ok.length ? rev/ok.length : 0)}</b><span class="d">free shipping from ${rs(S.ship.free)}</span></div><div class="card kpi"><small>Customers</small><b>${new Set(ok.map(o=>o.cust)).size}</b><span class="d">bought ${label}</span></div></div>
   <div class="grid g2" style="margin-top:18px"><div class="card"><div class="hd"><h3>Top products</h3><span class="muted small">item value, before shipping and coupons</span></div><div class="bd">${top.length ? '' : '<div class="empty">No paid orders in this period.</div>'}${top.map(([id,v]) => `<div class="hbar"><span>${esc(pv(id).name)}</span><i><b style="width:${v/tmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div>
    <div class="card"><div class="hd"><h3>Sales by category</h3><span class="muted small">item value, before shipping and coupons</span></div><div class="bd">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v]) => `<div class="hbar"><span>${esc(catName(c))}</span><i><b style="width:${v/cmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div></div>
-  <div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
+  ${gstReport(ok, label)}<div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
 };
+
+/* ==================== Phase 2 operations (client requests, Dec 2026) ==================== */
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+/* state (place of supply) from the first digits of the PIN code */
+const pinState = pin => { const p = String(pin||''), n = +p.slice(0,3); return p.startsWith('6050') ? 'Puducherry' : n>=600&&n<=643 ? 'Tamil Nadu' : n>=560&&n<=591 ? 'Karnataka' : n>=500&&n<=509 ? 'Telangana' : n>=510&&n<=535 ? 'Andhra Pradesh' : n>=670&&n<=695 ? 'Kerala' : n>=400&&n<=445 ? 'Maharashtra' : n===110 ? 'Delhi' : 'Other state'; };
+/* every order keeps its own delivery name, phone, address and PIN (editable until a shipment is booked) */
+S.orders.forEach(o => { const c = cust(o.cust); o.addr = String(o.addr||'').replace(/ - \d{6}$/, ''); o.pin = c.pin; o.phone = c.phone; o.shipName = c.name; });
+const shipTo = o => `${o.addr}${o.pin ? ' - ' + o.pin : ''}`;
+const curOrder = () => S.orders.find(x => x.id===decodeURIComponent(location.hash.split('/')[2]||''));
+
+/* ---- batches & expiry: the packs of a pack size are split into batches; s.stock is always the sum of its batches ---- */
+S.bseq = 1; S.batches = [];
+const lifeDays = p => { const m = /(\d+)\s*(day|month|year)/i.exec(p.life||''); return m ? +m[1] * ({day:1, month:30, year:365})[m[2].toLowerCase()] : 180; };
+const newBatch = (pid, sku, no, mfg, exp, qty) => { const b = {id:S.bseq++, pid, sku, no, mfg, exp, qty}; S.batches.push(b); return b; };
+{ const bno = (d, k) => 'MG' + ymd(d).slice(2).replace(/-/g,'') + 'ABCD'[k%4], special = [12, -3, 25];
+  S.products.forEach((p,i) => p.sizes.forEach((s,k) => { if(s.stock<=0) return;
+    const life = lifeDays(p), nm = addDays(TODAY, -(8 + (i*3+k)%15));
+    if(s.stock >= 6){ const old = Math.max(1, Math.floor(s.stock/3)); let oe = addDays(TODAY, 45 + (i*7+k)%40);
+      if(k===0 && i>0 && special.length) oe = addDays(TODAY, special.shift());
+      const om = addDays(oe, -life); newBatch(p.id, s.sku, bno(om,k), ymd(om), ymd(oe), old); newBatch(p.id, s.sku, bno(nm,k), ymd(nm), ymd(addDays(nm, life)), s.stock - old); }
+    else newBatch(p.id, s.sku, bno(nm,k), ymd(nm), ymd(addDays(nm, life)), s.stock); })); }
+const isExp = b => !!b.exp && b.exp < ymd(TODAY);
+const daysLeft = b => b.exp ? Math.round((dOnly(b.exp) - TODAY)/864e5) : null;
+const lotsOf = (pid, sku) => S.batches.filter(b => b.pid===pid && b.sku===sku && b.qty>0).sort((a,b) => (a.exp||'9999').localeCompare(b.exp||'9999'));
+const expiredQty = (pid, sku) => lotsOf(pid, sku).filter(isExp).reduce((a,b) => a+b.qty, 0);
+const sellable = (pid, s) => s.stock - expiredQty(pid, s.sku);
+/* FEFO: take from the batch that expires first; orders never take expired packs */
+function stockOut(pid, s, qty, skipExpired=true){ const alloc = []; let left = qty;
+  for(const b of lotsOf(pid, s.sku)){ if(!left) break; if(skipExpired && isExp(b)) continue; const n = Math.min(b.qty, left); b.qty -= n; left -= n; alloc.push({b:b.id, no:b.no, qty:n}); }
+  s.stock -= (qty - left); return {alloc, short:left}; }
+/* back into stock: to the same batches the order took, else to the newest batch */
+function stockIn(pid, s, qty, alloc){ let left = qty;
+  (alloc||[]).forEach(a => { const b = S.batches.find(x => x.id===a.b); if(b && left){ const n = Math.min(a.qty, left); b.qty += n; left -= n; } });
+  if(left){ const b = S.batches.filter(b => b.pid===pid && b.sku===s.sku && !isExp(b)).sort((a,b) => (b.exp||'').localeCompare(a.exp||''))[0];
+    if(b) b.qty += left; else newBatch(pid, s.sku, 'NO-BATCH', '', '', left); }
+  s.stock += qty; }
+const renameSku = (pid, from, to) => { S.batches.forEach(b => { if(b.pid===pid && b.sku===from) b.sku = to; }); S.carts.forEach(c => c.items.forEach(x => { if(x.pid===pid && x.sku===from) x.sku = to; })); };
+/* orders not yet shipped: the batch to pick */
+S.orders.filter(o => ['Pending','Packed'].includes(o.status)).forEach(o => o.items.forEach(x => { const l = lotsOf(x.pid, x.sku).filter(b => !isExp(b)); if(l[0]) x.alloc = [{b:l[0].id, no:l[0].no, qty:x.qty}]; }));
+const lotNote = (pid, s) => { const l = lotsOf(pid, s.sku), nx = l.find(b => !isExp(b) && b.exp), ex = l.filter(isExp).reduce((a,b) => a+b.qty, 0);
+  return (nx ? `<br><small>Next expiry ${fmtD(dOnly(nx.exp))}${daysLeft(nx)<=30 ? ` <b style="color:var(--gold)">(${daysLeft(nx)} days)</b>` : ''}</small>` : '') + (ex ? `<br><small style="color:var(--red)">${ex} expired, not sold</small>` : ''); };
+const BST = {Good:'green', 'Expiring soon':'gold', Expired:'red', 'No expiry date':'gold'};
+const bState = b => !b.exp ? 'No expiry date' : isExp(b) ? 'Expired' : daysLeft(b) <= 30 ? 'Expiring soon' : 'Good';
+const liveLots = () => S.batches.filter(b => b.qty>0 && prod(b.pid) && sizeOf(b));
+let bt = {tab:'All', q:''};
+V.batches = () => {
+  const rows = liveLots(), cnt = k => rows.filter(b => k==='All' || bState(b)===k).length;
+  const list = rows.filter(b => (bt.tab==='All' || bState(b)===bt.tab) && (!bt.q || (pv(b.pid).name+' '+b.sku+' '+b.no).toLowerCase().includes(bt.q.toLowerCase()))).sort((a,b) => (a.exp||'9999').localeCompare(b.exp||'9999'));
+  const expQ = rows.filter(isExp).reduce((a,b) => a+b.qty, 0);
+  return head(`Batches &amp; expiry ${P2}`, 'Every stock entry has a batch number and an expiry date. Orders take the batch that expires first (FEFO). Expired packs are never sold.', `<a class="btn btn-o" href="#/inventory">${ic('layers')}Inventory</a><button class="btn btn-g" data-act="receive">${ic('plus')}Receive stock</button>`) +
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Batches in stock</small><b>${rows.length}</b><span class="d">${rows.reduce((a,b)=>a+b.qty,0)} packs</span></div>
+    <div class="card kpi"><small>Expiring in 30 days</small><b>${cnt('Expiring soon')}</b><span class="d dn">sell these first</span></div>
+    <div class="card kpi"><small>Expired</small><b>${expQ}</b><span class="d dn">packs in ${cnt('Expired')} batch${cnt('Expired')===1?'':'es'}: not sold, write them off</span></div></div>
+  <div class="card"><div class="tbar"><div class="tabs">${['All','Expiring soon','Expired','No expiry date'].map(t => `<button data-bt="${t}" class="${bt.tab===t?'on':''}">${t}<span>${cnt(t)}</span></button>`).join('')}</div><span class="sp"></span>
+    <label class="search">${ic('search')}<input id="bq" placeholder="Product, SKU or batch" value="${esc(bt.q)}"></label></div>
+  <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Batch</th><th>Made on</th><th>Expires</th><th class="r">Packs</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(b => { const p = pv(b.pid), s = sizeOf(b), d = daysLeft(b), st = bState(b); return `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(s.w)} · ${esc(b.sku)}${p.status==='Archived'?' · archived':''}</small></div></div></td>
+    <td><span class="code">${esc(b.no)}</span></td><td class="muted">${b.mfg ? fmtD(dOnly(b.mfg)) : '—'}</td><td>${b.exp ? fmtD(dOnly(b.exp)) + `<br><small class="muted">${d<0 ? `${-d} day${d===-1?'':'s'} ago` : d===0 ? 'today' : `in ${d} day${d===1?'':'s'}`}</small>` : '<small class="muted">not recorded</small>'}</td>
+    <td class="r"><b>${b.qty}</b></td><td>${pill(st, BST[st])}</td><td class="r"><button class="btn btn-o btn-s" data-wo="${b.id}">Write off</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Nothing here.</td></tr>'}
+  </tbody></table></div></div>
+  <div class="note green" style="margin-top:16px">${ic('info')}<span>The website sells only packs that have not expired. A cancelled or refunded order puts its packs back into the batch they came from. Opening stock of a new pack size is recorded as batch OPENING, with the expiry worked out from the product's shelf life.</span></div>`;
+};
+function receiveModal(pre){
+  const opts = S.products.filter(p => p.status!=='Archived').flatMap(p => p.sizes.map(s => [p.id+'|'+s.sku, `${p.name} · ${s.w} (${s.sku})`]));
+  modal('Receive stock', `<div class="f">${field('Product and pack size', sel(opts, pre||opts[0][0], 'name="ps"'))}
+    <div class="f2">${field('Batch number', inp('', 'name="no" placeholder="As printed on the pack" style="text-transform:uppercase"'))}${field('Packs received', inp('', 'name="qty" type="number" min="1"'))}</div>
+    <div class="f2">${field('Made / packed on', inp(ymd(TODAY), 'name="mfg" type="date"'))}${field('Best before / expiry', inp('', 'name="exp" type="date"'), 'Empty = packed date + the shelf life of the product')}</div></div>`, m => {
+    const v = n => m.querySelector(`[name=${n}]`).value.trim(), [pid, sku] = v('ps').split('|'), p = prod(pid), s = p.sizes.find(x => x.sku===sku);
+    const no = v('no').toUpperCase(), qty = +v('qty'), mfg = v('mfg'), exp = v('exp') || (mfg ? ymd(addDays(dOnly(mfg), lifeDays(p))) : '');
+    const bad = !/^[A-Z0-9][A-Z0-9\/-]{1,19}$/.test(no) ? 'Batch number: 2 to 20 letters, numbers, - or /'
+      : S.batches.some(b => b.pid===pid && b.sku===sku && b.no===no) ? `Batch ${no} of this pack size is already in stock. Check the number on the pack.`
+      : !Number.isInteger(qty) || qty < 1 || qty > 100000 ? 'Packs received: a whole number of 1 or more'
+      : !mfg ? 'Choose the packed date' : mfg > ymd(TODAY) ? 'The packed date cannot be in the future'
+      : exp <= mfg ? 'Expiry must be after the packed date' : exp < ymd(TODAY) ? 'This batch has already expired. Do not add it to stock.' : '';
+    if(bad){ toast(bad); return false; }
+    S.stockLog.unshift({d:now(), pid, w:s.w, from:s.stock, to:s.stock+qty, reason:`New stock received (batch ${no})`});
+    newBatch(pid, sku, no, mfg, exp, qty); s.stock += qty; invEd = {};
+    const d = Math.round((dOnly(exp) - TODAY)/864e5);
+    toast(`${qty} packs added to ${p.name} ${s.w}, batch ${no}` + (d <= 30 ? ` · note: it expires in ${d} day${d===1?'':'s'}` : '')); rerender(); }, 'Add to stock');
+}
+function writeOff(id){
+  const b = S.batches.find(x => x.id===id), p = pv(b.pid), s = sizeOf(b);
+  modal(`Write off batch ${esc(b.no)}`, `<p>${esc(p.name)} ${esc(s.w)} · ${b.qty} in stock · ${b.exp ? (isExp(b) ? 'expired ' : 'expires ') + fmtD(dOnly(b.exp)) : 'no expiry date'}</p>
+    <div class="f2" style="margin-top:12px">${field('Packs to remove', inp(b.qty, 'name="n" type="number" min="1"'))}${field('Reason', sel(['Expired','Damaged','Quality issue'], isExp(b) ? 'Expired' : 'Damaged', 'name="why"'))}</div><div class="hint">The packs leave stock and the change is logged under Inventory.</div>`, m => {
+    const n = +m.querySelector('[name=n]').value, why = m.querySelector('[name=why]').value;
+    if(!Number.isInteger(n) || n < 1 || n > b.qty){ toast(`Enter a number from 1 to ${b.qty}`); return false; }
+    if(why==='Expired' && !isExp(b)){ toast(b.exp ? `Batch ${b.no} expires on ${fmtD(dOnly(b.exp))}, it has not expired yet. Choose Damaged or Quality issue.` : 'This batch has no expiry date. Choose Damaged or Quality issue.'); return false; }
+    S.stockLog.unshift({d:now(), pid:b.pid, w:s.w, from:s.stock, to:s.stock-n, reason:`Written off: ${why.toLowerCase()} (batch ${b.no})`}); b.qty -= n; s.stock -= n;
+    toast(`${n} pack${n===1?'':'s'} written off`); rerender(); }, 'Write off');
+}
+
+/* ---- delivery PIN codes ---- */
+const pinList = s => String(s||'').split(/[\s,]+/).filter(Boolean);
+const pinListErr = (s, name) => { const bad = pinList(s).find(x => !/^[1-9]\d{2}(\d{3})?$/.test(x)); return bad ? `${name}: “${bad}” is not a PIN code. Use 6 digits (600040), or the first 3 digits for a whole area (600).` : ''; };
+function pinOk(pin, P=S.ship.pins){ pin = String(pin||'').trim(); if(!/^[1-9]\d{5}$/.test(pin)) return {ok:false, why:'it is not a 6-digit PIN code'};
+  const hit = l => pinList(l).find(x => pin.startsWith(x)), b = hit(P.block);
+  if(b) return {ok:false, why: b.length===6 ? 'it is on the blocked list' : `PIN codes starting ${b} are blocked`};
+  if(P.mode==='list' && !hit(P.allow)) return {ok:false, why:'it is not in the list of PIN codes you deliver to'};
+  return {ok:true, why: P.mode==='list' ? 'it is in your delivery list' : 'you deliver all over India'}; }
+
+/* ---- courier booking (Shiprocket) ---- */
+const RATES = [['Delhivery',45,30,'3–5 days'],['DTDC',50,28,'3–4 days'],['Xpressbees',42,34,'4–6 days'],['Ekart',48,26,'4–5 days']];
+const rateFor = (g, pin) => RATES.map(([c,base,per,eta]) => ({c, eta, cost: base + Math.max(0, Math.ceil(g/500)-1)*per + (pinState(pin)===pinState(S.ship.fromPin) ? 0 : 15)})).sort((a,b) => a.cost-b.cost);
+const pickupDay = () => { let d = addDays(TODAY, 1); if(d.getDay()===0) d = addDays(d, 1); return ymd(d); };
+const shipBlock = o => o.status!=='Packed' ? `#${o.id} is ${o.status}, not Packed` : o.shipment ? `#${o.id} already has a shipment` : !pinOk(o.pin).ok ? `#${o.id}: no delivery to PIN ${o.pin}` : '';
+function bookShip(o, g, dims, r){ const awb = String(19041000000 + Math.floor(Math.random()*8e8));
+  o.shipment = {awb, courier:r.c, cost:r.cost, g, dims, d:now(), pickup:pickupDay()}; o.courier = r.c; o.tracking = awb;
+  o.notes.push({t:`Shipment booked on Shiprocket: ${r.c}, AWB ${awb}, charge ${rs(r.cost)}, pickup ${fmtD(dOnly(o.shipment.pickup))}.`, d:now()}); }
+function shipModal(o){
+  if(S.ship.sr.mode!=='Shiprocket') return toast('Turn on Shiprocket under Settings › Shipping first');
+  const err = shipBlock(o); if(err) return toast(err);
+  const g = orderGrams(o) + S.ship.sr.pack, rates = rateFor(g, o.pin);
+  modal(`Create shipment · #${o.id}`, `<div class="f"><div class="f2">${field('Weight with packing (g)', inp(g, 'name="g" type="number"'), `Items ${orderGrams(o)} g + packing ${S.ship.sr.pack} g`)}${field('Box size (cm)', inp(S.ship.sr.dims, 'name="dims"'))}</div>
+    <div><label class="l">Courier</label>${rates.map((r,i) => `<label class="sw" style="cursor:pointer"><span><input type="radio" name="cr" value="${r.c}" ${i===0?'checked':''}> <b>${r.c}</b> <small class="muted">${r.eta}${i===0?' · cheapest':''}</small></span><b>${rs(r.cost)}</b></label>`).join('')}</div>
+    <div class="note">${ic('truck')}<span>Pickup from ${esc(S.ship.sr.pickup)} (PIN ${esc(S.ship.fromPin)}) to ${esc(o.shipName)}, PIN ${esc(o.pin)}, ${esc(pinState(o.pin))}. Sample rates; Shiprocket shows the live rates. Prepaid only, no cash on delivery.</span></div></div>`, m => {
+    const g2 = +m.querySelector('[name=g]').value, dims = m.querySelector('[name=dims]').value.trim(), c = m.querySelector('[name=cr]:checked').value;
+    if(!Number.isInteger(g2) || g2 < 50 || g2 > 30000){ toast('Weight: 50 to 30000 g'); return false; }
+    if(!/^\d+\s*[x×]\s*\d+\s*[x×]\s*\d+$/i.test(dims)){ toast('Box size: three numbers in cm, e.g. 20 x 15 x 10'); return false; }
+    bookShip(o, g2, dims, rateFor(g2, o.pin).find(r => r.c===c)); toast(`Shipment booked with ${c} · AWB ${o.shipment.awb}`); route(); }, 'Book shipment');
+}
+const labelHtml = o => { const sh = o.shipment; return `<div style="border:2px solid #222;border-radius:6px;padding:12px;margin-bottom:12px;font-size:13px;background:#fff;color:#222">
+  <div style="display:flex;justify-content:space-between"><b>${esc(sh.courier)}</b><b>PREPAID · no cash to collect</b></div>
+  <div style="height:46px;margin:8px 0;background:repeating-linear-gradient(90deg,#222 0 2px,#fff 2px 4px,#222 4px 5px,#fff 5px 8px)"></div>
+  <div style="text-align:center;font-family:monospace;font-size:15px;letter-spacing:2px">${sh.awb}</div><hr style="border:0;border-top:1px dashed #999;margin:8px 0">
+  <b>To:</b> ${esc(o.shipName)} · ${esc(o.phone)}<br>${esc(shipTo(o))}<hr style="border:0;border-top:1px dashed #999;margin:8px 0">
+  <b>From:</b> ${esc(S.store.name)}, ${esc(S.ship.sr.pickup)}, PIN ${esc(S.ship.fromPin)} · ${esc(S.store.phone)}<br><small>Order #${o.id} · ${sh.g} g · ${esc(sh.dims)} cm</small></div>`; };
+const manifestHtml = list => { const by = {}; list.forEach(o => (by[o.shipment.courier] = by[o.shipment.courier] || []).push(o));
+  return Object.entries(by).map(([c,os]) => `<h4 style="margin:12px 0 6px">${esc(c)} · ${os.length} parcel${os.length===1?'':'s'}</h4><table class="t"><thead><tr><th>Order</th><th>AWB</th><th>Customer</th><th>PIN</th><th class="r">Weight</th></tr></thead><tbody>${os.map(o => `<tr><td>#${o.id}</td><td><span class="code">${o.shipment.awb}</span></td><td>${esc(o.shipName)}</td><td>${esc(o.pin)}</td><td class="r">${o.shipment.g} g</td></tr>`).join('')}</tbody></table>`).join('') + '<div class="hint">Print one manifest per courier. The pickup person signs it.</div>'; };
+function shipCard(o){
+  const sh = o.shipment;
+  if(!sh && !['Pending','Packed'].includes(o.status)) return '';
+  return `<div class="card"><div class="hd"><h3>Shipment ${P2}</h3><span class="muted small">${S.ship.sr.mode==='Shiprocket' ? 'Shiprocket' : 'Manual booking'}</span></div><div class="bd f">` + (sh ?
+    `<dl class="kv"><dt>Courier</dt><dd>${esc(sh.courier)}</dd><dt>AWB</dt><dd><span class="code">${sh.awb}</span></dd><dt>Charge</dt><dd>${rs(sh.cost)} <small class="muted">(paid by you to Shiprocket)</small></dd><dt>Parcel</dt><dd>${sh.g} g · ${esc(sh.dims)} cm</dd><dt>Pickup</dt><dd>${fmtD(dOnly(sh.pickup))}</dd></dl>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-o" data-act="label">${ic('printer')}Print label</button>${o.status==='Packed' ? `<button class="btn btn-r" data-act="cancelship">Cancel shipment</button>` : ''}</div>
+     <div class="hint">Shiprocket moves the order to Shipped when the courier picks it up, and to Delivered from tracking; the customer gets the tracking email.</div>`
+    : o.status==='Pending' ? '<div class="muted small">Mark the order Packed first, then book the shipment.</div>'
+    : S.ship.sr.mode!=='Shiprocket' ? `<div class="note">${ic('info')}<span>Courier booking is manual: book the courier, then type the courier and tracking number above. To book from here and print labels, turn on Shiprocket under <a class="lnk" href="#/shipping">Shipping</a>.</span></div>`
+    : `<div><button class="btn btn-g" data-act="createship">${ic('truck')}Create shipment</button></div><div class="hint">Books a courier on Shiprocket, gets the AWB number and schedules the pickup.</div>`) + '</div></div>';
+}
+function editAddr(o){
+  if(!['Pending','Packed'].includes(o.status)) return toast('The order has left the shop; the address cannot be changed now');
+  if(o.shipment) return toast(`A shipment is booked (AWB ${o.shipment.awb}) and its label has the old address. Cancel the shipment first.`);
+  modal('Edit delivery details', `<div class="f"><div class="f2">${field('Name', inp(o.shipName, 'name="n"'))}${field('Phone', inp(o.phone, 'name="ph" placeholder="10-digit mobile"'))}</div>
+    ${field('Address', ta(o.addr, 'name="a" style="min-height:64px"'))}${field('PIN code', inp(o.pin, 'name="pin" maxlength="6" style="max-width:160px"'), 'The state is taken from the PIN code. The shipping charge the customer paid does not change.')}</div>`, m => {
+    const v = n => m.querySelector(`[name=${n}]`).value.trim(), ph = v('ph').replace(/[\s-]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/, ''), x = {shipName:v('n'), phone:ph, addr:v('a'), pin:v('pin')};
+    const pk = pinOk(x.pin);
+    const bad = !x.shipName ? 'Enter the name' : !/^[6-9]\d{9}$/.test(ph) ? 'Phone: a 10-digit Indian mobile number' : x.addr.length < 10 ? 'Enter the full address (house, street, area, city)'
+      : !/^[1-9]\d{5}$/.test(x.pin) ? 'PIN code has 6 digits' : !pk.ok ? `We do not deliver to PIN ${x.pin}: ${pk.why}. Check Settings › Shipping.` : '';
+    if(bad){ toast(bad); return false; }
+    const ch = [['name','shipName'],['phone','phone'],['address','addr'],['PIN','pin']].filter(([,k]) => x[k]!==o[k]);
+    if(!ch.length){ toast('No changes'); return false; }
+    const st0 = pinState(o.pin), st1 = pinState(x.pin);
+    o.notes.push({t:`Delivery details changed (${ch.map(([l]) => l).join(', ')}). Before: ${o.shipName}, ${o.phone}, ${shipTo(o)}.`, d:now()}); Object.assign(o, x);
+    const kind = st => st===S.tax.state ? 'CGST + SGST' : 'IGST';
+    toast(st0===st1 ? 'Delivery details saved' : S.tax.registered && kind(st0)!==kind(st1) ? `Saved. The delivery state changed from ${st0} to ${st1}, so the invoice is re-issued with ${kind(st1)}.` : `Saved. Delivery state is now ${st1}; the invoice shows the new place of supply.`); route(); }, 'Save');
+}
+
+/* ---- returns & damage claims ---- */
+S.returnDays = 7; S.rseq = 1001; S.returns = [];
+const CLAIM_REASONS = ['Damaged in transit','Wrong item sent','Missing item','Expired or quality issue'];
+const claimRefund = o => S.returns.filter(r => r.order===o.id && r.refund).reduce((a,r) => a + r.amount, 0);
+const netOf = o => o.total - claimRefund(o);   /* what the shop keeps from an order after claim refunds */
+const inWindow = o => o.status==='Delivered' && !!o.hist.Delivered && (now() - o.hist.Delivered) <= S.returnDays*864e5;
+const claimedQty = (o, sku) => S.returns.filter(r => r.order===o.id && r.st!=='Rejected').reduce((a,r) => a + r.items.filter(x => x.sku===sku).reduce((b,x) => b + x.qty, 0), 0);
+const retState = r => r.st==='Approved' ? (r.res==='refund' ? 'Refunded' : 'Replacement sent') : r.st;
+const RST = {Requested:'gold', Refunded:'green', 'Replacement sent':'green', Rejected:'grey'};
+{ const del = S.orders.filter(o => o.status==='Delivered' && o.hist.Delivered).sort((a,b) => b.hist.Delivered - a.hist.Delivered);
+  const mid = d => new Date(+d + Math.min(3*36e5, Math.max(6e4, (CLOCK0 - d)/2)));
+  const mk = (o, why, note, photos, st, more={}) => { const x = o.items[0]; const r = {id:'RT'+(S.rseq++), order:o.id, items:[{pid:x.pid, sku:x.sku, w:x.w, price:x.price, qty:1}], reason:why, note, photos, d:mid(o.hist.Delivered), st, ...more}; S.returns.push(r); return r; };
+  if(del[0]) mk(del[0], 'Damaged in transit', 'The pouch was torn when the parcel arrived and half the powder had spilled.', 2, 'Requested');
+  if(del[1]){ const r = mk(del[1], 'Missing item', 'This item was not in the box.', 1, 'Approved', {res:'refund'}); r.amount = r.items[0].price; r.refund = {id:'rfnd_CLM' + del[1].id.slice(2), d:new Date((+r.d + +CLOCK0)/2)}; del[1].pay = 'Partly refunded'; }
+  if(del[2]) mk(del[2], 'Expired or quality issue', 'Tastes different from last time.', 0, 'Rejected', {why:'Within its shelf life and no defect seen; taste preference is not covered.'}); }
+let rt = 'Requested';
+V.returns = () => {
+  const inTab = r => rt==='All' || (rt==='Requested' ? r.st==='Requested' : r.st!=='Requested');
+  const list = S.returns.filter(inTab).sort((a,b) => b.d - a.d);
+  const ref = S.returns.filter(r => r.refund && inMonth(r.refund.d)).reduce((a,r) => a + r.amount, 0);
+  return head(`Returns &amp; claims ${P2}`, `Food is not returned for a change of mind. Within ${S.returnDays} days of delivery, customers can claim for damaged, wrong, missing or expired items, with photos.`, `<button class="btn btn-o" data-act="retsettings">${ic('clock')}Claim window: ${S.returnDays} days</button><button class="btn btn-g" data-act="logclaim">${ic('plus')}Log a claim</button>`) +
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Waiting for a decision</small><b>${S.returns.filter(r => r.st==='Requested').length}</b><span class="d dn">reply within 2 working days</span></div>
+    <div class="card kpi"><small>Refunded for claims in Dec</small><b>${rs(ref)}</b><span class="d">part refunds, the order stays Delivered</span></div>
+    <div class="card kpi"><small>Replacements sent</small><b>${S.returns.filter(r => r.res==='replace').length}</b><span class="d">free, no invoice</span></div></div>
+  <div class="card"><div class="tbar"><div class="tabs">${['Requested','Resolved','All'].map(t => `<button data-rt="${t}" class="${rt===t?'on':''}">${t}<span>${S.returns.filter(r => t==='All' || (t==='Requested' ? r.st==='Requested' : r.st!=='Requested')).length}</span></button>`).join('')}</div></div>
+  <div class="tw"><table class="t"><thead><tr><th>Claim</th><th>Order</th><th>Customer</th><th>Items</th><th>Reason</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(r => { const o = S.orders.find(x => x.id===r.order) || {cust:''}; return `<tr><td><b>${r.id}</b><br><small class="muted">${r.photos} photo${r.photos===1?'':'s'}</small></td><td><a class="lnk" href="#/orders/${r.order}">#${r.order}</a></td><td>${esc(cust(o.cust).name)}</td>
+    <td class="small">${r.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}`).join('<br>')}</td><td class="small">${esc(r.reason)}</td><td class="muted">${fmtDT(r.d)}</td><td>${pill(retState(r), RST[retState(r)])}</td>
+    <td class="r"><button class="btn ${r.st==='Requested'?'btn-g':'btn-o'} btn-s" data-ret="${r.id}">${r.st==='Requested'?'Review':'View'}</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">No claims here.</td></tr>'}
+  </tbody></table></div></div>`;
+};
+function claimsCard(o){
+  const list = S.returns.filter(r => r.order===o.id);
+  if(o.status!=='Delivered' && !list.length) return '';
+  return `<div class="card"><div class="hd"><h3>Returns &amp; claims ${P2}</h3>${inWindow(o) ? `<button class="btn btn-o btn-s" data-act="logclaim">${ic('plus')}Log a claim</button>` : ''}</div><div class="bd f">
+    ${list.map(r => `<div class="row" style="padding:6px 0"><div class="tx"><b>${r.id} · ${esc(r.reason)}</b><small>${r.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}`).join(', ')} · ${fmtDT(r.d)}</small></div>${pill(retState(r), RST[retState(r)])}<button class="btn btn-o btn-s" data-ret="${r.id}">${r.st==='Requested'?'Review':'View'}</button></div>`).join('')}
+    ${inWindow(o) ? `<div class="hint">Claims are accepted until ${fmtDT(new Date(+o.hist.Delivered + S.returnDays*864e5))} (${S.returnDays} days after delivery).</div>` : o.status==='Delivered' ? `<div class="hint">Claim window closed (${S.returnDays} days after delivery).</div>` : ''}</div></div>`;
+}
+function claimModal(fixed){
+  const opts = S.orders.filter(inWindow);
+  if(fixed && !inWindow(fixed)) return toast(`Claims are accepted only within ${S.returnDays} days of delivery`);
+  if(!fixed && !opts.length) return toast(`No order was delivered in the last ${S.returnDays} days`);
+  let o = fixed || opts[0];
+  const lines = o => o.items.map((x,k) => { const max = x.qty - claimedQty(o, x.sku); return `<div class="sw"><div><b>${esc(pv(x.pid).name)} ${esc(x.w)}</b><small>Ordered ${x.qty}${max<x.qty ? ` · ${x.qty-max} already claimed` : ''} · ${rs(x.price)} each</small></div><input class="in" type="number" min="0" max="${max}" value="0" data-cq="${k}" style="width:80px" ${max?'':'disabled'}></div>`; }).join('');
+  const m = modal('Log a claim', `<div class="f">${fixed ? `<div><b>Order #${o.id}</b> · ${esc(cust(o.cust).name)} · delivered ${fmtDT(o.hist.Delivered)}</div>` : field('Order', sel(opts.map(x => [x.id, `#${x.id} · ${cust(x.cust).name} · delivered ${fmtD(x.hist.Delivered)}`]), o.id, 'name="ord"'))}
+    <div><label class="l">Packs claimed</label><div id="clines">${lines(o)}</div></div>
+    <div class="f2">${field('Reason', sel(CLAIM_REASONS, CLAIM_REASONS[0], 'name="why"'))}${field('Photos from the customer', sel(['0','1','2','3','4','5'], '1', 'name="ph"'), 'Needed for damaged, wrong or expired items')}</div>
+    ${field("Customer's message", ta('', 'name="note" style="min-height:60px"'))}</div>`, m => {
+    if(!inWindow(o)){ toast('The claim window for this order has closed'); return false; }
+    const q = [...m.querySelectorAll('[data-cq]')].map(i => ({x:o.items[+i.dataset.cq], n:+i.value, max:+i.max}));
+    if(q.some(r => !Number.isInteger(r.n) || r.n < 0 || r.n > r.max)){ toast('Packs claimed: 0 up to the number ordered (less any already claimed)'); return false; }
+    const items = q.filter(r => r.n > 0).map(({x,n}) => ({pid:x.pid, sku:x.sku, w:x.w, price:x.price, qty:n}));
+    if(!items.length){ toast('Enter the number of packs for at least one item'); return false; }
+    const why = m.querySelector('[name=why]').value, ph = +m.querySelector('[name=ph]').value;
+    if(why!=='Missing item' && !ph){ toast('Ask the customer for at least one photo of the problem'); return false; }
+    S.returns.push({id:'RT'+(S.rseq++), order:o.id, items, reason:why, note:m.querySelector('[name=note]').value.trim(), photos:ph, d:now(), st:'Requested'});
+    toast('Claim logged – review it under Returns & claims'); route(); }, 'Log claim');
+  const os = m.querySelector('[name=ord]'); if(os) os.addEventListener('change', () => { o = S.orders.find(x => x.id===os.value); m.querySelector('#clines').innerHTML = lines(o); });
+}
+function reviewClaim(id){
+  const r = S.returns.find(x => x.id===id), o = S.orders.find(x => x.id===r.order), val = r.items.reduce((a,x) => a + x.price*x.qty, 0), maxRef = Math.max(0, Math.min(val, netOf(o)));
+  const open = r.st==='Requested';
+  const body = `<div class="f"><dl class="kv"><dt>Order</dt><dd><a class="lnk" href="#/orders/${o.id}">#${o.id}</a> · ${esc(cust(o.cust).name)} · ${pill(o.pay, stCls(o.pay))}</dd><dt>Delivered</dt><dd>${o.hist.Delivered ? fmtDT(o.hist.Delivered) : '—'}</dd><dt>Claimed</dt><dd>${fmtDT(r.d)}</dd><dt>Reason</dt><dd>${esc(r.reason)}</dd>
+      <dt>Packs</dt><dd>${r.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}`).join('<br>')}<br><small class="muted">Value paid ${rs2(val)}</small></dd></dl>
+    ${r.note ? `<div class="note gold">${ic('doc')}<span>${esc(r.note)}</span></div>` : ''}
+    <div><label class="l">Photos (${r.photos})</label><div style="display:flex;gap:8px;flex-wrap:wrap">${Array.from({length:r.photos}, () => `<img class="thumb" style="width:72px;height:72px" src="${pimg(pv(r.items[0].pid))}" alt="">`).join('') || '<span class="muted small">No photos</span>'}</div></div>
+    ${open ? `<div><label class="l">Decision</label>
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="refund" ${maxRef?'checked':'disabled'}> <b>Refund</b> <small class="muted">to the original ${esc(o.method)} payment, up to ${rs2(maxRef)}</small></span>${inp(maxRef, 'name="amt" type="number" style="width:110px"')}</label>
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="replace" ${maxRef?'':'checked'}> <b>Send a replacement</b> <small class="muted">free order, packs taken from the batch that expires first</small></span></label>
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="reject"> <b>Reject</b></span>${inp('', 'name="rej" placeholder="Reason told to the customer" style="max-width:260px"')}</label>
+      <div class="hint">Damaged food is not sent back, so nothing goes back into stock. The customer is emailed the decision.</div></div>`
+    : `<div class="note ${r.st==='Rejected'?'':'green'}">${ic(r.st==='Rejected'?'x':'check')}<span>${r.res==='refund' ? `Refunded ${rs2(r.amount)} on ${fmtDT(r.refund.d)} · <span class="code">${r.refund.id}</span>` : r.res==='replace' ? `Replacement order <a class="lnk" href="#/orders/${r.repl}">#${r.repl}</a>` : `Rejected: ${esc(r.why)}`}</span></div>`}</div>`;
+  const m = modal(`Claim ${r.id}`, body, open ? m => {
+    const res = (m.querySelector('[name=res]:checked')||{}).value;
+    if(res==='refund'){ const a = Math.round(+m.querySelector('[name=amt]').value*100)/100;
+      if(!(a > 0) || a > maxRef){ toast(`Refund: more than ₹0 and at most ${rs2(maxRef)}`); return false; }
+      Object.assign(r, {st:'Approved', res:'refund', amount:a, refund:{id:'rfnd_' + Date.now().toString(36).toUpperCase(), d:now()}});
+      o.pay = netOf(o) <= 0 ? 'Refunded' : 'Partly refunded'; o.notes.push({t:`Claim ${r.id}: refunded ${rs2(a)} (${r.reason.toLowerCase()}).`, d:now()});
+      toast(`${rs2(a)} refunded through ${S.pay.provider}; the customer is emailed`); }
+    else if(res==='replace'){
+      const short = r.items.find(x => { const s = sizeOf(x); return !s || sellable(x.pid, s) < x.qty; });
+      if(short){ const s = sizeOf(short); toast(s ? `Not enough stock of ${pv(short.pid).name} ${short.w}: ${sellable(short.pid, s)} left that has not expired` : `${pv(short.pid).name} ${short.w} is no longer on sale. Refund instead.`); return false; }
+      const id = `${o.id}-R${S.orders.filter(x => x.repl===o.id).length + 1}`;
+      const items = r.items.map(x => { const s = sizeOf(x); S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock-x.qty, reason:`Replacement #${id} (claim ${r.id})`}); return {pid:x.pid, sku:x.sku, w:x.w, price:0, qty:x.qty, alloc:stockOut(x.pid, s, x.qty).alloc}; });
+      S.orders.unshift({id, cust:o.cust, addr:o.addr, pin:o.pin, phone:o.phone, shipName:o.shipName, items, sub:0, ship:0, disc:0, total:0, coupon:'', date:now(), hist:{Pending:now()}, status:'Pending', pay:'No charge', method:'Replacement', txn:'—', courier:'', tracking:'', cnote:'', notes:[{t:`Free replacement for claim ${r.id} on order #${o.id}.`, d:now()}], repl:o.id, claim:r.id});
+      Object.assign(r, {st:'Approved', res:'replace', repl:id}); o.notes.push({t:`Claim ${r.id}: replacement order #${id} created.`, d:now()});
+      toast(`Replacement order #${id} created – pack it with the other orders`); }
+    else if(res==='reject'){ const w = m.querySelector('[name=rej]').value.trim(); if(!w){ toast('Type the reason for rejecting, it is sent to the customer'); return false; }
+      Object.assign(r, {st:'Rejected', why:w}); toast('Claim rejected; the customer is emailed the reason'); }
+    else { toast('Choose a decision'); return false; }
+    refreshShell(); } : null, 'Confirm decision');
+  m.querySelector('.box').style.maxWidth = '640px';
+}
+
+/* ---- abandoned carts & payment links ---- */
+S.recover = {on:true, first:1, second:24, ch:'Email', coupon:''};
+{ const it = (seed, n) => Array.from({length:n}, (_,k) => { const p = S.products[(seed*5+k*13)%S.products.length], s = p.sizes[(seed+k)%p.sizes.length]; return {pid:p.id, sku:s.sku, w:s.w, qty:1+((seed+k)%2)}; });
+  const ro = S.orders.find(o => o.status==='Delivered' && o.date < new Date(2026,11,5));
+  S.carts = [{id:'CT2051', cust:'C1006', items:it(1,2), d:new Date(2026,11,7,17,40), sent:[]},
+    {id:'CT2050', cust:'C1011', items:it(2,1), d:new Date(2026,11,7,9,15), sent:[{ch:'Email', d:new Date(2026,11,7,10,15)}]},
+    {id:'CT2049', cust:'C1004', items:it(3,3), d:new Date(2026,11,6,21,5), sent:[{ch:'Email', d:new Date(2026,11,6,22,5)}]},
+    ...(ro ? [{id:'CT2047', cust:ro.cust, items:ro.items.map(({pid,sku,w,qty}) => ({pid,sku,w,qty})), d:new Date(+ro.date - 5*36e5), sent:[{ch:'Email', d:new Date(+ro.date - 4*36e5)}], order:ro.id}] : []),
+    {id:'CT2040', cust:'C1008', items:it(5,2), d:new Date(2026,10,28,13,30), sent:[{ch:'Email', d:new Date(2026,10,28,14,30)}]}]; }
+S.failed.forEach(f => f.links = []); S.failed[1].links.push({ch:'Email', d:new Date(2026,11,6,20,10), url:'rzp.io/l/mG7xQ2'});
+const cartState = c => c.order ? 'Recovered' : (now() - c.d) > 7*864e5 ? 'Expired' : 'Open';
+const inStockLine = x => { const s = sizeOf(x); return s && sellable(x.pid, s) > 0; };
+const cartVal = (c, onlyStock) => c.order ? (S.orders.find(o => o.id===c.order)||{total:0}).total : c.items.filter(x => !onlyStock || inStockLine(x)).reduce((a,x) => a + ((sizeOf(x)||{}).price||0)*x.qty, 0);
+const CST = {Open:'blue', Recovered:'green', Expired:'grey'};
+const fillMap = (s, map) => esc(s).replace(/\{[a-z_]+\}/g, v => map[v]!==undefined ? `<b>${esc(map[v])}</b>` : TOKENS.includes(v) ? `<b>${esc(tok(v))}</b>` : v).replace(/\n/g, '<br>');
+V.carts = () => {
+  const by = st => S.carts.filter(c => cartState(c)===st), open = by('Open'), rec = by('Recovered'), rem = S.carts.filter(c => c.sent.length);
+  const R = S.recover;
+  return head(`Abandoned carts ${P2}`, 'Logged-in customers who added items and left without paying. A reminder brings them back to their saved cart.', `<button class="btn btn-o" data-act="cartsettings">${ic('bell')}Reminder settings</button>`) +
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Open carts</small><b>${open.length}</b><span class="d">${rs(open.reduce((a,c) => a + cartVal(c), 0))} waiting</span></div>
+    <div class="card kpi"><small>Recovered</small><b>${rec.length}</b><span class="d">${rs(rec.reduce((a,c) => a + cartVal(c), 0))} in orders</span></div>
+    <div class="card kpi"><small>Recovery rate</small><b>${rem.length ? Math.round(rec.filter(c => c.sent.length).length/rem.length*100) + '%' : '—'}</b><span class="d">of carts that got a reminder</span></div></div>
+  <div class="note ${R.on?'green':'gold'}" style="margin-bottom:18px">${ic('info')}<span>${R.on ? `Automatic: an email ${R.first} hour${R.first>1?'s':''} after the cart is left${+R.second ? `, then a ${R.ch==='WhatsApp'?'WhatsApp message':'second email'} after ${R.second} hours` : ''}${R.coupon ? `, with coupon ${esc(R.coupon)}` : ''}. Reminders stop when the customer orders. Carts expire after 7 days.` : 'Automatic reminders are off. You can still send one by hand.'}</span></div>
+  <div class="card"><div class="tw"><table class="t"><thead><tr><th>Customer</th><th>Items</th><th class="r">Value</th><th>Left at</th><th>Reminders</th><th>Status</th><th></th></tr></thead><tbody>
+  ${[...S.carts].sort((a,b) => b.d - a.d).map(c => { const cu = cust(c.cust), st = cartState(c), last = c.sent[c.sent.length-1]; return `<tr><td><b>${esc(cu.name)}</b><br><small class="muted">${esc(cu.phone)}</small></td>
+    <td class="small">${c.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}${st==='Open' && !inStockLine(x) ? ' <b style="color:var(--red)">sold out</b>' : ''}`).join('<br>')}</td><td class="r num">${rs(cartVal(c))}</td><td class="muted">${fmtDT(c.d)}</td>
+    <td class="small">${c.sent.length ? `${c.sent.length} · last ${fmtDT(last.d)} (${last.ch})` : '<span class="muted">none yet</span>'}</td><td>${pill(st, CST[st])}</td>
+    <td class="r">${st==='Open' ? `<button class="btn btn-o btn-s" data-cartsend="${c.id}">${ic('mail')}Send reminder</button>` : st==='Recovered' ? `<a class="lnk" href="#/orders/${c.order}">#${c.order}</a>` : ''}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+function cartRemind(id){
+  const c = S.carts.find(x => x.id===id), cu = cust(c.cust), last = c.sent[c.sent.length-1];
+  if(cartState(c)!=='Open') return toast('This cart is no longer open');
+  if(cu.blocked) return toast('This customer is blocked');
+  if(c.sent.length >= 2) return toast('Already reminded twice. More would feel like spam.');
+  if(last && now() - last.d < 36e5) return toast('A reminder went less than an hour ago');
+  const ok = c.items.filter(inStockLine); if(!ok.length) return toast('Every item in this cart is sold out, so a reminder would not help');
+  const t = S.tpl.find(x => x.k==='cart'), cp = S.coupons.find(x => x.code===S.recover.coupon && couponState(x)==='Active');
+  const map = {'{customer_name}':cu.name, '{cart_items}':ok.map(x => `${pv(x.pid).name} ${x.w} × ${x.qty}`).join(', '), '{cart_total}':rs2(cartVal(c, true)), '{cart_link}':'magithi.in/cart/' + c.id.toLowerCase()};
+  modal('Send cart reminder', `<div class="f">${field('Send by', sel(['Email', ...(S.notify.waOn ? ['WhatsApp'] : [])], 'Email', 'name="ch"'), S.notify.waOn ? '' : 'WhatsApp is off (Notifications & emails).')}
+    <div class="email"><div class="in-mail"><p><b>${fillMap(t.subject, map)}</b></p><p>${fillMap(t.body, map)}</p>${cp ? `<p>Use code <b>${esc(cp.code)}</b> for ${cp.type==='Percentage' ? cp.value+'%' : rs(cp.value)} off.</p>` : ''}</div></div>
+    ${ok.length < c.items.length ? '<div class="hint">Sold-out items are left out of the reminder.</div>' : ''}</div>`, m => {
+    const ch = m.querySelector('[name=ch]').value; c.sent.push({ch, d:now()}); toast(`Reminder sent to ${cu.name} by ${ch}`); rerender(); }, 'Send');
+}
+function payLink(txn){
+  const f = S.failed.find(x => x.txn===txn), cu = cust(f.cust);
+  if(cu.blocked) return toast('This customer is blocked');
+  if(f.links.length >= 2) return toast('Two links were already sent for this payment');
+  if(now() - f.date > 7*864e5) return toast('This attempt is more than 7 days old; the cart has expired');
+  modal('Send payment link', `<p>${esc(cu.name)} tried to pay <b>${rs2(f.amount)}</b> on ${fmtDT(f.date)} (${esc(f.note)}). A ${S.pay.provider} payment link for the same cart is sent; it works for 24 hours.</p>
+    <p class="hint" style="margin-top:8px">When it is paid, the order is created and stock is taken then. If an item has sold out by then, the payment is refunded automatically.</p>
+    <div style="margin-top:12px">${field('Send by', sel(['Email', ...(S.notify.waOn ? ['WhatsApp'] : [])], 'Email', 'name="ch"'))}</div>`, m => {
+    f.links.push({ch:m.querySelector('[name=ch]').value, d:now(), url:'rzp.io/l/' + Math.random().toString(36).slice(2,8)}); toast(`Payment link sent to ${cu.name}`); rerender(); }, 'Send link');
+}
+/* payment-link and cart-reminder messages */
+S.tpl.splice(S.tpl.findIndex(t => t.who==='Admin'), 0,
+  T('cart','Abandoned cart reminder','Customer','You left something in your cart','Hi {customer_name},\n\nYou left {cart_items} in your cart ({cart_total}). It is saved for you: {cart_link}\n\nTeam Magithi',[1,0,0]),
+  T('paylink','Payment link','Customer','Complete your payment of {amount}','Hi {customer_name},\n\nYour payment of {amount} did not go through. You can pay securely with this link, valid for 24 hours: {payment_link}\n\nTeam Magithi',[1,0,0]));
+VARS.push('{cart_items}','{cart_total}','{cart_link}','{payment_link}');
+Object.assign(SAMPLE, {'{cart_items}':'Ragi Flour 500g × 2', '{cart_total}':'₹540.00', '{cart_link}':'magithi.in/cart/…', '{payment_link}':'rzp.io/l/…'});
+/* fields that only have a value in some messages */
+const ORDER_T = ['placed','paid','shipped','delivered','cancelled','refunded','newOrder'];
+const VAR_ONLY = {'{order_id}':ORDER_T, '{order_total}':ORDER_T, '{courier}':['shipped','delivered'], '{tracking_number}':['shipped','delivered'], '{track_link}':['shipped','delivered'],
+  '{amount}':['failed','paylink'], '{payment_id}':['failed','paylink'], '{payment_link}':['paylink'], '{cart_items}':['cart'], '{cart_total}':['cart'], '{cart_link}':['cart'],
+  '{product_name}':['lowStock'], '{pack_size}':['lowStock'], '{stock}':['lowStock'], '{reset_link}':['reset']};
+
+/* ---- gateway settlements: T+2 working days, fee 2% + 18% GST on the fee (sample) ---- */
+function settlements(){
+  const T2 = d => { let x = addDays(d, 2); if(x.getDay()===0) x = addDays(x, 1); return ymd(x); }, g = {}, at = k => g[k] || (g[k] = {d:k, pays:[], refunds:[]});
+  S.orders.filter(o => !o.repl).forEach(o => at(T2(o.date)).pays.push(o));
+  S.orders.filter(o => o.refund).forEach(o => at(T2(o.refund.d)).refunds.push({id:o.refund.id, order:o.id, amount:o.refund.amount}));
+  S.returns.filter(r => r.refund).forEach(r => at(T2(r.refund.d)).refunds.push({id:r.refund.id, order:r.order, amount:r.amount}));
+  return Object.values(g).map(x => { const gross = x.pays.reduce((a,o) => a + o.total, 0), fee = Math.round(gross*2)/100, gst = Math.round(fee*18)/100, ref = x.refunds.reduce((a,r) => a + r.amount, 0);
+    return {...x, gross, fee, gst, ref, net:Math.round((gross - fee - gst - ref)*100)/100, done:x.d <= ymd(TODAY), utr: x.d <= ymd(TODAY) ? 'UTIBR5' + x.d.replace(/-/g,'').slice(2) + String(x.pays.length).padStart(3,'0') : ''}; }).sort((a,b) => b.d.localeCompare(a.d));
+}
+function settleCard(){
+  const all = settlements(), done = all.filter(x => x.done && dOnly(x.d).getMonth()===TODAY.getMonth()), next = all.filter(x => !x.done).sort((a,b) => a.d.localeCompare(b.d));
+  return `<div class="card" style="margin-top:18px"><div class="hd"><h3>Settlements to your bank ${P2}</h3><span class="muted small">from the ${S.pay.provider} settlement report · sample fee 2% + 18% GST</span></div>
+    <div class="bd" style="padding-bottom:0"><div class="grid g3"><div><small class="muted">Paid to bank in Dec</small><br><b>${rs2(done.reduce((a,x) => a + x.net, 0))}</b></div><div><small class="muted">Gateway fees in Dec (with GST)</small><br><b>${rs2(done.reduce((a,x) => a + x.fee + x.gst, 0))}</b></div><div><small class="muted">Next settlement</small><br><b>${next[0] ? `${rs2(next[0].net)} on ${fmtD(dOnly(next[0].d))}` : '—'}</b></div></div></div>
+    <div class="tw" style="margin-top:12px"><table class="t"><thead><tr><th>Date</th><th>UTR (bank reference)</th><th class="r">Payments</th><th class="r">Gross</th><th class="r">Fee + GST</th><th class="r">Refunds</th><th class="r">Net to bank</th><th>Check</th></tr></thead><tbody>
+    ${all.slice(0,10).map(x => `<tr class="click" data-stl="${x.d}"><td>${fmtD(dOnly(x.d))}</td><td>${x.utr ? `<span class="code">${x.utr}</span>` : pill('Upcoming','blue')}</td><td class="r">${x.pays.length}</td><td class="r num">${rs2(x.gross)}</td><td class="r num">− ${rs2(x.fee + x.gst)}</td><td class="r num">${x.ref ? '− ' + rs2(x.ref) : '—'}</td><td class="r num"><b>${rs2(x.net)}</b></td><td><small style="color:var(--g7)">${ic('check')} ${x.pays.length} order${x.pays.length===1?'':'s'} matched</small></td></tr>`).join('')}
+    </tbody></table></div><div class="bd"><div class="hint">Each settlement is matched with the orders it pays for. A payment with no order, or an order with no payment, is shown in red here.</div></div></div>`;
+}
+function stlDetail(d){
+  const x = settlements().find(s => s.d===d); if(!x) return;
+  const m = modal(`Settlement ${fmtD(dOnly(d))}`, `<p class="small">${x.utr ? `UTR <span class="code">${x.utr}</span> · credited to your bank` : 'Upcoming: not paid to the bank yet'}</p>
+    <div class="tw"><table class="t"><thead><tr><th>Order</th><th>Payment ID</th><th class="r">Amount</th><th class="r">Fee + GST</th></tr></thead><tbody>
+    ${x.pays.map(o => { const f = Math.round(o.total*2)/100; return `<tr><td>#${o.id}</td><td><span class="code">${o.txn}</span></td><td class="r num">${rs2(o.total)}</td><td class="r num">− ${rs2(f + Math.round(f*18)/100)}</td></tr>`; }).join('')}
+    ${x.refunds.map(r => `<tr><td>#${r.order}</td><td><span class="code">${r.id}</span> <small class="muted">refund</small></td><td class="r num">− ${rs2(r.amount)}</td><td></td></tr>`).join('')}
+    <tr><td colspan="2"><b>Net to bank</b></td><td class="r num" colspan="2"><b>${rs2(x.net)}</b></td></tr></tbody></table></div><div class="hint">Fee per payment is rounded; the gateway's own total is used for the net.</div>`);
+  m.querySelector('.box').style.maxWidth = '640px';
+}
+
+/* ---- GST report (HSN-wise and state-wise) ---- */
+function gstReport(list, label){
+  const rows = [];
+  list.forEach(o => { const st = pinState(o.pin), base = o.sub || 1;
+    o.items.forEach(x => { const val = x.price*x.qty, amt = val - o.disc*val/base + o.ship*val/base, r = S.tax.rates.find(q => q.cat===pv(x.pid).cat) || {hsn:'', rate:0};
+      const taxable = S.tax.inclusive ? amt/(1 + r.rate/100) : amt, tax = taxable*r.rate/100;
+      rows.push({o:o.id, st, intra:st===S.tax.state, hsn:r.hsn || '—', rate:r.rate, cat:pv(x.pid).cat, qty:x.qty, taxable, tax}); }); });
+  const group = key => { const m = {}; rows.forEach(r => { const k = key(r), a = m[k] || (m[k] = {k, r, cats:new Set(), orders:new Set(), qty:0, taxable:0, cgst:0, igst:0}); a.cats.add(r.cat); a.orders.add(r.o); a.qty += r.qty; a.taxable += r.taxable; if(r.intra) a.cgst += r.tax/2; else a.igst += r.tax; }); return Object.values(m).sort((a,b) => b.taxable - a.taxable); };
+  const hs = group(r => r.hsn + '|' + r.rate), sts = group(r => r.st), T = k => hs.reduce((a,h) => a + h[k], 0);
+  const cn = S.returns.filter(r => r.refund && inPeriod(r.refund.d)).reduce((a,r) => a + r.amount, 0);
+  return `<div class="card" style="margin-top:18px"><div class="hd"><h3>GST summary by HSN ${P2}</h3><span class="muted small">paid orders, ${label} · for GSTR-1</span></div>
+    ${S.tax.registered ? '' : `<div class="bd" style="padding-bottom:0"><div class="note gold">${ic('info')}<span>You are not GST registered yet, so invoices are bills of supply and no GST is collected. These figures show what GST would be once you register (<a class="lnk" href="#/tax">Tax &amp; GST</a>).</span></div></div>`}
+    <div class="tw"><table class="t"><thead><tr><th>HSN</th><th>Category</th><th class="r">GST</th><th class="r">Qty</th><th class="r">Taxable value</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th></tr></thead><tbody>
+    ${hs.map(h => `<tr><td><b>${esc(h.r.hsn)}</b></td><td class="small">${[...h.cats].map(c => esc(catName(c))).join(', ')}</td><td class="r">${h.r.rate}%</td><td class="r">${h.qty}</td><td class="r num">${rs2(h.taxable)}</td><td class="r num">${rs2(h.cgst)}</td><td class="r num">${rs2(h.cgst)}</td><td class="r num">${rs2(h.igst)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No paid orders in this period.</td></tr>'}
+    ${hs.length ? `<tr><td colspan="3"><b>Total</b></td><td class="r"><b>${T('qty')}</b></td><td class="r num"><b>${rs2(T('taxable'))}</b></td><td class="r num"><b>${rs2(T('cgst'))}</b></td><td class="r num"><b>${rs2(T('cgst'))}</b></td><td class="r num"><b>${rs2(T('igst'))}</b></td></tr>` : ''}</tbody></table></div>
+    <div class="bd"><div class="hint">Shipping on an order is shared over its items at their GST rate; coupon discounts lower the taxable value. ${cn ? `Credit notes for claim refunds in this period: ${rs2(cn)} (report them in GSTR-1).` : ''} Please confirm with your accountant before filing.</div></div></div>
+  <div class="card" style="margin-top:18px"><div class="hd"><h3>Sales by state ${P2}</h3><span class="muted small">place of supply = state of the delivery PIN code · your state: ${esc(S.tax.state)}</span></div>
+    <div class="tw"><table class="t"><thead><tr><th>State</th><th class="r">Orders</th><th class="r">Taxable value</th><th class="r">GST</th><th>Tax type</th></tr></thead><tbody>
+    ${sts.map(s => `<tr><td><b>${esc(s.k)}</b></td><td class="r">${s.orders.size}</td><td class="r num">${rs2(s.taxable)}</td><td class="r num">${rs2(s.cgst*2 + s.igst)}</td><td class="small">${s.k===S.tax.state ? 'Same state: CGST + SGST' : 'Other state: IGST'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No paid orders in this period.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+
+/* ---- bulk product / price import from CSV ---- */
+function parseCSV(t){ const rows = []; let row = [], f = '', q = false;
+  for(let i=0;i<t.length;i++){ const c = t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c==='"') q = true; else if(c===','){ row.push(f); f = ''; }
+    else if(c==='\n' || c==='\r'){ if(c==='\r' && t[i+1]==='\n') i++; row.push(f); f = ''; if(row.some(x => x.trim())) rows.push(row); row = []; }
+    else f += c; }
+  row.push(f); if(row.some(x => x.trim())) rows.push(row); return rows; }
+const CSV_COLS = ['sku','product','category','pack','weight_g','mrp','price','stock'];
+function csvCheck(text){
+  const rows = parseCSV(String(text).replace(/^﻿/, '')); if(rows.length < 2) return {err:'Paste the column names in the first row and at least one product row'};
+  const hdr = rows[0].map(h => h.trim().toLowerCase()), miss = CSV_COLS.filter(n => !hdr.includes(n));
+  if(miss.length) return {err:`Missing column${miss.length>1?'s':''}: ${miss.join(', ')}. The first row must be the column names.`};
+  const seen = new Set(), newP = {}, packs = new Set();
+  return {rows: rows.slice(1).map((r,i) => { const g = n => (r[hdr.indexOf(n)]||'').trim();
+    const x = {line:i+2, sku:g('sku').toUpperCase(), name:g('product'), cat:g('category'), w:g('pack'), g:+g('weight_g'), mrp:+g('mrp') || +g('price'), price:+g('price'), stock:g('stock')==='' ? 0 : +g('stock')};
+    const e = m => ({...x, act:'Error', msg:m});
+    if(!x.sku) return e('SKU is empty'); if(seen.has(x.sku)) return e(`SKU ${x.sku} is in the file twice`); seen.add(x.sku);
+    if(!(x.price > 0)) return e('Price must be more than 0'); if(x.mrp < x.price) return e('Price is more than MRP');
+    const hit = S.products.find(p => p.sizes.some(s => s.sku===x.sku));
+    if(hit){ const s = hit.sizes.find(s => s.sku===x.sku);
+      if(x.name && x.name.toLowerCase()!==hit.name.toLowerCase()) return e(`SKU ${x.sku} belongs to ${hit.name}`);
+      if(s.price===x.price && s.mrp===x.mrp) return {...x, act:'No change', msg:'same price', p:hit, s};
+      return {...x, act:'Update price', p:hit, s, msg:`${rs(s.price)} → ${rs(x.price)}` + (s.mrp!==x.mrp ? `, MRP ${rs(s.mrp)} → ${rs(x.mrp)}` : '') + (g('stock')!=='' && x.stock!==s.stock ? ' · stock column ignored (use Receive stock)' : '')}; }
+    if(!x.name) return e('Product name is empty');
+    const c = S.cats.find(c => c.id===x.cat.toLowerCase() || c.name.toLowerCase()===x.cat.toLowerCase()); if(!c) return e(`Category “${x.cat}” not found`);
+    if(!x.w) return e('Pack size is empty'); if(!(x.g > 0)) return e('weight_g must be more than 0');
+    if(!Number.isInteger(x.stock) || x.stock < 0) return e('Stock must be 0 or a whole number');
+    if(!/^[A-Z0-9-]{3,40}$/.test(x.sku)) return e('SKU: letters, numbers and dashes only');
+    const key = x.name.toLowerCase() + '|' + x.w.toLowerCase(); if(packs.has(key)) return e(`${x.name} ${x.w} is in the file twice`); packs.add(key);
+    const p = S.products.find(p => p.name.toLowerCase()===x.name.toLowerCase());
+    if(p){ if(p.sizes.some(s => s.w.toLowerCase()===x.w.toLowerCase())) return e(`${p.name} already has a ${x.w} pack (another SKU)`);
+      if(p.cat!==c.id) return e(`${p.name} is in ${catName(p.cat)}, not ${c.name}`); return {...x, act:'New pack size', p, c, msg:`added to ${p.name}`}; }
+    if(newP[x.name.toLowerCase()] && newP[x.name.toLowerCase()]!==c.id) return e(`${x.name} has two different categories in the file`);
+    if(!newP[x.name.toLowerCase()] && S.products.some(p => (p.slug || slug(p.name))===slug(x.name))) return e('A product with almost the same name already exists');
+    newP[x.name.toLowerCase()] = c.id; return {...x, act:'New product (Draft)', c, msg:`in ${c.name}, saved as Draft`}; })};
+}
+function csvApply(res){ const made = {}; let up = 0, np = 0, ns = 0;
+  res.rows.forEach(x => {
+    if(x.act==='Update price'){ x.s.price = x.price; x.s.mrp = x.mrp; up++; }
+    else if(x.act==='New pack size' || x.act==='New product (Draft)'){
+      let p = x.p || made[x.name.toLowerCase()];
+      if(!p){ p = {id:slug(x.name)+'-'+Date.now().toString(36)+np, name:x.name, cat:x.c.id, status:'Draft', badge:'', featured:false, short:'', desc:'', ingredients:'', images:[catImg(x.c.id)], sizes:[], howto:'', storage:'', life:'', nutrition:'', fssai:'', video:'', seoTitle:'', seoDesc:''}; S.products.unshift(p); made[x.name.toLowerCase()] = p; np++; }
+      const s = {w:x.w, g:x.g, price:x.price, mrp:x.mrp, sku:x.sku, stock:0}; p.sizes.push(s); ns++;
+      if(x.stock > 0){ S.stockLog.unshift({d:now(), pid:p.id, w:s.w, from:0, to:x.stock, reason:'Opening stock (CSV import)'}); newBatch(p.id, s.sku, 'OPENING', ymd(TODAY), ymd(addDays(TODAY, lifeDays(p))), x.stock); s.stock = x.stock; } } });
+  return {up, np, ns}; }
+const csvCell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g,'""')}"` : String(v);
+function csvModal(){
+  const a = S.products[0], s = a.sizes[0], b = S.products.find(p => p.status==='Published' && !p.sizes.some(x => x.w.toLowerCase()==='1kg')) || S.products[1];
+  const sample = [CSV_COLS, [s.sku, a.name, a.cat, s.w, s.g, s.mrp+10, s.price+10, s.stock], [b.sizes[0].sku, b.name, b.cat, b.sizes[0].w, b.sizes[0].g, b.sizes[0].mrp, b.sizes[0].price, b.sizes[0].stock],
+    ['MG-NEW-001-1KG', b.name, b.cat, '1kg', 1000, 520, 480, 12], ['MG-SNA-NEW-200G', 'Thinai Murukku', 'snacks', '200g', 200, 120, 110, 25], ['MG-HER-NEW-100G', 'Avarampoo Powder', 'herbs', '100g', 100, 90, 95, 10]].map(r => r.map(csvCell).join(',')).join('\n');
+  const m = modal(`Import products and prices ${P2}`, `<div class="f"><p class="small">One row per pack size. Columns: <span class="code">${CSV_COLS.join(', ')}</span>. A known SKU gets the new price and MRP (stock is changed only with Receive stock). A new SKU is added to the product with the same name, or becomes a new <b>Draft</b> product with that opening stock.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" accept=".csv,text/csv" id="csvfile" class="small"><button type="button" class="btn btn-o btn-s" data-csvtpl>${ic('download')}Fill in an example</button></div>
+    ${ta('', 'id="csvtext" style="min-height:150px;font-family:monospace;font-size:12px" placeholder="or paste the rows here"')}
+    <div><button type="button" class="btn btn-o" data-csvcheck>${ic('check')}Check rows</button></div><div id="csvres"></div></div>`, m => {
+    const text = m.querySelector('#csvtext').value;
+    if(!m._res || m._text!==text){ show(); if(m._res && !m._res.err) toast('Check the result below, then click Import again'); return false; }
+    const ok = m._res.rows.filter(x => ['Update price','New pack size','New product (Draft)'].includes(x.act));
+    if(!ok.length){ toast('Nothing to import: fix the rows marked Error'); return false; }
+    const r = csvApply(m._res); toast(`Imported: ${r.up} price${r.up===1?'':'s'} updated, ${r.ns} pack size${r.ns===1?'':'s'} added (${r.np} new draft product${r.np===1?'':'s'})` + (m._res.rows.length > ok.length ? ` · ${m._res.rows.length-ok.length} row(s) skipped` : '')); rerender(); }, 'Import');
+  const AC = {'Update price':'blue', 'New pack size':'green', 'New product (Draft)':'green', 'No change':'grey', Error:'red'};
+  const show = () => { const text = m.querySelector('#csvtext').value, res = csvCheck(text); m._res = res; m._text = text;
+    m.querySelector('#csvres').innerHTML = res.err ? `<div class="note gold">${ic('info')}<span>${esc(res.err)}</span></div>` : `<div class="small" style="margin-bottom:6px"><b>${res.rows.filter(x => !['Error','No change'].includes(x.act)).length} to import</b> · ${res.rows.filter(x => x.act==='Error').length} with errors (skipped) · ${res.rows.filter(x => x.act==='No change').length} unchanged</div>
+      <div class="tw"><table class="t"><thead><tr><th>Row</th><th>SKU</th><th>Product</th><th class="r">Price</th><th>Result</th></tr></thead><tbody>${res.rows.map(x => `<tr><td class="muted">${x.line}</td><td class="small">${esc(x.sku)}</td><td class="small">${esc(x.name || (x.p||{}).name || '')} ${esc(x.w)}</td><td class="r num">${x.price ? rs(x.price) : '—'}</td><td>${pill(x.act, AC[x.act])}<br><small class="muted">${esc(x.msg||'')}</small></td></tr>`).join('')}</tbody></table></div>`; };
+  m.addEventListener('click', e => { if(e.target.closest('[data-csvtpl]')){ m.querySelector('#csvtext').value = sample; show(); } if(e.target.closest('[data-csvcheck]')) show(); });
+  m.querySelector('#csvfile').addEventListener('change', e => { const f = e.target.files[0]; if(!f) return; if(f.size > 2e6){ toast('The file is larger than 2 MB'); return; } const rd = new FileReader(); rd.onload = () => { m.querySelector('#csvtext').value = rd.result; show(); }; rd.readAsText(f); });
+  m.querySelector('.box').style.maxWidth = '760px';
+}
+
+/* shipping screen fields write into the draft copy, so redrawing (e.g. Add slab) keeps them */
+const shSync = t => { const [a,b] = t.dataset.sh.split('.'), val = t.type==='checkbox' ? t.checked : t.type==='number' ? +t.value : t.value; if(b) SH()[a][b] = val; else SH()[a] = val; };
+/* failed payment row: payment links sent, and the button */
+const failCell = r => { const f = S.failed.find(x => x.txn===r.txn) || {links:[]}, l = f.links[f.links.length-1];
+  return (l ? `<br><small class="muted">Payment link sent ${fmtDT(l.d)} (${l.ch})</small>` : '') + (f.links.length < 2 ? `<br><button class="btn btn-o btn-s" data-paylink="${r.txn}" style="margin-top:6px">${ic('mail')}${l ? 'Send again' : 'Send payment link'}</button>` : ''); };
+
+/* ---- dashboard items for the new screens ---- */
+function dashP2(){
+  const lots = liveLots(), soon = lots.filter(b => b.exp && !isExp(b) && daysLeft(b) <= 30), ex = lots.filter(isExp), exQ = ex.reduce((a,b) => a + b.qty, 0);
+  const req = S.returns.filter(r => r.st==='Requested').length, carts = S.carts.filter(c => cartState(c)==='Open').length, toShip = S.orders.filter(o => o.status==='Packed' && !o.shipment).length;
+  return (req ? `<a class="note gold" href="#/returns">${ic('refresh')}<span><b>${req} claim${req>1?'s':''}</b> waiting for a decision. ${P2}</span></a>` : '') +
+    (exQ ? `<a class="note gold" href="#/batches">${ic('clock')}<span><b style="color:var(--red)">${exQ} expired pack${exQ>1?'s':''}</b> in ${ex.length} batch${ex.length>1?'es':''}: not sold, write them off. ${P2}</span></a>` : '') +
+    (soon.length ? `<a class="note gold" href="#/batches">${ic('clock')}<span><b>${soon.length} batch${soon.length>1?'es':''}</b> expire within 30 days. ${P2}</span></a>` : '') +
+    (toShip && S.ship.sr.mode==='Shiprocket' ? `<a class="note" href="#/orders">${ic('truck')}<span><b>${toShip} packed order${toShip>1?'s':''}</b> without a shipment booked. ${P2}</span></a>` : '') +
+    (carts ? `<a class="note" href="#/carts">${ic('cart')}<span><b>${carts} abandoned cart${carts>1?'s':''}</b> could get a reminder. ${P2}</span></a>` : '');
+}
 
 /* ---------- login ---------- */
 const loginView = () => `<div class="login"><form class="box f" id="login" autocomplete="off"><img src="logo.webp" alt="Magithi"><div><h1>Admin login</h1><p class="sub">Sign in to manage your store</p></div>
@@ -932,6 +1397,13 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-mmove]')){ syncHF(); const i = +el.dataset.mmove, j = i + (+el.dataset.d); [HF().header.menu[i], HF().header.menu[j]] = [HF().header.menu[j], HF().header.menu[i]]; rerender(); }
   else if(el = t.closest('[data-rmmenu]')){ syncHF(); HF().header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
   else if(el = t.closest('[data-rmslab]')){ if(SH().slabs.length<2) return toast('Keep at least one weight slab'); SH().slabs.splice(+el.dataset.rmslab,1); rerender(); }
+  else if(el = t.closest('[data-bt]')){ bt.tab = el.dataset.bt; rerender(); }
+  else if(el = t.closest('[data-rt]')){ rt = el.dataset.rt; rerender(); }
+  else if(el = t.closest('[data-wo]')){ writeOff(+el.dataset.wo); }
+  else if(el = t.closest('[data-ret]')){ reviewClaim(el.dataset.ret); }
+  else if(el = t.closest('[data-cartsend]')){ cartRemind(el.dataset.cartsend); }
+  else if(el = t.closest('[data-paylink]')){ payLink(el.dataset.paylink); }
+  else if(el = t.closest('[data-stl]')){ stlDetail(el.dataset.stl); }
   else if(el = t.closest('[data-var]')){ const b = document.querySelector('#tform [name=body]'); const p = b.selectionStart ?? b.value.length; b.value = b.value.slice(0,p) + el.dataset.var + b.value.slice(p); b.focus(); b.dispatchEvent(new Event('input',{bubbles:true})); }
 });
 document.addEventListener('change', e => {
@@ -962,6 +1434,7 @@ document.addEventListener('change', e => {
       return; }
     S.alerts[k] = t.checked; toast(`${k==='sound'?'Sound':'Browser notification'} ${t.checked?'on':'off'}`); }
   else if(d.block){ cust(d.block).blocked = t.checked; toast(t.checked?'Customer blocked':'Customer unblocked'); }
+  else if(d.sh){ shSync(t); }
   else if(d.slab){ const [i,k] = d.slab.split('|'); SH().slabs[i][k] = +t.value; $('#shipex').innerHTML = shipExample(); }
   else if(t.name==='free' && t.closest('#shform')){ SH().free = +t.value; $('#shipex').innerHTML = shipExample(); }
   else if(t.name==='extra' && t.closest('#shform')){ SH().extraPerKg = +t.value; $('#shipex').innerHTML = shipExample(); }
@@ -973,6 +1446,7 @@ document.addEventListener('input', e => {
   else if(t.id==='oq'){ of.q = t.value; refocus(() => rerender(), 'oq'); }
   else if(t.id==='iq'){ inv.q = t.value; refocus(() => rerender(), 'iq'); }
   else if(t.id==='cq'){ cq = t.value; refocus(() => rerender(), 'cq'); }
+  else if(t.id==='bq'){ bt.q = t.value; refocus(() => rerender(), 'bq'); }
   else if(t.id==='vurl'){ $('#vprev').innerHTML = videoPrev(ytId(t.value), (document.querySelector('#pform [name=name]')||{}).value); }
   else if(t.closest('#tform')){ const f = $('#tform'); $('#tprev').innerHTML = tplPrev({subject:f.querySelector('[name=subject]').value, body:f.querySelector('[name=body]').value}); }
   else if(t.id==='gsearch'){ /* prototype: global search jumps to orders */ }
@@ -1068,6 +1542,7 @@ function act(a, el){
       if(co==='Other'){ co = $('#oother').value.trim(); if(!co) return toast('Type the courier name'); }
       if(FLOW.indexOf(st) < FLOW.indexOf(o.status)) return toast('Status cannot go backwards');
       if(['Shipped','Delivered'].includes(st) && (!co || !tr)) return toast(`Add the courier and tracking number to mark it ${st}`);
+      if(o.shipment && (co!==o.shipment.courier || tr!==o.shipment.awb)) return toast(`This order has a Shiprocket shipment (${o.shipment.courier}, AWB ${o.shipment.awb}). Cancel the shipment first to use another courier.`);
       if(st===o.status && co===o.courier && tr===o.tracking) return toast('No changes');
       FLOW.slice(1, FLOW.indexOf(st)+1).forEach(x => { if(!o.hist[x]) o.hist[x] = now(); });   /* a skipped step gets the same time */
       Object.assign(o, {status:st, courier:co, tracking:tr}); toast(`Order #${o.id} updated to ${st}`); refreshShell(); break; }
@@ -1090,15 +1565,19 @@ function act(a, el){
       o.notes.push({t:v, d:now()}); toast('Note added'); route(); break; }
     case 'cancelorder': case 'refundorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const refund = a==='refundorder';
       const si = FLOW.indexOf(o.status);
+      if(o.repl && refund) return toast('This is a free replacement: there is nothing to refund.');
+      if(refund && netOf(o) <= 0) return toast('Nothing is left to refund on this order');
       if(!refund && si > 1) return toast('Shipped orders cannot be cancelled. Use Refund.');
       if(refund && si < 2) return toast('Not shipped yet. Use Cancel order.');
       const list = o.items.map(x=>`${esc(pv(x.pid).name)} ${x.w} +${x.qty}`).join(', ');
-      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(o.total)} will be refunded to the customer's ${o.method} through ${S.pay.provider}.`:`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}</p>` +
+      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(netOf(o))} will be refunded to the customer's ${o.method} through ${S.pay.provider}.${claimRefund(o) ? ` (${rs2(claimRefund(o))} was already refunded for a claim.)` : ''}`:o.repl?'The free replacement will be cancelled.':`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}${o.shipment ? ` The Shiprocket shipment (AWB ${o.shipment.awb}) is cancelled too.` : ''}</p>` +
         (refund ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="restock"><span>The items came back to us. Add them back to stock: ${list}.</span></label>`
                 : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`),
         m => { const back = !refund || m.querySelector('#restock').checked;
-          const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x); if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+x.qty, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); s.stock += x.qty; } else missed.push(`${pv(x.pid).name} ${x.w}`); });
-          Object.assign(o, {status:refund?'Refunded':'Cancelled', pay:'Refunded', restocked:back, refund:{id:'rfnd_'+Date.now().toString(36).toUpperCase(), d:now(), amount:o.total}}); o.hist[o.status] = o.refund.d;
+          const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x); if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+x.qty, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); stockIn(x.pid, s, x.qty, x.alloc); } else missed.push(`${pv(x.pid).name} ${x.w}`); });
+          const amt = netOf(o); Object.assign(o, {status:refund?'Refunded':'Cancelled', restocked:back});
+          if(o.repl) o.hist[o.status] = now(); else { Object.assign(o, {pay:'Refunded', refund:{id:'rfnd_'+Date.now().toString(36).toUpperCase(), d:now(), amount:amt}}); o.hist[o.status] = o.refund.d; }
+          if(o.shipment){ o.notes.push({t:`Shiprocket shipment cancelled (AWB ${o.shipment.awb}).`, d:now()}); o.shipment = null; }
           toast(`Order ${o.status.toLowerCase()}` + (!back ? '' : missed.length ? ` – stock added back, except ${missed.join(', ')} (no longer on sale)` : ' – stock added back')); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
     case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } const id = slug(m.querySelector('[name=id]').value || n); if(!id){ toast('Type the web address in English letters, e.g. millets'); return false; }
       if(S.cats.some(c => c.name.toLowerCase()===n.toLowerCase())){ toast(`A category called ${n} already exists`); return false; } if(S.cats.some(c => c.id===id)){ toast(`The address ${id} is already used by another category`); return false; }
@@ -1110,6 +1589,35 @@ function act(a, el){
     case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { dirty = false; S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
     case 'addstrip': syncHF(); if(HF().header.strip.length>=6) return toast('Up to 6 messages'); HF().header.strip.push(''); rerender(); break;
     case 'addmenu': syncHF(); HF().header.menu.push(['','']); rerender(); break;
+    case 'receive': receiveModal(); break;
+    case 'csvimport': csvModal(); break;
+    case 'editaddr': editAddr(curOrder()); break;
+    case 'createship': shipModal(curOrder()); break;
+    case 'label': { const o = curOrder(); modal(`Shipping label · #${o.id}`, labelHtml(o), () => { toast('Sent to printer (prototype)'); }, 'Print'); break; }
+    case 'cancelship': { const o = curOrder(); if(o.status!=='Packed') return toast('The parcel has left; it cannot be cancelled here');
+      modal('Cancel shipment?', `<p>The ${esc(o.shipment.courier)} shipment (AWB ${o.shipment.awb}) is cancelled on Shiprocket and the pickup is removed. The order stays Packed, so you can book again.</p>`, () => {
+        o.notes.push({t:`Shiprocket shipment cancelled (AWB ${o.shipment.awb}).`, d:now()}); o.shipment = null; o.courier = ''; o.tracking = ''; toast('Shipment cancelled'); route(); }, 'Cancel shipment'); break; }
+    case 'bulkship': { if(S.ship.sr.mode!=='Shiprocket') return toast('Turn on Shiprocket under Settings › Shipping first');
+      const picked = S.orders.filter(o => of.sel.has(o.id)), ok = picked.filter(o => !shipBlock(o)), skip = picked.filter(o => shipBlock(o));
+      if(!ok.length) return toast(`No shipment booked: ${shipBlock(skip[0])}`);
+      ok.forEach(o => { const g = orderGrams(o) + S.ship.sr.pack; bookShip(o, g, S.ship.sr.dims, rateFor(g, o.pin)[0]); });
+      of.sel.clear(); toast(`${ok.length} shipment${ok.length>1?'s':''} booked with the cheapest courier` + (skip.length ? ` · ${skip.length} skipped (${shipBlock(skip[0])}${skip.length>1?', …':''})` : '')); rerender(); break; }
+    case 'bulklabels': { const l = S.orders.filter(o => of.sel.has(o.id) && o.shipment);
+      if(!l.length) return toast('None of the selected orders has a shipment. Create shipments first.');
+      const m = modal(`Labels & manifest (${l.length})`, l.map(labelHtml).join('') + manifestHtml(l), () => { toast('Sent to printer (prototype)'); }, 'Print'); m.querySelector('.box').style.maxWidth = '640px'; break; }
+    case 'logclaim': claimModal(cur()==='orders' ? curOrder() : undefined); break;
+    case 'retsettings': modal('Claim window', field('Customers can claim within', `<div class="ig" style="max-width:200px">${inp(S.returnDays, 'name="d" type="number" min="1" max="30"')}<span>days of delivery</span></div>`, 'Food claims: damaged, wrong, missing or expired items, with photos.'), m => {
+      const d = +m.querySelector('[name=d]').value; if(!Number.isInteger(d) || d < 1 || d > 30){ toast('Enter 1 to 30 days'); return false; } S.returnDays = d; toast(`Claim window set to ${d} days. Update the Refund Policy page to match.`); rerender(); }); break;
+    case 'cartsettings': { const R = S.recover;
+      modal('Cart reminder settings', `<div class="f">${swRow('Send reminders automatically', '', R.on, 'name="on"')}
+        <div class="f2">${field('First email after', sel([['1','1 hour'],['2','2 hours'],['4','4 hours']], String(R.first), 'name="first"'))}${field('Second reminder after', sel([['0','No second reminder'],['12','12 hours'],['24','24 hours'],['48','48 hours']], String(R.second), 'name="second"'))}</div>
+        ${field('Second reminder by', sel(['Email','WhatsApp'], R.ch, 'name="ch"'), S.notify.waOn ? '' : 'WhatsApp needs a provider under Notifications & emails')}
+        ${field('Coupon in the reminder', sel([['','No coupon'], ...S.coupons.filter(c => couponState(c)==='Active' && c.code!==S.welcome).map(c => [c.code, `${c.code} – ${c.desc}`])], R.coupon, 'name="cp"'), 'Only active coupons. The welcome coupon is left out: it works on a first order only.')}</div>`, m => {
+        const v = n => m.querySelector(`[name=${n}]`), x = {on:v('on').checked, first:+v('first').value, second:+v('second').value, ch:v('ch').value, coupon:v('cp').value};
+        if(x.second && x.ch==='WhatsApp' && !S.notify.waOn){ toast('Turn on WhatsApp under Notifications & emails first, or send the second reminder by email'); return false; }
+        Object.assign(S.recover, x); toast('Reminder settings saved'); rerender(); }); break; }
+    case 'pintest': { document.querySelectorAll('#shform [data-sh]').forEach(shSync); const v = $('#pintest').value.trim(), r = pinOk(v, SH().pins);
+      $('#pinres').innerHTML = r.ok ? `<b style="color:var(--g7)">${ic('check')} We deliver to ${esc(v)}</b> (${r.why}) · ${esc(pinState(v))}` : `<b style="color:var(--red)">Not delivered</b>: ${esc(r.why)}`; break; }
     case 'addslab': { const l = SH().slabs[SH().slabs.length-1]; SH().slabs.push([l[1]+1, l[1]+1000, l[2]+40]); rerender(); break; }
   }
 }
@@ -1145,16 +1653,20 @@ function save(page){
     p.sizes.forEach(s => { const live = old && s.orig ? old.sizes.find(x => x.sku===s.orig) : null;
       if(live) s.stock = live.stock;   /* stock of an existing pack size only changes in Inventory or through orders */
       else if(s.stock > 0) S.stockLog.unshift({d:now(), pid:p.id==='new' ? null : p.id, w:s.w, from:0, to:s.stock, reason:'Opening stock (new pack size)', _p:p});
+      if(!live && s.stock > 0) s._open = true; if(live && s.sku!==s.orig) renameSku(p.id, s.orig, s.sku);
       delete s.orig; });
     if(p.id==='new'){ p.id = slug(p.name)+'-'+Date.now().toString(36); S.products.unshift(p); }
     else S.products[S.products.findIndex(x=>x.id===p.id)] = p;
     S.stockLog.forEach(l => { if(l._p===p){ l.pid = p.id; delete l._p; } });
+    p.sizes.forEach(s => { if(s._open){ newBatch(p.id, s.sku, 'OPENING', ymd(TODAY), ymd(addDays(TODAY, lifeDays(p))), s.stock); delete s._open; } });
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
   if(page==='inventory'){ const ch = Object.entries(invEd).map(([key,v]) => { const [id,k] = key.split('|'); return {i:{value:v}, p:prod(id), s:prod(id).sizes[k]}; }).filter(x => x.i.value!=='' && +x.i.value !== x.s.stock);
     if(!ch.length){ invEd = {}; toast('No changes'); return; }
     if(ch.some(x => !Number.isInteger(+x.i.value) || +x.i.value < 0)) return fail('Stock must be 0 or a whole number');
     const reason = $('#stkreason').value; if(!reason) return fail('Choose the reason for the change');
-    ch.forEach(x => { S.stockLog.unshift({d:now(), pid:x.p.id, w:x.s.w, from:x.s.stock, to:+x.i.value, reason}); x.s.stock = +x.i.value; }); invEd = {};
+    if(reason==='Damaged or expired' && ch.some(x => +x.i.value > x.s.stock)) return fail('“Damaged or expired” can only lower stock. New stock is added with Receive stock.');
+    if(reason==='Returned by customer' && ch.some(x => +x.i.value < x.s.stock)) return fail('“Returned by customer” can only add stock');
+    ch.forEach(x => { const to = +x.i.value, d = to - x.s.stock; S.stockLog.unshift({d:now(), pid:x.p.id, w:x.s.w, from:x.s.stock, to, reason}); d > 0 ? stockIn(x.p.id, x.s, d) : stockOut(x.p.id, x.s, -d, false); }); invEd = {};
     toast(`Stock updated for ${ch.length} pack size${ch.length>1?'s':''} (${reason.toLowerCase()})`); rerender(); return; }
   if(page==='blog'){ const f = $('#bform'); const v = n => f.querySelector(`[name=${n}]`).value; if(!v('title').trim()) return fail('Enter a title');
     const data = {title:v('title'), short:v('short'), body:v('body'), points:v('points'), quote:v('quote'), status:v('status'), date:v('date'), cat:v('cat'), meta:v('meta').trim(), slug:slug(v('slug') || v('title'))};
@@ -1173,6 +1685,7 @@ function save(page){
   if(page==='notifications' && $('#tform')){ const f = $('#tform'), t = S.tpl.find(x=>x.k===f.dataset.k);
     const txt = f.querySelector('[name=subject]').value + ' ' + f.querySelector('[name=body]').value, bad = (txt.match(/{[^}]*}/g) || []).filter(v => !VARS.includes(v));
     if(bad.length) return fail(`Unknown field ${bad[0]}. Use one of the fields below the message.`);
+    const wrong = (txt.match(/{[a-z_]+}/g) || []).find(v => VAR_ONLY[v] && !VAR_ONLY[v].includes(t.k)); if(wrong) return fail(`${wrong} has no value in “${t.name}”. Use only the fields listed below the message.`);
     if(!f.querySelector('[name=subject]').value.trim()) return fail('Enter the subject'); t.subject = f.querySelector('[name=subject]').value; t.body = f.querySelector('[name=body]').value; toast('Message saved'); location.hash = '#/notifications'; return; }
   if(page==='notifications' && $('#nform')){ const f = $('#nform'), n = {}; f.querySelectorAll('[data-n]').forEach(i => n[i.dataset.n] = i.value.trim()); f.querySelectorAll('[data-nb]').forEach(i => n[i.dataset.nb] = i.checked);
     if(!n.fromName) return fail('Enter the “From” name');
@@ -1204,12 +1717,21 @@ function save(page){
     if(x.pixel && !/^\d{15,16}$/.test(x.pixel)) return fail('Meta Pixel ID has 15 or 16 digits');
     Object.assign(S.seo, x); f.querySelectorAll('[data-seop]').forEach(i => S.seo.pages[+i.dataset.seop][2] = i.value.trim());
     toast(x.title.length>60 || x.desc.length>160 ? 'Saved. Note: Google may cut titles over 60 or descriptions over 160 characters.' : 'SEO settings saved'); rerender(); return; }
-  if(page==='shipping'){ const f = $('#shform'), v = n => f.querySelector(`[name=${n}]`), D = SH(); const err = slabError(D.slabs); if(err) return fail(err);
+  if(page==='shipping'){ const f = $('#shform'), D = SH(); f.querySelectorAll('[data-sh]').forEach(shSync); const err = slabError(D.slabs); if(err) return fail(err);
     if(!(D.free > 0)) return fail('Enter a free-shipping amount of more than ₹0');
     if(!(D.extraPerKg >= 0)) return fail('The charge for every extra kg must be ₹0 or more');
-    const pin = v('fromPin').value.trim(); if(pin && !/^[1-9]\d{5}$/.test(pin)) return fail('PIN code has 6 digits');
-    if(!v('days').value.trim()) return fail('Enter the delivery time shown to customers');
-    S.ship = {...D, fromPin:pin, days:v('days').value.trim(), pinCheck:v('pinCheck').checked}; shD = null; toast('Shipping saved'); rerender(); return; }
+    D.fromPin = String(D.fromPin).trim(); D.days = String(D.days).trim(); const pin = D.fromPin;
+    if(pin && !/^[1-9]\d{5}$/.test(pin)) return fail('Ship-from PIN code has 6 digits');
+    if(!D.days) return fail('Enter the delivery time shown to customers');
+    const P = D.pins, pe = pinListErr(P.allow, 'PIN codes we deliver to') || pinListErr(P.block, 'Blocked PIN codes'); if(pe) return fail(pe);
+    if(P.mode==='list' && !pinList(P.allow).length) return fail('Add the PIN codes you deliver to, or choose “All of India”');
+    const both = pinList(P.allow).find(x => pinList(P.block).includes(x)); if(both) return fail(`${both} is in both lists. Remove it from one.`);
+    const R = D.sr; R.email = R.email.trim(); R.pickup = R.pickup.trim(); R.dims = R.dims.trim();
+    if(R.mode==='Shiprocket'){ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.email)) return fail('Enter the Shiprocket login email'); if(!R.pickup) return fail('Enter the pickup location name, as set up in Shiprocket'); if(!pin) return fail('Enter the ship-from PIN code: Shiprocket needs it for pickups and rates'); }
+    if(!/^\d+\s*[x×]\s*\d+\s*[x×]\s*\d+$/i.test(R.dims)) return fail('Default box: three numbers in cm, e.g. 20 x 15 x 10');
+    if(!Number.isInteger(R.pack) || R.pack < 0 || R.pack > 2000) return fail('Packing weight: a whole number from 0 to 2000 g');
+    const open = S.orders.filter(o => o.shipment && o.status==='Packed').length;
+    S.ship = D; shD = null; toast(R.mode==='Manual' && open ? `Shipping saved. ${open} packed order${open>1?'s':''} still have a Shiprocket shipment booked.` : 'Shipping saved'); rerender(); return; }
   if(page==='store'){ const m = {}; document.querySelectorAll('[data-st]').forEach(i => m[i.dataset.st] = i.value.trim()); document.querySelectorAll('[data-stb]').forEach(i => m[i.dataset.stb] = i.checked);
     if(!m.name) return fail('Enter the store name');
     if(m.waButton && !m.wa) return fail('Enter the WhatsApp number, or turn off the chat button');
@@ -1238,13 +1760,13 @@ let demoTimer;
 /* prototype only: one sample order arrives 30 seconds after login, to show the alert */
 function scheduleDemoOrder(){ clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(!authed) return;
   const p = S.products[4], s = p.sizes[0];
-  const o = {id:'MG10249', cust:'C1002', addr:cust('C1002').addr, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:now(), hist:{Pending:now()},
+  const c2 = cust('C1002'), o = {id:'MG10249', cust:'C1002', addr:c2.addr.replace(/ - \d{6}$/, ''), pin:c2.pin, phone:c2.phone, shipName:c2.name, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:now(), hist:{Pending:now()},
     status:'Pending', pay:'Paid', method:'UPI', txn:'pay_DEMO10249', courier:'', tracking:'', cnote:'', notes:[]};
-  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); s.stock = Math.max(0, s.stock-2); newOrderAlert(o); } }, 30000); }
+  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); o.items[0].alloc = stockOut(p.id, s, 2).alloc; newOrderAlert(o); } }, 30000); }
 
 /* unsaved changes: typing in an edit form marks the page; leaving it asks first */
 let dirty = false, lastHash = location.hash, skipGuard = false;
-const markDirty = e => { const t = e.target; if(t.closest('#page form, #tform') || (t.dataset && t.dataset.stk)) dirty = true; };
+const markDirty = e => { const t = e.target; if(t.dataset && t.dataset.nodirty!==undefined) return; if(t.closest('#page form, #tform') || (t.dataset && t.dataset.stk)) dirty = true; };
 document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
 window.addEventListener('beforeunload', e => { if(dirty && authed){ e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('hashchange', () => {
