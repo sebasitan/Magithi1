@@ -1,0 +1,814 @@
+/* Magithi Admin — clickable prototype.
+   Sample data only. Nothing is saved to a server; changes are kept in memory until the page is reloaded.
+   Items marked "Phase 2" are the client's new requests (Dec 2026) that are scheduled for Phase 2. */
+(function(){
+const MG = window.MG;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+const rs2 = n => '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+/* ---------- icons ---------- */
+const I = {
+  dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  cart:'<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17.5" cy="20.5" r="1.3"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.5.8 2.5 2.6 3 5.2"/>',
+  card:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  file:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.5h.01"/>',
+  doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>',
+  layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M3 16h18"/>',
+  truck:'<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  percent:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M17 13.5h.01"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>',
+  store:'<path d="M4 9 5.5 4h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11z"/><path d="M5 13v7h14v-7M10 20v-4h4v4"/>',
+  lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>',
+  download:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  left:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  grip:'<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  up:'<path d="m6 15 6-6 6 6"/>', down:'<path d="m6 9 6 6 6-6"/>',
+  play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  printer:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>'
+};
+const ic = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
+const P2 = '<span class="p2" title="Client request, scheduled for Phase 2">Phase 2</span>';
+const pill = (t, c) => `<span class="pill s-${c}">${esc(t)}</span>`;
+const tg = (on, attrs='') => `<label class="tg"><input type="checkbox" ${on?'checked':''} ${attrs}><i></i></label>`;
+
+/* ---------- sample data ---------- */
+const catImg = c => ({'healthy-foods':'img/cat-healthy-foods-700.webp','health-mix':'img/cat-health-mix-700.webp','herbal':'img/cat-herbal-700.webp',
+  'snacks':'img/cat-snacks-700.webp','breakfast':'img/1543376798-62-900.webp','cooking':'img/1771541897176-1800.webp'})[c] || 'img/cat-herbal-700.webp';
+const gramsOf = w => { const m = /^([\d.]+)\s*(kg|g|ml|l)$/i.exec(w); if(!m) return 0; const n=+m[1], u=m[2].toLowerCase(); return u==='kg'||u==='l' ? n*1000 : n; };
+
+const S = {};
+S.cats = MG.CATS.map((c,i) => ({id:c.id, name:c.name, tag:c.tag, img:catImg(c.id), show:true, order:i+1,
+  desc:`${c.name} from Magithi, made in small batches with no added chemicals.`}));
+S.products = MG.PRODUCTS.map((p,i) => ({
+  id:p.id, name:p.name, cat:p.cat, status: i%17===5 ? 'Draft' : 'Published', badge:p.badge, featured: i%9===0,
+  short:`Traditional ${p.name.toLowerCase()} made in small batches, with no added colour or preservatives.`,
+  desc:`${p.name} from Magithi is prepared the traditional way from carefully selected ingredients. Sun-dried, cleaned by hand and packed fresh.`,
+  ingredients: p.name, images:[catImg(p.cat)],
+  sizes: p.w.map((w,k) => { const pr = MG.priceFor(p,k); return {w, g:gramsOf(w), price:pr.pr, mrp:pr.m || pr.pr, sku:`MG-${p.cat.slice(0,3).toUpperCase()}-${String(i+1).padStart(3,'0')}-${w.toUpperCase()}`, stock:p.stock[k]||0}; }),
+  howto: p.cat==='health-mix' ? 'Mix 2 tablespoons in 200 ml water, boil for 5 minutes while stirring, add milk and jaggery to taste.' : '',
+  storage:'Store in a cool, dry place. Keep in an airtight container after opening.', life:'6 months', nutrition:'', fssai:'',
+  video: p.id==='health-mix-0' ? 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' : '',
+  seoTitle:'', seoDesc:''
+}));
+const prod = id => S.products.find(p => p.id===id);
+const pv = id => prod(id) || {id, name:'(deleted product)', cat:'', images:['img/cat-herbal-700.webp'], sizes:[]};
+const catName = id => (S.cats.find(c => c.id===id)||{}).name || id;
+const totalStock = p => p.sizes.reduce((a,s) => a + (+s.stock||0), 0);
+S.lowAt = 5;
+
+const NAMES = [['Priya Ramesh','Chennai','600040'],['Karthik Sundaram','Coimbatore','641004'],['Meena Lakshmi','Madurai','625001'],['Arun Kumar','Trichy','620017'],
+  ['Divya Natarajan','Bengaluru','560034'],['Suresh Babu','Salem','636007'],['Lakshmi Narayanan','Chennai','600017'],['Anitha Raj','Tirunelveli','627002'],
+  ['Vignesh Murugan','Erode','638001'],['Kavitha Selvam','Hyderabad','500032'],['Rajesh Pillai','Pune','411014'],['Sangeetha Mani','Vellore','632004']];
+S.customers = NAMES.map(([n,city,pin],i) => ({id:'C'+(1001+i), name:n, email:n.toLowerCase().replace(/\s+/g,'.')+'@example.com', phone:'98'+String(40123456+i*104729).slice(0,8),
+  city, pin, joined:`2026-${String(11+(i>7?1:0)).padStart(2,'0')}-${String(1+(i*3)%27).padStart(2,'0')}`, blocked:false,
+  addr:`${12+i}, ${['Gandhi Street','Anna Nagar 2nd Main Road','Bharathi Road','Kamarajar Salai'][i%4]}, ${city} - ${pin}`}));
+const STATUSES = ['Pending','Packed','Shipped','Delivered','Cancelled','Refunded'];
+const COURIERS = ['DTDC','Professional Couriers','ST Courier','India Post','Delhivery'];
+const METHODS = ['UPI','UPI','Card','Net banking','UPI'];
+S.orders = Array.from({length:26}, (_,i) => {
+  const c = S.customers[(i*5)%S.customers.length];
+  const st = ['Pending','Pending','Packed','Shipped','Delivered','Delivered','Shipped','Delivered','Packed','Cancelled','Delivered','Refunded','Delivered'][i%13];
+  const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
+  const sub = items.reduce((a,x) => a + x.price*x.qty, 0);
+  const ship = sub >= 800 ? 0 : 60;
+  const day = 7 - Math.floor(i/3.2);
+  const date = new Date(2026, 11, day, 9 + (i*5)%11, (i*17)%60);
+  return {id:'MG' + (10248 - i), cust:c.id, items, sub, ship, disc: i%6===2 ? Math.round(sub*0.05) : 0, date, status:st,
+    pay: st==='Refunded' ? 'Refunded' : 'Paid', method: METHODS[i%5], txn:'pay_' + (0x4f2a91 + i*7919).toString(36).toUpperCase() + 'Qx' + (i%10),
+    courier: ['Shipped','Delivered'].includes(st) ? COURIERS[i%5] : '', tracking: ['Shipped','Delivered'].includes(st) ? String(7012345600 + i*977) : ''};
+}).map(o => ({...o, total: o.sub + o.ship - o.disc}));
+S.failed = [{txn:'pay_N8KQ2XFAIL1', cust:'C1004', amount:415, method:'UPI', date:new Date(2026,11,7,10,12), note:'Customer cancelled on UPI app'},
+            {txn:'pay_N8JX7YFAIL2', cust:'C1009', amount:930, method:'Card', date:new Date(2026,11,6,19,40), note:'Bank declined'}];
+const cust = id => S.customers.find(c => c.id===id) || {};
+const ordersOf = cid => S.orders.filter(o => o.cust===cid);
+const fmtD = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+const fmtDT = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
+const stCls = s => ({Pending:'gold', Packed:'blue', Shipped:'blue', Delivered:'green', Cancelled:'grey', Refunded:'red', Paid:'green', Captured:'green', Failed:'red',
+  Published:'green', Draft:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red'})[s] || 'grey';
+
+S.coupons = [
+  {code:'FIRST5', type:'Percentage', value:5, min:0, from:'2026-12-01', to:'2027-03-31', used:18, limit:'1 per customer', active:true, desc:'5% off the first order'},
+  {code:'PONGAL10', type:'Percentage', value:10, min:999, from:'2027-01-10', to:'2027-01-17', used:0, limit:'500 total', active:true, desc:'Pongal week offer'},
+  {code:'FLAT50', type:'Fixed amount', value:50, min:600, from:'2026-11-01', to:'2026-11-30', used:42, limit:'1 per customer', active:false, desc:'November launch'}];
+S.reviews = [
+  {pid:'health-mix-0', cust:'C1001', stars:5, text:'My kids drink this every morning. Tastes like home-made sathu maavu.', date:'2026-12-06', st:'Pending'},
+  {pid:'cooking-6', cust:'C1003', stars:4, text:'Good aroma, real cold-pressed oil. Packing could be better.', date:'2026-12-05', st:'Pending'},
+  {pid:'herbal-0', cust:'C1007', stars:5, text:'Fresh moringa powder, nice green colour.', date:'2026-12-03', st:'Approved'},
+  {pid:'snacks-0', cust:'C1010', stars:2, text:'Murukku was broken when it arrived.', date:'2026-12-02', st:'Hidden'},
+  {pid:'breakfast-0', cust:'C1005', stars:5, text:'Idly podi just like my amma makes.', date:'2026-11-29', st:'Approved'}];
+
+const hero = n => `img/hero-${n}-600.webp`;
+S.banners = [
+  {type:'trio', on:true, cards:[
+    {k:'Natural • Pure • Traditional', t:'Natural Food Products', p:'Traditionally crafted, naturally nutritious.', cta:'Shop Now', href:'category.html?c=healthy-foods', bg:'#fdf6ea', img:hero('natural')},
+    {k:'Traditional • Homemade', t:'Traditional Health Mix', p:'Nutrient-rich blends for daily wellness.', cta:'Shop Now', href:'category.html?c=health-mix', bg:'#fbeddb', img:hero('healthmix')},
+    {k:'Cold-pressed • Pure', t:'Cooking Essentials', p:'Oils, masalas and jaggery, nothing added.', cta:'Shop Now', href:'category.html?c=cooking', bg:'#fdf7ed', img:hero('cooking')}]},
+  {type:'trio', on:true, cards:[
+    {k:'Pure • Sun-dried', t:'Herbal Powders', p:'Moringa, amla, turmeric and more.', cta:'Buy Now', href:'category.html?c=herbal', bg:'#ecf4e2', img:'img/cat-herbal-700.webp'},
+    {k:'Made the old way', t:'Traditional Snacks', p:'Murukku, chikki and laddu, crisp and honest.', cta:'Buy Now', href:'category.html?c=snacks', bg:'#fdeae3', img:'img/cat-snacks-700.webp'},
+    {k:'Ready in minutes', t:'Breakfast & Podi', p:'Podi and instant mixes for busy mornings.', cta:'Buy Now', href:'category.html?c=breakfast', bg:'#fdf2dc', img:'img/1543376798-62-900.webp'}]},
+  {type:'full', on:true, k:'Welcome offer', t:'5% OFF on Your First Order', p:'Use code FIRST5 at checkout.', cta:'Shop Now', href:'category.html', bg:'#f6efdd', img:'img/1792130910504-900.webp'},
+  {type:'full', on:true, k:'Free shipping', t:'Free Shipping on Orders Above ₹800', p:'Stock up on your kitchen essentials and save on delivery.', cta:'Shop Now', href:'category.html?c=cooking', bg:'#fbeddb', img:'img/1771541897176-1800.webp'},
+  {type:'full', on:true, k:'New update', t:'Wood-Pressed Oils, the Traditional Way', p:'Groundnut, gingelly and coconut oil — nothing refined, nothing added.', cta:'Shop Now', href:'category.html?c=cooking', bg:'#fdf7ed', img:'img/1474979266404-1000.webp'}];
+
+S.blogs = MG.BLOGS.map((b,i) => ({id:b.id, title:b.title, cat:b.cat, img:b.img, date:b.date, short:b.short, quote:b.quote||'', points:(b.points||[]).join('\n'),
+  body:(b.body||[]).join('\n\n'), status: i===MG.BLOGS.length-1 ? 'Draft' : 'Published'}));
+S.blogCats = [...new Set(S.blogs.map(b => b.cat))];
+S.faqCats = [...MG.FAQ_CATS];
+S.faqs = MG.FAQS.map((f,i) => ({id:i+1, c:f.c, q:f.q, a:f.a, home:!!f.home, on:true}));
+S.pages = [['about','About Us'],['contact','Contact Us'],['privacy','Privacy Policy'],['terms','Terms & Conditions'],['refund','Refund Policy'],['shipping','Shipping Policy']]
+  .map(([id,t],i) => ({id, title:t, slug:id==='about'?'about-us':id==='contact'?'contact-us':id+'-policy', status:'Published', updated:`2026-12-0${1+i%5}`,
+    body:`${t} content goes here. The client supplies the text; the admin can edit it at any time without a developer.`}));
+S.header = {strip:['Get 5% OFF on your first order','Free Shipping Above ₹800','100% Natural','No Added Chemicals'],
+  menu:[['Home','home.html'],['Shop All','category.html'],['Health Mix','category.html?c=health-mix'],['Herbal Powders','category.html?c=herbal'],['Blog','blog.html'],['FAQ','faq.html']]};
+S.footer = {about:'Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.',
+  cols:[{t:'Shop', links:MG.CATS.map(c => [c.name, 'category.html?c='+c.id])},
+        {t:'Help', links:[['My Account','account.html'],['Track Order','account.html#orders'],['Shipping Policy','shipping-policy'],['Returns & Refunds','refund-policy'],['FAQ','faq.html']]},
+        {t:'Company', links:[['About Us','about-us'],['Contact Us','contact-us'],['Blog','blog.html'],['Privacy Policy','privacy-policy'],['Terms & Conditions','terms-policy']]}],
+  phone:'+91 98765 43210', email:'hello@magithi.in', whatsapp:'+91 98765 43210', address:'Magithi Foods, Tamil Nadu, India',
+  fb:'https://facebook.com/', ig:'https://instagram.com/', yt:'https://youtube.com/', copy:'© 2026 Magithi. All rights reserved.', fssai:''};
+S.ship = {free:800, slabs:[[0,500,60],[501,1000,80],[1001,2000,110],[2001,5000,160]], extraPerKg:40, days:'3–5 working days', fromPin:'', pinCheck:false};
+S.tax = {registered:false, gstin:'', legal:'', state:'Tamil Nadu', inclusive:true, prefix:'MG/26-27/',
+  rates:MG.CATS.map(c => ({cat:c.id, hsn:({'healthy-foods':'1008','health-mix':'1904','herbal':'1211','snacks':'2106','breakfast':'2106','cooking':'0910'})[c.id], rate:5}))};
+S.pay = {provider:'Razorpay', mode:'Test', keyId:'', upi:true, cards:true, nb:true, wallets:false};
+S.notify = {fromName:'Magithi', fromEmail:'orders@magithi.in', replyTo:'hello@magithi.in', adminEmail:'admin@magithi.in', waOn:false, waProvider:''};
+const T = (k, name, who, subject, body, ch) => ({k, name, who, subject, body, email:ch[0], wa:ch[1], admin:ch[2]});
+S.tpl = [
+  T('placed','Order placed','Customer','Thank you for your order {order_id}','Hi {customer_name},\n\nThank you for shopping with Magithi. We have received your order {order_id} for {order_total}.\n\nWe will let you know when it is packed and shipped.\n\nTeam Magithi',[1,1,0]),
+  T('paid','Payment received','Customer','Payment received for {order_id}','Hi {customer_name},\n\nWe have received your payment of {order_total} for order {order_id}.\n\nTeam Magithi',[1,0,0]),
+  T('failed','Payment failed','Customer','Your payment for {order_id} did not go through','Hi {customer_name},\n\nYour payment for order {order_id} was not completed, so no money was taken. You can try again from your cart.\n\nTeam Magithi',[1,0,0]),
+  T('shipped','Order shipped','Customer','Your order {order_id} is on its way','Hi {customer_name},\n\nYour order {order_id} has been shipped with {courier}.\nTracking number: {tracking_number}\n\nTeam Magithi',[1,1,0]),
+  T('delivered','Order delivered','Customer','Your order {order_id} has been delivered','Hi {customer_name},\n\nYour order {order_id} has been delivered. We hope you enjoy it. You can leave a review on the product page.\n\nTeam Magithi',[1,0,0]),
+  T('cancelled','Order cancelled','Customer','Your order {order_id} has been cancelled','Hi {customer_name},\n\nYour order {order_id} has been cancelled. If you paid online, the refund of {order_total} is processed to the same payment method.\n\nTeam Magithi',[1,1,0]),
+  T('refunded','Refund processed','Customer','Refund processed for {order_id}','Hi {customer_name},\n\nWe have refunded {order_total} for order {order_id}. It usually reaches your account in 5–7 working days.\n\nTeam Magithi',[1,0,0]),
+  T('welcome','Welcome (new account)','Customer','Welcome to Magithi','Hi {customer_name},\n\nWelcome to Magithi. Use code FIRST5 for 5% off your first order.\n\nTeam Magithi',[1,0,0]),
+  T('reset','Password reset','Customer','Reset your Magithi password','Hi {customer_name},\n\nClick the link below to reset your password. The link is valid for 30 minutes.\n{reset_link}\n\nTeam Magithi',[1,0,0]),
+  T('newOrder','New order alert','Admin','New order {order_id} – {order_total}','New order {order_id} from {customer_name} for {order_total}.\nOpen the admin panel to pack it.',[0,0,1]),
+  T('lowStock','Low stock alert','Admin','Low stock: {product_name}','{product_name} ({pack_size}) has only {stock} left.',[0,0,1])];
+S.seo = {title:'Magithi – Organic & Traditional South Indian Foods', desc:'Buy millets, health mix, herbal powders, cold-pressed oils and traditional snacks online. Free shipping above ₹800 across India.',
+  pages:[['Home','/','Magithi – Organic & Traditional Foods Online'],['Shop All','/shop','Shop Organic & Traditional Foods | Magithi'],['Blog','/blog','Recipes & Healthy Living Tips | Magithi Blog'],['FAQ','/faq','Frequently Asked Questions | Magithi']],
+  ga:'', gsc:'', pixel:'', sitemap:true, schema:true};
+S.store = {name:'Magithi', tagline:'Grow Naturally Everyday', phone:'+91 98765 43210', wa:'+91 98765 43210', email:'hello@magithi.in', addr:'Magithi Foods, Tamil Nadu, India', hours:'Mon–Sat, 9:30 AM – 6:30 PM', fssai:'', waButton:true};
+S.admin = {name:'Magithi Admin', email:'admin@magithi.in'};
+
+/* ---------- shell ---------- */
+const NAV = [
+  ['Overview', [['dashboard','Dashboard','dash'],['reports','Reports','chart',1]]],
+  ['Catalog', [['products','Products','box'],['categories','Categories','grid'],['inventory','Inventory','layers']]],
+  ['Sales', [['orders','Orders','cart'],['customers','Customers','users'],['payments','Payments','card'],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1]]],
+  ['Website content', [['banners','Homepage banners','image',1],['blog','Blog','pen',1],['faq','FAQ','help',1],['pages','Pages','doc',1],['headerfooter','Header & Footer','layout',1]]],
+  ['Settings', [['shipping','Shipping','truck'],['tax','Tax & GST','percent',1],['gateway','Payment gateway','wallet'],['notifications','Notifications & emails','bell',1],['seo','SEO','globe'],['store','Store details','store'],['account','Admin account','lock']]]
+];
+let authed = false;
+function shell(route){
+  const pending = S.orders.filter(o => o.status==='Pending').length;
+  return `<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><img src="logo.webp" alt="Magithi"><div><b>Magithi</b><small>Admin panel</small></div></div>
+    ${NAV.map(([g,items]) => `<h6>${g}</h6>` + items.map(([k,l,icn,p2]) => `<a href="#/${k}" class="${route===k?'on':''}">${ic(icn)}<span>${l}</span>${p2?P2:''}${k==='orders'&&pending?`<span class="p2" style="margin-left:auto;background:var(--g1);color:var(--g8);border-color:var(--g1)">${pending}</span>`:''}</a>`).join('')).join('')}
+    <h6>Store</h6><a href="home.html" target="_blank">${ic('ext')}<span>View website</span></a>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="ib burger" id="burger" aria-label="Menu">${ic('menu')}</button>
+      <label class="search">${ic('search')}<input id="gsearch" placeholder="Search orders, products, customers"></label>
+      <span class="sp"></span>
+      <a class="ib" href="#/orders" title="${pending} orders waiting">${ic('bell')}${pending?'<span class="dot"></span>':''}</a>
+      <div class="me"><span class="av">M</span><div><b>${esc(S.admin.name)}</b><small>${esc(S.admin.email)}</small></div></div>
+      <button class="ib" id="logout" title="Log out">${ic('logout')}</button>
+    </header>
+    <main class="page" id="page"></main>
+  </div></div>`;
+}
+const head = (title, sub='', acts='', crumb='') => `${crumb?`<div class="crumb">${crumb}</div>`:''}<div class="ph"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="acts">${acts}</div></div>`;
+const savebar = (msg='Prototype: changes stay until you reload the page.', extra='') => `<div class="savebar"><span class="msg">${msg}</span>${extra}<button class="btn btn-o" data-act="back">Cancel</button><button class="btn btn-g" data-act="save">${ic('check')}Save changes</button></div>`;
+function toast(m){ const t = $('#toast'); t.innerHTML = ic('check') + esc(m); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+function modal(title, body, onOk, okLabel='Save'){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><div class="hd"><h3>${title}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="bd">${body}</div>
+    <div class="ft"><button class="btn btn-o" data-x>Cancel</button>${onOk?`<button class="btn btn-g" data-ok>${okLabel}</button>`:''}</div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.addEventListener('click', e => { if(e.target===m || e.target.closest('[data-x]')) close(); if(e.target.closest('[data-ok]')){ if(onOk(m)!==false) close(); } });
+  return m;
+}
+const field = (label, input, hint='') => `<div><label class="l">${label}</label>${input}${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+const inp = (v, a='') => `<input class="in" value="${esc(v)}" ${a}>`;
+const ta = (v, a='') => `<textarea class="in" ${a}>${esc(v)}</textarea>`;
+const sel = (opts, v, a='') => `<select class="in" ${a}>${opts.map(o => { const [val,l] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(val)}" ${val==v?'selected':''}>${esc(l)}</option>`; }).join('')}</select>`;
+const rte = (v, a='', cls='') => `<div class="rte"><div class="tb"><button type="button" title="Bold">B</button><button type="button" title="Italic"><i>I</i></button><button type="button" title="Heading">H2</button><button type="button" title="List">• List</button><button type="button" title="Link">Link</button><button type="button" title="Image">Image</button></div><textarea class="in ${cls}" ${a}>${esc(v)}</textarea></div>`;
+const imgPick = (src, label='Change image') => `<div style="display:flex;gap:12px;align-items:center"><img class="thumb" style="width:72px;height:72px" src="${esc(src)}" alt=""><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}${label}</button></div>`;
+const swRow = (title, sub, on, attrs='') => `<div class="sw"><div><b>${title}</b>${sub?`<small>${sub}</small>`:''}</div>${tg(on, attrs)}</div>`;
+const stockState = n => n<=0 ? 'Sold out' : n<=S.lowAt ? 'Low stock' : 'In stock';
+
+/* ---------- views ---------- */
+const V = {};
+
+V.dashboard = () => {
+  const today = S.orders.filter(o => o.date.getDate()===7 && o.status!=='Cancelled');
+  const sales = today.reduce((a,o) => a+o.total, 0);
+  const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed');
+  const low = []; S.products.forEach(p => p.sizes.forEach(s => { if(s.stock<=S.lowAt) low.push([p,s]); }));
+  const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => o.date.toDateString()===d.toDateString() && !['Cancelled','Refunded'].includes(o.status)).reduce((a,o)=>a+o.total,0) || (900 + ((i*137)%7)*310); return [d,v]; });
+  const max = Math.max(...days.map(d => d[1]));
+  return head('Dashboard', 'Monday, 7 December 2026 · sample data', `<a class="btn btn-o" href="#/products/new">${ic('plus')}Add product</a><a class="btn btn-g" href="#/orders">${ic('cart')}View orders</a>`) +
+  `<div class="grid g4">
+    <div class="card kpi"><small>${ic('wallet')}Today's sales</small><b>${rs(sales)}</b><span class="d">${today.length} orders</span></div>
+    <div class="card kpi"><small>${ic('cart')}To pack</small><b>${pend.length}</b><span class="d dn">${pend.length} pending · ${pack.length} packed, not shipped</span></div>
+    <div class="card kpi"><small>${ic('chart')}This month</small><b>${rs(S.orders.filter(o=>!['Cancelled','Refunded'].includes(o.status)).reduce((a,o)=>a+o.total,0))}</b><span class="d">${S.orders.length} orders in December</span></div>
+    <div class="card kpi"><small>${ic('layers')}Low / sold out</small><b>${low.length}</b><span class="d dn">pack sizes at ${S.lowAt} or below</span></div>
+  </div>
+  <div class="grid g-side" style="margin-top:18px">
+    <div class="stack">
+      <div class="card"><div class="hd"><h3>Sales, last 14 days</h3><span class="muted small">Paid orders</span></div><div class="bd">
+        <div class="bars">${days.map(([d,v]) => `<div class="b" title="${fmtD(d)}: ${rs(v)}"><em>${v>=1000?(v/1000).toFixed(1)+'k':v}</em><i style="height:${Math.round(v/max*150)}px"></i><small>${d.getDate()}</small></div>`).join('')}</div>
+      </div></div>
+      <div class="card"><div class="hd"><h3>Recent orders</h3><a class="lnk small" href="#/orders">View all</a></div>${orderTable(S.orders.slice(0,6))}</div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="hd"><h3>Needs attention</h3></div><div class="bd" style="display:grid;gap:10px">
+        <a class="note gold" href="#/orders">${ic('cart')}<span><b>${pend.length} orders</b> are waiting to be packed.</span></a>
+        <a class="note gold" href="#/reviews">${ic('star')}<span><b>${S.reviews.filter(r=>r.st==='Pending').length} reviews</b> waiting for approval. ${P2}</span></a>
+        <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>
+      </div></div>
+      <div class="card"><div class="hd"><h3>Low stock</h3><a class="lnk small" href="#/inventory">Inventory</a></div>
+        ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${p.images[0]}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${pill(s.stock<=0?'Sold out':s.stock+' left', s.stock<=0?'red':'gold')}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+};
+
+function orderTable(list){
+  if(!list.length) return '<div class="empty">No orders match.</div>';
+  return `<div class="tw"><table class="t"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th class="r">Total</th><th>Payment</th><th>Status</th></tr></thead><tbody>
+  ${list.map(o => `<tr class="click" data-go="#/orders/${o.id}"><td><b>#${o.id}</b></td><td class="muted">${fmtDT(o.date)}</td><td>${esc(cust(o.cust).name)}<br><small class="muted">${esc(cust(o.cust).city)}</small></td>
+    <td>${o.items.reduce((a,x)=>a+x.qty,0)}</td><td class="r num"><b>${rs(o.total)}</b></td><td>${pill(o.pay, stCls(o.pay))}</td><td>${pill(o.status, stCls(o.status))}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* --- products --- */
+let pf = {tab:'All', cat:'', q:''};
+V.products = () => {
+  const counts = {All:S.products.length, Published:S.products.filter(p=>p.status==='Published').length, Draft:S.products.filter(p=>p.status==='Draft').length,
+    'Low stock':S.products.filter(p=>p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt)).length, 'Sold out':S.products.filter(p=>p.sizes.some(s=>s.stock<=0)).length};
+  const list = S.products.filter(p => (pf.tab==='All' || (pf.tab==='Low stock' ? p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt) : pf.tab==='Sold out' ? p.sizes.some(s=>s.stock<=0) : p.status===pf.tab))
+    && (!pf.cat || p.cat===pf.cat) && (!pf.q || (p.name+' '+p.sizes.map(s=>s.sku).join(' ')).toLowerCase().includes(pf.q.toLowerCase())));
+  return head('Products', `${S.products.length} products in ${S.cats.length} categories`, `<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export</button><a class="btn btn-g" href="#/products/new">${ic('plus')}Add product</a>`) +
+  `<div class="card"><div class="tbar"><div class="tabs">${Object.entries(counts).map(([k,n]) => `<button data-ptab="${k}" class="${pf.tab===k?'on':''}">${k}<span>${n}</span></button>`).join('')}</div><span class="sp"></span>
+    ${sel([['','All categories'], ...S.cats.map(c=>[c.id,c.name])], pf.cat, 'id="pcat" style="width:auto"')}
+    <label class="search">${ic('search')}<input id="pq" placeholder="Search name or SKU" value="${esc(pf.q)}"></label></div>
+  <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Category</th><th>Pack sizes &amp; price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(p => `<tr class="click" data-go="#/products/${p.id}"><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes[0].sku.replace(/-[^-]+$/,'')}</small></div></div></td>
+    <td>${esc(catName(p.cat))}</td><td class="small">${p.sizes.map(s => `${s.w} <b>${rs(s.price)}</b>${s.mrp>s.price?` <s class="muted">${rs(s.mrp)}</s>`:''}`).join('<br>')}</td>
+    <td class="small">${p.sizes.map(s => `${s.w}: ${s.stock<=0?'<b style="color:var(--red)">Sold out</b>':s.stock<=S.lowAt?`<b style="color:var(--gold)">${s.stock}</b>`:s.stock}`).join('<br>')}</td>
+    <td>${pill(p.status, stCls(p.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No products match.</td></tr>'}
+  </tbody></table></div><div class="pager"><span>Showing ${list.length} of ${S.products.length}</span><span>Sample data</span></div></div>`;
+};
+
+V.product = id => {
+  const isNew = id==='new';
+  const p = (draft && draft.id===id) ? draft : isNew ? {id:'new', name:'', cat:S.cats[0].id, status:'Draft', badge:'', featured:false, short:'', desc:'', ingredients:'', images:[], sizes:[{w:'250g',g:250,price:0,mrp:0,sku:'',stock:0}],
+    howto:'', storage:'', life:'', nutrition:'', fssai:'', video:'', seoTitle:'', seoDesc:''} : prod(id);
+  if(!p) return head('Product not found', '', `<a class="btn btn-o" href="#/products">${ic('left')}Back to products</a>`);
+  const vid = ytId(p.video);
+  return head(isNew ? 'Add product' : esc(p.name), isNew ? 'Fill in the details and publish when ready.' : `${esc(catName(p.cat))} · last updated 5 Dec 2026`,
+    isNew ? '' : `<a class="btn btn-o" href="product.html?id=${p.id}" target="_blank">${ic('eye')}View on website</a>`, `<a href="#/products">Products</a> / ${isNew?'New':esc(p.name)}`) +
+  `<form id="pform" class="grid g-side" data-id="${p.id}">
+   <div class="stack">
+    <div class="card"><div class="hd"><h3>Basic details</h3></div><div class="bd f">
+      ${field('Product name', inp(p.name, 'name="name" required placeholder="e.g. Sathu Maavu Health Mix"'))}
+      ${field('Short description <em>(shown under the name and on cards)</em>', ta(p.short, 'name="short" style="min-height:64px"'))}
+      ${field('Description', rte(p.desc, 'name="desc"'))}
+      ${field('Ingredients', ta(p.ingredients, 'name="ingredients" style="min-height:64px" placeholder="Ragi, bajra, green gram, almonds…"'))}
+    </div></div>
+    <div class="card"><div class="hd"><h3>Images</h3><span class="muted small">First image is the main image. Drag to reorder.</span></div><div class="bd">
+      <div class="imgs">${p.images.map((s,i) => `<div class="im"><img src="${s}" alt="">${i===0?'<span class="main">Main</span>':''}<button type="button" class="x" data-rmimg="${i}" aria-label="Remove">${ic('x')}</button></div>`).join('')}
+      <div class="drop" data-act="pickimg" style="aspect-ratio:1;display:grid;place-items:center">${ic('upload')}<small>Add image</small></div></div>
+      <div class="hint">JPG, PNG or WebP. Square images, at least 1000 × 1000 px, look best.</div>
+    </div></div>
+    <div class="card"><div class="hd"><h3>Pack sizes, price &amp; stock</h3><button type="button" class="btn btn-o btn-s" data-act="addsize">${ic('plus')}Add pack size</button></div>
+      <div class="tw"><table class="t var"><thead><tr><th>Pack size</th><th>Weight (g)</th><th>MRP (₹)</th><th>Selling price (₹)</th><th>SKU</th><th>Stock</th><th></th></tr></thead><tbody>
+      ${p.sizes.map((s,k) => `<tr data-k="${k}"><td><input class="in" name="w" value="${esc(s.w)}" style="width:90px"></td><td><input class="in" name="g" type="number" value="${s.g}" style="width:90px"></td>
+        <td><input class="in" name="mrp" type="number" value="${s.mrp}" style="width:96px"></td><td><input class="in" name="price" type="number" value="${s.price}" style="width:96px"></td>
+        <td><input class="in" name="sku" value="${esc(s.sku)}" style="min-width:170px"></td><td><input class="in" name="stock" type="number" value="${s.stock}" style="width:86px"></td>
+        <td><button type="button" class="btn btn-r btn-s" data-rmsize="${k}" title="Remove">${ic('trash')}</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="bd" style="padding-top:0"><div class="note green">${ic('info')}<span>Stock goes down automatically when an order is paid, and comes back when an order is cancelled or refunded. When a pack size reaches 0 the website shows <b>Sold Out</b>, and customers cannot order more than the stock left. Weight is used to calculate shipping.</span></div></div>
+    </div>
+    <div class="card"><div class="hd"><h3>Product information ${P2}</h3></div><div class="bd f">
+      ${field('How to use / preparation', ta(p.howto, 'name="howto" placeholder="Mix 2 tablespoons in 200 ml water…"'))}
+      <div class="f2">${field('Storage instructions', inp(p.storage, 'name="storage"'))}${field('Shelf life', inp(p.life, 'name="life" placeholder="6 months from packing"'))}</div>
+      ${field('Nutritional information <em>(if available)</em>', ta(p.nutrition, 'name="nutrition" placeholder="Per 100 g: Energy … kcal, Protein … g, Carbohydrate … g, Fat … g"'))}
+      <div class="f2">${field('FSSAI licence number', inp(p.fssai, 'name="fssai" placeholder="14 digits"'))}${field('Net weight', inp(p.sizes.map(s=>s.w).join(' / '), 'disabled'), 'Taken from the pack sizes above.')}</div>
+    </div></div>
+    <div class="card"><div class="hd"><h3>Tutorial video ${P2}</h3><span class="muted small">Optional. Leave empty to hide the video section.</span></div><div class="bd f">
+      ${field('YouTube video link', inp(p.video, 'name="video" id="vurl" placeholder="https://www.youtube.com/watch?v=…"'), 'Shown on the product page as “How to Prepare” with a play button.')}
+      <div id="vprev">${videoPrev(vid, p.name)}</div>
+    </div></div>
+    <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">
+      ${field('Page title', inp(p.seoTitle, `name="seoTitle" placeholder="${esc(p.name||'Product name')} | Magithi"`))}
+      ${field('Meta description', ta(p.seoDesc, 'name="seoDesc" style="min-height:64px" placeholder="Up to 160 characters"'))}
+      ${field('URL', `<div class="ig"><span>magithi.in/product/</span>${inp(slug(p.name), 'name="slug"')}</div>`)}
+    </div></div>
+   </div>
+   <div class="stack">
+    <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd">
+      ${sel(['Published','Draft'], p.status, 'name="status"')}<div class="hint">Draft products are hidden from the website.</div>
+      ${swRow('Show on homepage', 'Bestsellers / featured section', p.featured, 'name="featured"')}
+    </div></div>
+    <div class="card"><div class="hd"><h3>Organise</h3></div><div class="bd f">
+      ${field('Category', sel(S.cats.map(c=>[c.id,c.name]), p.cat, 'name="cat"'))}
+      ${field('Badge on card', sel([['','None'],['best','Bestseller'],['new','New'],['off','% Off (from MRP)']], p.badge, 'name="badge"'))}
+    </div></div>
+    ${isNew ? '' : `<div class="card"><div class="hd"><h3>Sales</h3></div><div class="bd"><dl class="kv"><dt>Sold (Dec)</dt><dd>${3+(p.name.length%9)} packs</dd><dt>Total stock</dt><dd>${totalStock(p)} packs</dd><dt>Reviews</dt><dd>${S.reviews.filter(r=>r.pid===p.id).length} <span class="muted small">${P2}</span></dd></dl></div></div>`}
+   </div>
+  </form>` + savebar('Prototype: changes stay until you reload the page.', isNew ? '' : `<button class="btn btn-r" data-act="delprod">${ic('trash')}Delete</button>`);
+};
+const slug = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const ytId = u => { const m = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(u||''); return m ? m[1] : ''; };
+const videoPrev = (id, name) => id ? `<label class="l">Preview</label><div class="yt" style="max-width:420px"><img src="https://img.youtube.com/vi/${id}/hqdefault.jpg" alt="" onerror="this.style.display='none'"><div class="play"><span>${ic('play')}</span></div></div><div class="hint">How to Prepare ${esc(name)}</div>` : `<div class="note">${ic('info')}<span>No video. The video section will not show on this product's page.</span></div>`;
+
+/* --- categories --- */
+V.categories = () => head('Categories', 'Shown in the menu, on the homepage and on the shop page', `<button class="btn btn-g" data-act="addcat">${ic('plus')}Add category</button>`) +
+  `<div class="card">${S.cats.sort((a,b)=>a.order-b.order).map((c,i) => `<div class="row"><span class="grip">${ic('grip')}</span><img class="thumb" src="${c.img}" alt="">
+    <div class="tx"><b>${esc(c.name)}</b><small>${S.products.filter(p=>p.cat===c.id).length} products · ${esc(c.tag)}</small></div>
+    <button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="1" ${i===S.cats.length-1?'disabled':''} title="Move down">${ic('down')}</button>
+    <span class="small muted">Show</span>${tg(c.show, `data-catshow="${c.id}"`)}<button class="btn btn-o btn-s" data-catedit="${c.id}">${ic('edit')}Edit</button></div>`).join('')}</div>`;
+function catForm(c){ return `<div class="f">${field('Name', inp(c.name,'name="name"'))}${field('Tag line', inp(c.tag,'name="tag"'))}${field('Description', ta(c.desc,'name="desc"'))}${field('Image', imgPick(c.img))}${field('URL', `<div class="ig"><span>magithi.in/shop/</span>${inp(c.id,'name="id"')}</div>`)}</div>`; }
+
+/* --- inventory --- */
+let inv = {tab:'All', q:''};
+V.inventory = () => {
+  const rows = []; S.products.forEach(p => p.sizes.forEach((s,k) => rows.push({p,s,k})));
+  const cnt = t => rows.filter(r => t==='All' || stockState(r.s.stock)===t).length;
+  const list = rows.filter(r => (inv.tab==='All' || stockState(r.s.stock)===inv.tab) && (!inv.q || (r.p.name+' '+r.s.sku).toLowerCase().includes(inv.q.toLowerCase())));
+  return head('Inventory', 'Stock for every pack size. Type the new quantity and save.', `<button class="btn btn-o" data-act="soon" data-msg="Stock CSV import">${ic('upload')}Import CSV</button>`) +
+  `<div class="grid g3" style="margin-bottom:18px">
+    <div class="card kpi"><small>In stock</small><b>${cnt('In stock')}</b><span class="d">pack sizes</span></div>
+    <div class="card kpi"><small>Low stock (${S.lowAt} or less)</small><b>${cnt('Low stock')}</b><span class="d dn">pack sizes</span></div>
+    <div class="card kpi"><small>Sold out</small><b>${cnt('Sold out')}</b><span class="d dn">shown as Sold Out on the website</span></div></div>
+  <div class="card"><div class="tbar"><div class="tabs">${['All','In stock','Low stock','Sold out'].map(t => `<button data-itab="${t}" class="${inv.tab===t?'on':''}">${t}<span>${cnt(t)}</span></button>`).join('')}</div><span class="sp"></span>
+    <span class="small muted">Low-stock level</span><input class="in" id="lowat" type="number" value="${S.lowAt}" style="width:70px">
+    <label class="search">${ic('search')}<input id="iq" placeholder="Search product or SKU" value="${esc(inv.q)}"></label></div>
+  <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack size</th><th>SKU</th><th>Status</th><th class="r">Stock</th></tr></thead><tbody>
+  ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}</td>
+    <td>${pill(stockState(s.stock), stCls(stockState(s.stock)))}</td><td class="r"><input class="qty ${s.stock<=0?'zero':s.stock<=S.lowAt?'low':''}" type="number" min="0" value="${s.stock}" data-stk="${p.id}|${k}"></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing here.</td></tr>'}
+  </tbody></table></div></div>
+  <div class="note green" style="margin-top:16px">${ic('info')}<span>Automatic: stock goes down when payment succeeds and comes back when an order is cancelled or refunded. Two customers cannot buy the last pack at the same time; the second one sees “Only 0 left”. Low-stock email alert to the admin: ${P2}</span></div>` +
+  savebar('Edited quantities are saved together.');
+};
+
+/* --- orders --- */
+let of = {tab:'All', q:''};
+V.orders = () => {
+  const cnt = t => S.orders.filter(o => t==='All' || o.status===t).length;
+  const list = S.orders.filter(o => (of.tab==='All' || o.status===of.tab) && (!of.q || (o.id+' '+cust(o.cust).name+' '+cust(o.cust).phone).toLowerCase().includes(of.q.toLowerCase())));
+  return head('Orders', 'Online payments only (UPI, cards, net banking). Cash on delivery is off.', `<button class="btn btn-o" data-act="soon" data-msg="Orders CSV export">${ic('download')}Export</button>`) +
+  `<div class="card"><div class="tbar"><div class="tabs">${['All',...STATUSES].map(t => `<button data-otab="${t}" class="${of.tab===t?'on':''}">${t}<span>${cnt(t)}</span></button>`).join('')}</div><span class="sp"></span>
+    <label class="search">${ic('search')}<input id="oq" placeholder="Order no., name or phone" value="${esc(of.q)}"></label></div>
+  ${orderTable(list)}<div class="pager"><span>${list.length} orders</span><span>Sample data</span></div></div>`;
+};
+V.order = id => {
+  const o = S.orders.find(x => x.id===id); if(!o) return head('Order not found');
+  const c = cust(o.cust);
+  const steps = ['Pending','Packed','Shipped','Delivered'], si = steps.indexOf(o.status);
+  const closed = ['Cancelled','Refunded'].includes(o.status);
+  return head(`Order #${o.id} ${pill(o.status, stCls(o.status))} ${pill(o.pay, stCls(o.pay))}`, `Placed ${fmtDT(o.date)} · ${o.method}`,
+    `<button class="btn btn-o" data-act="soon" data-msg="Packing slip">${ic('printer')}Packing slip</button><button class="btn btn-o" data-act="soon" data-msg="PDF invoice (Phase 2)">${ic('file')}Invoice</button>`, `<a href="#/orders">Orders</a> / #${o.id}`) +
+  `<div class="grid g-side"><div class="stack">
+    <div class="card"><div class="hd"><h3>Items</h3></div><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead><tbody>
+      ${o.items.map(x => { const p = pv(x.pid); return `<tr><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes.find(s=>s.w===x.w)?.sku||''}</small></div></div></td><td>${x.w}</td><td class="r num">${rs(x.price)}</td><td class="r">${x.qty}</td><td class="r num"><b>${rs(x.price*x.qty)}</b></td></tr>`; }).join('')}
+    </tbody></table></div><div class="bd"><div class="tot">
+      <div><span class="muted">Subtotal</span><span class="num">${rs2(o.sub)}</span></div>
+      <div><span class="muted">Shipping</span><span class="num">${o.ship ? rs2(o.ship) : '<b style="color:var(--g7)">FREE</b>'}</span></div>
+      ${o.disc ? `<div><span class="muted">Coupon FIRST5</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
+      <div class="g"><span>Total paid</span><span class="num">${rs2(o.total)}</span></div></div></div></div>
+    <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
+      ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. Stock for its items has been added back.</span></div>` : `
+      <div class="f3">${field('Status', sel(STATUSES.slice(0,4), o.status, 'id="ostatus"'))}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier, 'id="ocourier"'))}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Email the customer about this update ${P2}</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" data-act="saveorder">${ic('check')}Update order</button><span class="sp" style="flex:1"></span>
+        <button class="btn btn-r" data-act="cancelorder">Cancel order</button><button class="btn btn-r" data-act="refundorder">Refund</button></div>
+      <div class="hint">Cancel or refund adds the items back to stock. Refunds go back to the customer's original payment method through ${S.pay.provider}.</div>`}
+    </div></div>
+   </div><div class="stack">
+    <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(c.addr)}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd><dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
+      ${closed ? `<li class="done"><b>Order placed &amp; paid</b><small>${fmtDT(o.date)}</small></li><li class="done"><b>${o.status}</b><small>Stock added back</small></li>` :
+        steps.map((s,i) => `<li class="${i<=si?'done':''}"><b>${s==='Pending'?'Order placed & paid':s}</b><small>${i<=si ? (i===0?fmtDT(o.date):s==='Shipped'&&o.courier?`${o.courier} · ${o.tracking}`:'Done') : 'Waiting'}</small></li>`).join('')}
+    </ul></div></div>
+   </div></div>`;
+};
+
+/* --- customers --- */
+let cq = '';
+V.customers = () => {
+  const list = S.customers.filter(c => !cq || (c.name+c.email+c.phone+c.city).toLowerCase().includes(cq.toLowerCase()));
+  return head('Customers', `${S.customers.length} registered customers. Guest orders are listed under Orders.`, `<button class="btn btn-o" data-act="soon" data-msg="Customers CSV export">${ic('download')}Export</button>`) +
+  `<div class="card"><div class="tbar"><label class="search">${ic('search')}<input id="cq" placeholder="Name, email, phone or city" value="${esc(cq)}"></label></div>
+  <div class="tw"><table class="t"><thead><tr><th>Customer</th><th>Phone</th><th>City</th><th class="r">Orders</th><th class="r">Spent</th><th>Joined</th><th>Status</th></tr></thead><tbody>
+  ${list.map(c => { const os = ordersOf(c.id); return `<tr class="click" data-go="#/customers/${c.id}"><td><b>${esc(c.name)}</b><br><small class="muted">${esc(c.email)}</small></td><td>${esc(c.phone)}</td><td>${esc(c.city)}</td>
+    <td class="r">${os.length}</td><td class="r num">${rs(os.filter(o=>o.pay==='Paid').reduce((a,o)=>a+o.total,0))}</td><td class="muted">${fmtD(new Date(c.joined))}</td><td>${pill(c.blocked?'Blocked':'Active', c.blocked?'red':'green')}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+V.customer = id => {
+  const c = cust(id); if(!c.id) return head('Customer not found');
+  const os = ordersOf(id);
+  return head(esc(c.name), `Customer since ${fmtD(new Date(c.joined))}`, '', `<a href="#/customers">Customers</a> / ${esc(c.name)}`) +
+  `<div class="grid g-side"><div class="card"><div class="hd"><h3>Orders (${os.length})</h3></div>${orderTable(os)}</div><div class="stack">
+    <div class="card"><div class="hd"><h3>Contact</h3></div><div class="bd"><dl class="kv"><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Address</dt><dd>${esc(c.addr)}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Account</h3></div><div class="bd">${swRow('Block this customer', 'Blocked customers cannot log in or place orders', c.blocked, `data-block="${c.id}"`)}
+      <button class="btn btn-o btn-s" data-act="soon" data-msg="Password reset email sent (prototype)" style="margin-top:8px">${ic('mail')}Send password reset</button></div></div>
+  </div></div>`;
+};
+
+/* --- payments --- */
+V.payments = () => {
+  const paid = S.orders.filter(o => o.pay==='Paid'), refd = S.orders.filter(o => o.pay==='Refunded');
+  const rows = [...S.orders.map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:o.pay==='Paid'?'Captured':o.pay})),
+    ...S.failed.map(f => ({...f, order:'—', st:'Failed'}))].sort((a,b) => b.date-a.date);
+  return head('Payments', `${S.pay.provider} · ${S.pay.mode} mode · every payment is verified on the server and by webhook`) +
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Collected (Dec)</small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments</span></div>
+    <div class="card kpi"><small>Refunded</small><b>${rs(refd.reduce((a,o)=>a+o.total,0))}</b><span class="d dn">${refd.length} refunds</span></div>
+    <div class="card kpi"><small>Failed attempts</small><b>${S.failed.length}</b><span class="d dn">no money taken, no order created</span></div></div>
+  <div class="card"><div class="tw"><table class="t"><thead><tr><th>Payment ID</th><th>Order</th><th>Customer</th><th>Method</th><th>Date</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+};
+
+/* --- invoices (P2) --- */
+V.invoices = () => head(`Invoices ${P2}`, 'A PDF invoice is created for every paid order (GST-ready format).', `<a class="btn btn-o" href="#/tax">${ic('percent')}Invoice &amp; GST settings</a>`) +
+  `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Invoice no.</th><th>Order</th><th>Customer</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody>
+  ${S.orders.filter(o=>o.pay==='Paid').map((o,i,a) => `<tr><td><b>${S.tax.prefix}${String(a.length-i).padStart(4,'0')}</b></td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
+    <td class="r"><button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice PDF download">${ic('download')}PDF</button> <button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice emailed (prototype)">${ic('mail')}Email</button></td></tr>`).join('')}
+  </tbody></table></div></div>`;
+
+/* --- coupons (P2) --- */
+V.coupons = () => head(`Coupons ${P2}`, 'Fixed or percentage discounts with dates and usage limits.', `<button class="btn btn-g" data-act="addcoupon">${ic('plus')}Create coupon</button>`) +
+  `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Code</th><th>Discount</th><th>Min. order</th><th>Valid</th><th>Used</th><th>Limit</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.coupons.map((c,i) => { const st = !c.active ? 'Expired' : c.from > '2026-12-07' ? 'Scheduled' : c.to < '2026-12-07' ? 'Expired' : 'Active'; return `<tr><td><span class="code">${c.code}</span><br><small class="muted">${esc(c.desc)}</small></td>
+    <td><b>${c.type==='Percentage'?c.value+'%':rs(c.value)}</b> off</td><td>${c.min?rs(c.min):'—'}</td><td class="small">${fmtD(new Date(c.from))} – ${fmtD(new Date(c.to))}</td><td>${c.used}</td><td class="small">${c.limit}</td><td>${pill(st, stCls(st))}</td>
+    <td class="r"><button class="btn btn-o btn-s" data-cpedit="${i}">${ic('edit')}Edit</button></td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+function couponForm(c){ return `<div class="f"><div class="f2">${field('Code', inp(c.code,'name="code" style="text-transform:uppercase"'))}${field('Description <em>(for you)</em>', inp(c.desc,'name="desc"'))}</div>
+  <div class="f2">${field('Type', sel(['Percentage','Fixed amount'], c.type, 'name="type"'))}${field('Value', inp(c.value,'name="value" type="number"'))}</div>
+  <div class="f2">${field('Minimum order (₹)', inp(c.min,'name="min" type="number"'))}${field('Usage limit', sel(['1 per customer','100 total','500 total','No limit'], c.limit, 'name="limit"'))}</div>
+  <div class="f2">${field('Starts', inp(c.from,'name="from" type="date"'))}${field('Ends', inp(c.to,'name="to" type="date"'))}</div>${swRow('Active','',c.active,'name="active"')}</div>`; }
+
+/* --- reviews (P2) --- */
+let rtab = 'Pending';
+V.reviews = () => head(`Reviews ${P2}`, 'New reviews appear on the website only after you approve them.') +
+  `<div class="card"><div class="tbar"><div class="tabs">${['Pending','Approved','Hidden','All'].map(t => `<button data-rtab="${t}" class="${rtab===t?'on':''}">${t}<span>${S.reviews.filter(r=>t==='All'||r.st===t).length}</span></button>`).join('')}</div></div>
+  ${S.reviews.map((r,i) => ({r,i})).filter(({r}) => rtab==='All' || r.st===rtab).map(({r,i}) => `<div class="row" style="align-items:flex-start"><img class="thumb" src="${pv(r.pid).images[0]}" alt="">
+    <div class="tx"><b>${esc(pv(r.pid).name)} <span style="color:var(--gold)">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></b><p style="margin:3px 0">${esc(r.text)}</p><small>${esc(cust(r.cust).name)} · ${fmtD(new Date(r.date))} · Verified buyer</small></div>
+    ${pill(r.st, stCls(r.st))}${r.st!=='Approved'?`<button class="btn btn-g btn-s" data-rev="${i}|Approved">Approve</button>`:''}${r.st!=='Hidden'?`<button class="btn btn-o btn-s" data-rev="${i}|Hidden">Hide</button>`:''}</div>`).join('') || '<div class="empty">No reviews here.</div>'}</div>`;
+
+/* --- banners (P2) --- */
+V.banners = () => head(`Homepage banners ${P2}`, '5 slides: slides 1–2 show three cards each, slides 3–5 are full-width offer or update banners. Each has a Shop Now / Buy Now button.', `<a class="btn btn-o" href="home.html" target="_blank">${ic('eye')}View homepage</a>`) +
+  `<div class="stack">${S.banners.map((b,i) => `<div class="slide"><div class="sh"><span class="n">${i+1}</span><b>${b.type==='trio'?'Three cards':'Full banner'} · ${esc(b.type==='trio'?b.cards.map(c=>c.t).join(', '):b.t)}</b><span class="small muted">Show</span>${tg(b.on, `data-bon="${i}"`)}<button class="btn btn-o btn-s" data-bedit="${i}">${ic('edit')}Edit</button></div>
+    <div class="sb">${b.type==='trio' ? `<div class="trio">${b.cards.map(c => bannerPrev(c)).join('')}</div>` : bannerPrev(b)}</div></div>`).join('')}</div>`;
+const bannerPrev = c => `<div class="prev" style="background:${esc(c.bg)}"><div><small>${esc(c.k)}</small><h4>${esc(c.t)}</h4><p>${esc(c.p)}</p><span class="cta">${esc(c.cta)}</span></div><img src="${esc(c.img)}" alt=""></div>`;
+const bannerFields = (c, n='') => `<div class="f">${n?`<h4>${n}</h4>`:''}<div class="f2">${field('Small text above title', inp(c.k,'data-f="k"'))}${field('Title', inp(c.t,'data-f="t"'))}</div>${field('Text', inp(c.p,'data-f="p"'))}
+  <div class="f3">${field('Button text', sel(['Shop Now','Buy Now','Order Now','Explore'], c.cta, 'data-f="cta"'))}${field('Button link', inp(c.href,'data-f="href"'))}${field('Background', `<input class="in" type="color" value="${esc(c.bg)}" data-f="bg" style="height:40px;padding:3px">`)}</div>${field('Image', imgPick(c.img), 'Desktop 1600 × 600 px; a mobile crop is made automatically.')}</div>`;
+
+/* --- blog (P2) --- */
+let btab = 'All';
+V.blog = () => head(`Blog ${P2}`, 'The latest 3 published posts show on the homepage automatically.', `<button class="btn btn-o" data-act="blogcats">${ic('grid')}Categories</button><a class="btn btn-g" href="#/blog/new">${ic('plus')}New post</a>`) +
+  `<div class="card"><div class="tbar"><div class="tabs">${['All','Published','Draft'].map(t => `<button data-btab="${t}" class="${btab===t?'on':''}">${t}<span>${S.blogs.filter(b=>t==='All'||b.status===t).length}</span></button>`).join('')}</div></div>
+  <div class="tw"><table class="t"><thead><tr><th>Post</th><th>Category</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.blogs.filter(b => btab==='All' || b.status===btab).map(b => `<tr class="click" data-go="#/blog/${b.id}"><td><div class="pr"><img src="${b.img}" alt=""><div><b>${esc(b.title)}</b><small>${esc(b.short).slice(0,80)}…</small></div></div></td><td>${esc(b.cat)}</td><td class="muted">${fmtD(new Date(b.date))}</td><td>${pill(b.status, stCls(b.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('')}
+  </tbody></table></div></div>`;
+V.blogpost = id => {
+  const isNew = id==='new';
+  const b = isNew ? {id:'new', title:'', cat:S.blogCats[0], img:'', date:'2026-12-07', short:'', quote:'', points:'', body:'', status:'Draft'} : S.blogs.find(x => x.id===id);
+  if(!b) return head('Post not found');
+  return head(isNew ? 'New blog post' : 'Edit blog post', '', isNew ? '' : `<a class="btn btn-o" href="blog-post.html?id=${b.id}" target="_blank">${ic('eye')}Preview</a>`, `<a href="#/blog">Blog</a> / ${isNew?'New':esc(b.title)}`) +
+  `<form id="bform" class="grid g-side" data-id="${b.id}"><div class="stack"><div class="card"><div class="bd f">
+    ${field('Title', inp(b.title,'name="title" required'))}
+    ${field('Short description <em>(shown on cards and on the homepage)</em>', ta(b.short,'name="short" style="min-height:64px"'))}
+    ${field('Content', rte(b.body,'name="body"','tall'), 'Use H2 for sub-headings. You can add images inside the post.')}
+    ${field('“In short” points <em>(one per line, optional)</em>', ta(b.points,'name="points"'))}
+    ${field('Pull quote <em>(optional)</em>', inp(b.quote,'name="quote"'))}
+  </div></div>
+  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>magithi.in/blog/</span>${inp(isNew?'':b.id,'name="slug"')}</div>`)}${field('Meta description', ta(b.short,'style="min-height:60px"'))}</div></div></div>
+  <div class="stack"><div class="card"><div class="hd"><h3>Publish</h3></div><div class="bd f">${field('Status', sel(['Draft','Published'], b.status, 'name="status"'))}${field('Publish date', inp(b.date,'name="date" type="date"'))}</div></div>
+    <div class="card"><div class="hd"><h3>Category</h3></div><div class="bd">${sel(S.blogCats, b.cat, 'name="cat"')}</div></div>
+    <div class="card"><div class="hd"><h3>Cover image</h3></div><div class="bd">${b.img?`<img src="${b.img}" alt="" style="border-radius:10px;margin-bottom:10px;aspect-ratio:16/10;object-fit:cover;width:100%">`:''}<div class="drop" data-act="pickimg">${ic('upload')} ${b.img?'Change':'Upload'} image</div></div></div></div>
+  </form>` + savebar('Prototype: changes stay until you reload the page.', isNew ? '' : `<button class="btn btn-r" data-act="delblog">${ic('trash')}Delete</button>`);
+};
+
+/* --- faq (P2) --- */
+let fcat = 'All';
+V.faq = () => {
+  const homeN = S.faqs.filter(f => f.home && f.on).length;
+  return head(`FAQ ${P2}`, `FAQ page with categories. Tick “Homepage” on up to 5 questions (now ${homeN}).`, `<button class="btn btn-o" data-act="faqcats">${ic('grid')}Categories</button><button class="btn btn-g" data-act="addfaq">${ic('plus')}Add question</button>`) +
+  `<div class="card"><div class="tbar"><div class="tabs">${['All',...S.faqCats].map(t => `<button data-fcat="${esc(t)}" class="${fcat===t?'on':''}">${esc(t)}<span>${S.faqs.filter(f=>t==='All'||f.c===t).length}</span></button>`).join('')}</div></div>
+  ${S.faqs.filter(f => fcat==='All' || f.c===fcat).map(f => `<div class="row"><span class="grip">${ic('grip')}</span><div class="tx"><b>${esc(f.q)}</b><small>${esc(f.c)} · ${esc(f.a)}</small></div>
+    <span class="small muted">Homepage</span>${tg(f.home, `data-fhome="${f.id}"`)}<span class="small muted">Published</span>${tg(f.on, `data-fon="${f.id}"`)}
+    <button class="btn btn-o btn-s" data-fedit="${f.id}">${ic('edit')}</button><button class="btn btn-r btn-s" data-fdel="${f.id}">${ic('trash')}</button></div>`).join('')}</div>`;
+};
+const faqForm = f => `<div class="f">${field('Category', sel(S.faqCats, f.c, 'name="c"'))}${field('Question', inp(f.q,'name="q"'))}${field('Answer', ta(f.a,'name="a"'))}${swRow('Published','',f.on,'name="on"')}${swRow('Show on homepage','Up to 5 questions',f.home,'name="home"')}</div>`;
+
+/* --- pages (P2 editing) --- */
+V.pages = () => head(`Pages ${P2}`, 'Edit the text of the information pages. The pages themselves are part of Phase 1; editing them from Admin is Phase 2.') +
+  `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Page</th><th>URL</th><th>Last updated</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.pages.map(p => `<tr class="click" data-go="#/pages/${p.id}"><td><b>${esc(p.title)}</b></td><td class="muted">/${p.slug}</td><td class="muted">${fmtD(new Date(p.updated))}</td><td>${pill(p.status, stCls(p.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('')}
+  </tbody></table></div></div>`;
+V.page = id => { const p = S.pages.find(x => x.id===id); if(!p) return head('Page not found');
+  return head(esc(p.title), '', '', `<a href="#/pages">Pages</a> / ${esc(p.title)}`) +
+  `<form id="pgform" data-id="${p.id}" class="grid g-side"><div class="card"><div class="bd f">${field('Title', inp(p.title,'name="title"'))}${field('Content', rte(p.body,'name="body"','tall'))}</div></div>
+  <div class="stack"><div class="card"><div class="hd"><h3>Publish</h3></div><div class="bd">${sel(['Published','Draft'], p.status, 'name="status"')}</div></div>
+  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>/</span>${inp(p.slug,'name="slug"')}</div>`)}${field('Meta description', ta('','style="min-height:60px"'))}</div></div></div></form>` + savebar(); };
+
+/* --- header & footer (P2) --- */
+V.headerfooter = () => head(`Header &amp; Footer ${P2}`, 'Text and links shown at the top and bottom of every page.') +
+  `<form id="hfform" class="stack">
+  <div class="card"><div class="hd"><h3>Top offer strip</h3><span class="muted small">Green bar above the header</span></div><div class="bd f">${S.header.strip.map((s,i) => field(`Message ${i+1}`, inp(s, `data-strip="${i}"`))).join('')}</div></div>
+  <div class="card"><div class="hd"><h3>Main menu</h3><button type="button" class="btn btn-o btn-s" data-act="addmenu">${ic('plus')}Add link</button></div>
+    ${S.header.menu.map(([l,u],i) => `<div class="row"><span class="grip">${ic('grip')}</span><div class="f2" style="flex:1">${inp(l, `data-menu="${i}|0"`)}${inp(u, `data-menu="${i}|1"`)}</div><button type="button" class="btn btn-r btn-s" data-rmmenu="${i}">${ic('trash')}</button></div>`).join('')}</div>
+  <div class="card"><div class="hd"><h3>Footer</h3></div><div class="bd f">
+    ${field('About text', ta(S.footer.about, 'data-foot="about"'))}
+    <div class="f3">${field('Phone', inp(S.footer.phone,'data-foot="phone"'))}${field('Email', inp(S.footer.email,'data-foot="email"'))}${field('WhatsApp', inp(S.footer.whatsapp,'data-foot="whatsapp"'))}</div>
+    ${field('Address', inp(S.footer.address,'data-foot="address"'))}
+    <div class="f3">${field('Facebook', inp(S.footer.fb,'data-foot="fb"'))}${field('Instagram', inp(S.footer.ig,'data-foot="ig"'))}${field('YouTube', inp(S.footer.yt,'data-foot="yt"'))}</div>
+    <div class="f2">${field('Copyright line', inp(S.footer.copy,'data-foot="copy"'))}${field('FSSAI licence no. <em>(shown in footer)</em>', inp(S.footer.fssai,'data-foot="fssai" placeholder="14 digits"'))}</div>
+  </div></div>
+  <div class="grid g3">${S.footer.cols.map(c => `<div class="card"><div class="hd"><h3>Column: ${esc(c.t)}</h3><button type="button" class="btn btn-o btn-s" data-act="soon" data-msg="Add footer link">${ic('plus')}</button></div>${c.links.map(([l,u]) => `<div class="row"><div class="tx"><b>${esc(l)}</b><small>${esc(u)}</small></div><button type="button" class="btn btn-o btn-s" data-act="soon" data-msg="Edit link">${ic('edit')}</button></div>`).join('')}</div>`).join('')}</div>
+  </form>` + savebar();
+
+/* --- shipping --- */
+V.shipping = () => head('Shipping', 'India-wide delivery. Charges are calculated from the total weight of the cart.') +
+  `<form id="shform" class="grid g-side"><div class="stack">
+    <div class="card"><div class="hd"><h3>Free shipping</h3></div><div class="bd f">${field('Free shipping when the order total is at least', `<div class="ig" style="max-width:220px"><span>₹</span>${inp(S.ship.free,'name="free" type="number"')}</div>`, 'Shown on the website as “Free Shipping Above ₹' + S.ship.free + '”. Customers see how much more to add in the cart.')}</div></div>
+    <div class="card"><div class="hd"><h3>Charges by weight</h3><button type="button" class="btn btn-o btn-s" data-act="addslab">${ic('plus')}Add slab</button></div>
+      <div class="tw"><table class="t var"><thead><tr><th>From (g)</th><th>To (g)</th><th>Charge (₹)</th><th></th></tr></thead><tbody>
+      ${S.ship.slabs.map((s,i) => `<tr><td><input class="in" type="number" value="${s[0]}" data-slab="${i}|0" style="width:110px"></td><td><input class="in" type="number" value="${s[1]}" data-slab="${i}|1" style="width:110px"></td><td><input class="in" type="number" value="${s[2]}" data-slab="${i}|2" style="width:110px"></td><td><button type="button" class="btn btn-r btn-s" data-rmslab="${i}">${ic('trash')}</button></td></tr>`).join('')}
+      </tbody></table></div><div class="bd f">${field('Above the last slab, add for every extra kg', `<div class="ig" style="max-width:220px"><span>₹</span>${inp(S.ship.extraPerKg,'name="extra" type="number"')}</div>`)}</div></div>
+    <div class="card"><div class="hd"><h3>Delivery</h3></div><div class="bd f"><div class="f2">${field('Delivery time shown to customers', inp(S.ship.days,'name="days"'))}${field('Ship-from PIN code', inp(S.ship.fromPin,'name="fromPin" placeholder="6 digits"'))}</div>
+      ${swRow('PIN code check on product page', 'Optional in the proposal; added only if you want it', S.ship.pinCheck, 'name="pinCheck"')}</div></div>
+  </div><div class="stack"><div class="card"><div class="hd"><h3>Example</h3></div><div class="bd" id="shipex">${shipExample()}</div></div></div></form>` + savebar();
+function shipCost(g, total){ if(total >= S.ship.free) return 0; const s = S.ship.slabs.find(x => g>=x[0] && g<=x[1]); if(s) return s[2]; const last = S.ship.slabs[S.ship.slabs.length-1]; return last[2] + Math.ceil((g-last[1])/1000)*S.ship.extraPerKg; }
+const shipExample = () => [[350,420],[900,640],[1600,780],[1200,860]].map(([g,t]) => `<div class="sw"><div><b>${g} g cart, ${rs(t)}</b><small>${t>=S.ship.free?'Above free-shipping amount':'Weight slab applies'}</small></div><b>${shipCost(g,t)?rs(shipCost(g,t)):'FREE'}</b></div>`).join('');
+
+/* --- tax (P2) --- */
+V.tax = () => head(`Tax &amp; GST ${P2}`, 'Invoices are GST-ready. GST filing and accounting are not part of the website.') +
+  `<form class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Business</h3></div><div class="bd f">
+    ${swRow('GST registered', 'Turn on when you have a GSTIN; invoices then show GST', S.tax.registered, 'name="registered"')}
+    <div class="f2">${field('GSTIN', inp(S.tax.gstin,'name="gstin" placeholder="33XXXXX0000X1Z5"'))}${field('Legal business name', inp(S.tax.legal,'name="legal"'))}</div>
+    <div class="f2">${field('State', sel(['Tamil Nadu','Karnataka','Kerala','Puducherry','Andhra Pradesh','Telangana'], S.tax.state, 'name="state"'), 'Same state = CGST + SGST, other states = IGST.')}${field('Invoice number prefix', inp(S.tax.prefix,'name="prefix"'))}</div>
+    ${swRow('Prices include GST', 'Website prices are the final price the customer pays', S.tax.inclusive, 'name="inclusive"')}</div></div>
+  <div class="card"><div class="hd"><h3>GST rate by category</h3></div><div class="tw"><table class="t var"><thead><tr><th>Category</th><th>HSN code</th><th>GST %</th></tr></thead><tbody>
+    ${S.tax.rates.map(r => `<tr><td>${esc(catName(r.cat))}</td><td><input class="in" value="${r.hsn}" style="width:110px"></td><td>${sel(['0','5','12','18'], String(r.rate), 'style="width:90px"')}</td></tr>`).join('')}
+  </tbody></table></div><div class="bd"><div class="note gold">${ic('info')}<span>Sample HSN codes and rates. Please confirm the correct HSN and GST rate for each product with your accountant.</span></div></div></div></div>
+  <div class="card"><div class="hd"><h3>Invoice preview</h3></div><div class="bd small"><b>Magithi</b><br>${S.tax.gstin||'GSTIN: —'}<br><br>Invoice ${S.tax.prefix}0001<br>Sathu Maavu Health Mix 500g × 1 — ₹315.00<br>Taxable value ₹300.00<br>CGST 2.5% ₹7.50 · SGST 2.5% ₹7.50<br><b>Total ₹315.00</b></div></div></form>` + savebar();
+
+/* --- gateway --- */
+V.gateway = () => head('Payment gateway', 'One Indian gateway. Keys come from your Razorpay or Cashfree dashboard.') +
+  `<form class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Gateway</h3></div><div class="bd f">
+    <div class="f2">${field('Provider', sel(['Razorpay','Cashfree'], S.pay.provider, 'name="provider"'))}${field('Mode', sel(['Test','Live'], S.pay.mode, 'name="mode"'), 'Use Test until the store is checked, then switch to Live.')}</div>
+    <div class="f2">${field('Key ID', inp(S.pay.keyId,'name="keyId" placeholder="rzp_live_…" autocomplete="off"'))}${field('Key secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}</div>
+    ${field('Webhook URL <em>(copy into the gateway dashboard)</em>', inp('https://magithi.in/api/payments/webhook','readonly'))}
+    ${field('Webhook secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}
+  </div></div>
+  <div class="card"><div class="hd"><h3>Payment methods</h3></div><div class="bd">
+    ${swRow('UPI','Google Pay, PhonePe, Paytm and others',S.pay.upi)}${swRow('Debit / credit cards','',S.pay.cards)}${swRow('Net banking','',S.pay.nb)}${swRow('Wallets','',S.pay.wallets)}
+    ${swRow('Cash on delivery','Off by agreement: online payment only',false,'disabled')}
+  </div></div></div>
+  <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd"><div class="note green">${ic('check')}<span>Connected in <b>${S.pay.mode}</b> mode (sample).</span></div><div class="hint" style="margin-top:10px">Every payment is checked on the server and confirmed by webhook, so a page refresh or retry cannot create a duplicate order or charge.</div></div></div></form>` + savebar();
+
+/* --- notifications (P2) --- */
+V.notifications = () => head(`Notifications &amp; emails ${P2}`, 'Choose which messages go out, and edit their text.') +
+  `<form class="stack"><div class="grid g2"><div class="card"><div class="hd"><h3>Email sender</h3></div><div class="bd f">
+    <div class="f2">${field('From name', inp(S.notify.fromName))}${field('From email', inp(S.notify.fromEmail))}</div><div class="f2">${field('Reply-to', inp(S.notify.replyTo))}${field('Admin alerts go to', inp(S.notify.adminEmail))}</div></div></div>
+   <div class="card"><div class="hd"><h3>WhatsApp</h3></div><div class="bd f">${swRow('WhatsApp order messages','Needs a WhatsApp Business API provider (paid by you)',S.notify.waOn)}${field('Provider', sel(['Not connected','Interakt','Wati','Gupshup','AiSensy'], S.notify.waProvider||'Not connected'))}</div></div></div>
+  <div class="card"><div class="hd"><h3>Messages</h3></div><div class="tw"><table class="t"><thead><tr><th>Message</th><th>To</th><th>Email</th><th>WhatsApp</th><th>Admin</th><th></th></tr></thead><tbody>
+  ${S.tpl.map(t => `<tr><td><b>${t.name}</b><br><small class="muted">${esc(t.subject)}</small></td><td>${t.who}</td><td>${t.who==='Customer'?tg(t.email):'—'}</td><td>${t.who==='Customer'?tg(t.wa,'disabled'):'—'}</td><td>${t.who==='Admin'?tg(t.admin):'—'}</td><td class="r"><a class="btn btn-o btn-s" href="#/notifications/${t.k}">${ic('edit')}Edit text</a></td></tr>`).join('')}
+  </tbody></table></div></div></form>` + savebar();
+const VARS = ['{customer_name}','{order_id}','{order_total}','{courier}','{tracking_number}','{track_link}','{product_name}','{pack_size}','{stock}','{reset_link}'];
+const SAMPLE = {'{customer_name}':'Priya Ramesh','{order_id}':'MG10248','{order_total}':'₹865.00','{courier}':'DTDC','{tracking_number}':'7012345600','{track_link}':'magithi.in/track/MG10248','{product_name}':'Ragi Flour','{pack_size}':'500g','{stock}':'3','{reset_link}':'magithi.in/reset/…'};
+const fill = s => esc(s).replace(/\{[a-z_]+\}/g, v => SAMPLE[v] ? `<b>${esc(SAMPLE[v])}</b>` : v);
+V.template = k => { const t = S.tpl.find(x => x.k===k); if(!t) return head('Template not found');
+  return head(`${t.name} ${P2}`, `Sent to the ${t.who.toLowerCase()}`, `<button class="btn btn-o" data-act="soon" data-msg="Test email sent to ${S.admin.email} (prototype)">${ic('mail')}Send test</button>`, `<a href="#/notifications">Notifications &amp; emails</a> / ${t.name}`) +
+  `<div class="grid g2"><div class="card"><div class="bd f" id="tform" data-k="${k}">${field('Subject', inp(t.subject,'name="subject"'))}${field('Message', ta(t.body,'name="body" style="min-height:220px"'))}
+    <div><label class="l">Insert a field <em>(click to add)</em></label><div class="chips">${VARS.map(v => `<span class="code" data-var="${v}">${v}</span>`).join('')}</div></div></div></div>
+  <div class="card"><div class="hd"><h3>Preview</h3><span class="muted small">with sample data</span></div><div class="bd"><div class="email"><div class="in-mail" id="tprev">${tplPrev(t)}</div></div></div></div></div>` + savebar(); };
+const tplPrev = t => `<img src="logo.webp" alt="Magithi"><p><b>${fill(t.subject)}</b></p><p>${fill(t.body)}</p><p class="muted small">Magithi · ${esc(S.store.addr)}</p>`;
+
+/* --- seo --- */
+V.seo = () => head('SEO', 'How the website appears in Google. Product, blog and page titles are set on their own edit pages.') +
+  `<form class="stack"><div class="card"><div class="hd"><h3>Website defaults</h3></div><div class="bd f">${field('Site title', inp(S.seo.title))}${field('Default meta description', ta(S.seo.desc,'style="min-height:64px"'))}
+    <div class="note">${ic('search')}<span><b style="color:#1a0dab">${esc(S.seo.title)}</b><br><span style="color:#006621">magithi.in</span><br>${esc(S.seo.desc)}</span></div></div></div>
+  <div class="card"><div class="hd"><h3>Main pages</h3></div><div class="tw"><table class="t var"><thead><tr><th>Page</th><th>URL</th><th>Page title</th></tr></thead><tbody>
+    ${S.seo.pages.map(([n,u,t]) => `<tr><td><b>${n}</b></td><td class="muted">${u}</td><td><input class="in" value="${esc(t)}"></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><div class="hd"><h3>Tracking &amp; search tools ${P2}</h3></div><div class="bd f"><div class="f3">${field('Google Analytics 4 ID', inp(S.seo.ga,'placeholder="G-XXXXXXXXXX"'))}${field('Search Console verification', inp(S.seo.gsc,'placeholder="google-site-verification=…"'))}${field('Meta Pixel ID', inp(S.seo.pixel,'placeholder="15–16 digits"'))}</div>
+    ${swRow('Sitemap.xml', 'Updated automatically when products, blogs or pages change', S.seo.sitemap)}${swRow('Structured data', 'Product price, stock and ratings for Google results', S.seo.schema)}</div></div></form>` + savebar();
+
+/* --- store --- */
+V.store = () => head('Store details', 'Used across the website, in emails and on invoices.') +
+  `<form class="grid g-side"><div class="card"><div class="bd f"><div class="f2">${field('Store name', inp(S.store.name))}${field('Tag line', inp(S.store.tagline))}</div>
+    <div class="f3">${field('Phone', inp(S.store.phone))}${field('WhatsApp number', inp(S.store.wa))}${field('Email', inp(S.store.email))}</div>
+    ${field('Address', ta(S.store.addr,'style="min-height:64px"'))}<div class="f2">${field('Business hours', inp(S.store.hours))}${field('FSSAI licence no.', inp(S.store.fssai,'placeholder="14 digits"'))}</div>
+    ${swRow('WhatsApp chat button', 'Floating button on every page', S.store.waButton)}${field('Currency', inp('Indian Rupee (₹)','disabled'))}</div></div>
+  <div class="stack"><div class="card"><div class="hd"><h3>Logo</h3></div><div class="bd"><img src="logo.webp" alt="" style="max-height:80px;margin-bottom:12px"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Change logo</button></div></div>
+    <div class="card"><div class="hd"><h3>Browser icon</h3></div><div class="bd"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Upload favicon</button><div class="hint">Square PNG, 512 × 512 px.</div></div></div></div></form>` + savebar();
+
+/* --- account --- */
+V.account = () => head('Admin account', 'There is one admin login for this store.') +
+  `<div class="grid g2"><div class="card"><div class="hd"><h3>Profile</h3></div><div class="bd f">${field('Name', inp(S.admin.name))}${field('Login email', inp(S.admin.email,'type="email"'))}<div><button class="btn btn-g" data-act="soon" data-msg="Profile saved (prototype)">Save profile</button></div></div></div>
+  <div class="card"><div class="hd"><h3>Change password</h3></div><div class="bd f">${field('Current password','<input class="in" type="password" autocomplete="current-password">')}${field('New password','<input class="in" type="password" autocomplete="new-password">','At least 10 characters, with letters and numbers.')}${field('Confirm new password','<input class="in" type="password" autocomplete="new-password">')}<div><button class="btn btn-g" data-act="soon" data-msg="Password changed (prototype)">Change password</button></div></div></div></div>
+  <div class="card" style="margin-top:18px"><div class="hd"><h3>Security</h3></div><div class="bd"><div class="note green">${ic('lock')}<span>Passwords are stored hashed. After 5 wrong attempts the login is locked for 15 minutes. Only the admin can open this panel.</span></div>
+    <table class="t" style="margin-top:12px"><thead><tr><th>Recent logins</th><th>Device</th><th>Location</th></tr></thead><tbody><tr><td>7 Dec 2026, 10:42 AM</td><td>Chrome on Windows</td><td>Chennai</td></tr><tr><td>6 Dec 2026, 6:15 PM</td><td>Safari on iPhone</td><td>Chennai</td></tr><tr><td>5 Dec 2026, 11:03 AM</td><td>Chrome on Windows</td><td>Chennai</td></tr></tbody></table></div></div>`;
+
+/* --- reports (P2) --- */
+V.reports = () => {
+  const ok = S.orders.filter(o => !['Cancelled','Refunded'].includes(o.status));
+  const rev = ok.reduce((a,o)=>a+o.total,0);
+  const byP = {}; ok.forEach(o => o.items.forEach(x => { byP[x.pid] = (byP[x.pid]||0) + x.price*x.qty; }));
+  const top = Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,6); const tmax = top[0]?.[1]||1;
+  const byC = {}; ok.forEach(o => o.items.forEach(x => { const c = pv(x.pid).cat; byC[c] = (byC[c]||0) + x.price*x.qty; }));
+  const cmax = Math.max(...Object.values(byC), 1);
+  return head(`Reports ${P2}`, 'Sales and stock reports. Sample data.', `${sel(['This month','Last 7 days','Last 30 days','This year'], 'This month', 'style="width:auto"')}<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export CSV</button>`) +
+  `<div class="grid g4"><div class="card kpi"><small>Revenue</small><b>${rs(rev)}</b><span class="d">paid orders</span></div><div class="card kpi"><small>Orders</small><b>${ok.length}</b><span class="d">${S.orders.length-ok.length} cancelled / refunded</span></div>
+   <div class="card kpi"><small>Average order</small><b>${rs(rev/ok.length)}</b><span class="d">free shipping from ${rs(S.ship.free)}</span></div><div class="card kpi"><small>Customers</small><b>${new Set(ok.map(o=>o.cust)).size}</b><span class="d">bought this month</span></div></div>
+  <div class="grid g2" style="margin-top:18px"><div class="card"><div class="hd"><h3>Top products</h3></div><div class="bd">${top.map(([id,v]) => `<div class="hbar"><span>${esc(pv(id).name)}</span><i><b style="width:${v/tmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div>
+   <div class="card"><div class="hd"><h3>Sales by category</h3></div><div class="bd">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v]) => `<div class="hbar"><span>${esc(catName(c))}</span><i><b style="width:${v/cmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div></div>
+  <div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
+};
+
+/* ---------- login ---------- */
+const loginView = () => `<div class="login"><form class="box f" id="login" autocomplete="off"><img src="logo.webp" alt="Magithi"><div><h1>Admin login</h1><p class="sub">Sign in to manage your store</p></div>
+  ${field('Email', `<input class="in" type="email" value="${esc(S.admin.email)}" required>`)}${field('Password', '<input class="in" type="password" placeholder="Prototype: any password" required>')}
+  <button class="btn btn-g" style="justify-content:center;width:100%;padding:11px">Log in</button><a class="small" style="text-align:center" href="#" data-act="soon" data-msg="Password reset email sent (prototype)">Forgot password?</a>
+  <p class="note" style="justify-content:center">Prototype with sample data. Nothing is sent or saved.</p></form></div>`;
+
+/* ---------- router ---------- */
+function route(){
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const [r, id] = [parts[0] || 'dashboard', parts[1] ? decodeURIComponent(parts[1]) : ''];
+  const root = $('#root');
+  if(!authed){ root.innerHTML = loginView(); return; }
+  const detail = {products:'product', orders:'order', customers:'customer', blog:'blogpost', pages:'page', notifications:'template'};
+  const fn = id && detail[r] ? V[detail[r]] : V[r];
+  if(!$('.app')) root.innerHTML = shell(r);
+  document.querySelectorAll('.side a').forEach(a => a.classList.toggle('on', a.getAttribute('href')==='#/'+r));
+  $('#side').classList.remove('open');
+  $('#page').innerHTML = fn ? fn(id) : head('Not found', '', `<a class="btn btn-o" href="#/dashboard">Dashboard</a>`);
+  document.title = (($('#page h1')||{}).textContent || 'Admin').replace('Phase 2','').trim() + ' · Magithi Admin';
+  window.scrollTo(0,0);
+}
+const rerender = () => { const y = scrollY; $('#page').innerHTML = (V[cur()]||(()=>''))(); scrollTo(0,y); };
+const cur = () => location.hash.replace(/^#\/?/, '').split('/')[0] || 'dashboard';
+const refreshShell = () => { const r = cur(); $('#root').innerHTML = shell(r); route(); };
+
+/* ---------- events ---------- */
+document.addEventListener('submit', e => { if(e.target.id==='login'){ e.preventDefault(); authed = true; if(!location.hash || location.hash==='#') location.hash = '#/dashboard'; route(); } else e.preventDefault(); });
+document.addEventListener('click', e => {
+  const t = e.target;
+  const go = t.closest('[data-go]'); if(go && !t.closest('a,button,input,label')){ location.hash = go.dataset.go; return; }
+  if(t.closest('#burger')){ $('#side').classList.toggle('open'); return; }
+  if(t.closest('#logout')){ authed = false; $('#root').innerHTML = ''; route(); return; }
+  const a = t.closest('[data-act]'); if(a){ e.preventDefault(); act(a.dataset.act, a); return; }
+  let el;
+  if(el = t.closest('[data-ptab]')){ pf.tab = el.dataset.ptab; rerender(); }
+  else if(el = t.closest('[data-otab]')){ of.tab = el.dataset.otab; rerender(); }
+  else if(el = t.closest('[data-itab]')){ inv.tab = el.dataset.itab; rerender(); }
+  else if(el = t.closest('[data-rtab]')){ rtab = el.dataset.rtab; rerender(); }
+  else if(el = t.closest('[data-btab]')){ btab = el.dataset.btab; rerender(); }
+  else if(el = t.closest('[data-fcat]')){ fcat = el.dataset.fcat; rerender(); }
+  else if(el = t.closest('[data-rev]')){ const [i,s] = el.dataset.rev.split('|'); S.reviews[i].st = s; toast(s==='Approved'?'Review approved – now on the website':'Review hidden'); rerender(); }
+  else if(el = t.closest('[data-rmimg]')){ const p = formProd(); if(p){ p.images.splice(+el.dataset.rmimg,1); keepForm(); } }
+  else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
+  else if(el = t.closest('[data-catmove]')){ const c = S.cats.find(x=>x.id===el.dataset.catmove), d = +el.dataset.d; const o = S.cats.find(x=>x.order===c.order+d); if(o){ o.order -= d; c.order += d; rerender(); } }
+  else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { c.name = m.querySelector('[name=name]').value; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
+  else if(el = t.closest('[data-cpedit]')){ const c = S.coupons[+el.dataset.cpedit]; modal('Edit coupon', couponForm(c), m => { Object.assign(c, readCoupon(m)); toast('Coupon saved'); rerender(); }); }
+  else if(el = t.closest('[data-bedit]')){ editBanner(+el.dataset.bedit); }
+  else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { Object.assign(f, readFaq(m)); toast('Question saved'); rerender(); }); }
+  else if(el = t.closest('[data-fdel]')){ const f = S.faqs.find(x=>x.id==el.dataset.fdel); modal('Delete question?', `<p>“${esc(f.q)}” will be removed from the FAQ page.</p>`, () => { S.faqs = S.faqs.filter(x=>x!==f); toast('Question deleted'); rerender(); }, 'Delete'); }
+  else if(el = t.closest('[data-rmmenu]')){ S.header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
+  else if(el = t.closest('[data-rmslab]')){ S.ship.slabs.splice(+el.dataset.rmslab,1); rerender(); }
+  else if(el = t.closest('[data-var]')){ const b = document.querySelector('#tform [name=body]'); const p = b.selectionStart ?? b.value.length; b.value = b.value.slice(0,p) + el.dataset.var + b.value.slice(p); b.focus(); b.dispatchEvent(new Event('input',{bubbles:true})); }
+});
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if(t.id==='pcat'){ pf.cat = t.value; rerender(); }
+  else if(t.id==='lowat'){ S.lowAt = Math.max(0, +t.value||0); rerender(); }
+  else if(d.catshow){ S.cats.find(c=>c.id===d.catshow).show = t.checked; toast(t.checked?'Category shown on the website':'Category hidden from the website'); }
+  else if(d.bon!==undefined){ S.banners[+d.bon].on = t.checked; toast(t.checked?'Slide shown':'Slide hidden'); }
+  else if(d.fhome){ const f = S.faqs.find(x=>x.id==d.fhome); if(t.checked && S.faqs.filter(x=>x.home).length>=5){ t.checked = false; return toast('Up to 5 questions can show on the homepage'); } f.home = t.checked; rerender(); }
+  else if(d.fon){ S.faqs.find(x=>x.id==d.fon).on = t.checked; toast(t.checked?'Published':'Unpublished'); }
+  else if(d.block){ cust(d.block).blocked = t.checked; toast(t.checked?'Customer blocked':'Customer unblocked'); }
+  else if(d.slab){ const [i,k] = d.slab.split('|'); S.ship.slabs[i][k] = +t.value; $('#shipex').innerHTML = shipExample(); }
+  else if(t.name==='free' && t.closest('#shform')){ S.ship.free = +t.value; $('#shipex').innerHTML = shipExample(); }
+  else if(t.name==='extra' && t.closest('#shform')){ S.ship.extraPerKg = +t.value; $('#shipex').innerHTML = shipExample(); }
+  else if(d.stk){ t.classList.toggle('zero', +t.value<=0); t.classList.toggle('low', +t.value>0 && +t.value<=S.lowAt); t.dataset.dirty = 1; }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.id==='pq'){ pf.q = t.value; refocus(() => rerender(), 'pq'); }
+  else if(t.id==='oq'){ of.q = t.value; refocus(() => rerender(), 'oq'); }
+  else if(t.id==='iq'){ inv.q = t.value; refocus(() => rerender(), 'iq'); }
+  else if(t.id==='cq'){ cq = t.value; refocus(() => rerender(), 'cq'); }
+  else if(t.id==='vurl'){ $('#vprev').innerHTML = videoPrev(ytId(t.value), (document.querySelector('#pform [name=name]')||{}).value); }
+  else if(t.closest('#tform')){ const f = $('#tform'); $('#tprev').innerHTML = tplPrev({subject:f.querySelector('[name=subject]').value, body:f.querySelector('[name=body]').value}); }
+  else if(t.id==='gsearch'){ /* prototype: global search jumps to orders */ }
+});
+document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id==='gsearch'){ of.q = e.target.value; of.tab = 'All'; location.hash = '#/orders'; route(); } if(e.key==='Escape') document.querySelector('.modal')?.remove(); });
+function refocus(fn, id){ const el = document.getElementById(id), p = el.selectionStart; fn(); const n = document.getElementById(id); n.focus(); n.setSelectionRange(p,p); }
+
+/* product form helpers: keep typed values when the form is re-drawn */
+let draft = null;
+function formProd(){ const f = $('#pform'); if(!f) return null; if(!draft || draft.id!==f.dataset.id) draft = JSON.parse(JSON.stringify(f.dataset.id==='new' ? {id:'new', images:[], sizes:[]} : prod(f.dataset.id))); readProd(f, draft); return draft; }
+function readProd(f, p){
+  ['name','short','desc','ingredients','howto','storage','life','nutrition','fssai','video','seoTitle','seoDesc','status','cat','badge'].forEach(k => { const el = f.querySelector(`[name=${k}]`); if(el) p[k] = el.value; });
+  const fe = f.querySelector('[name=featured]'); if(fe) p.featured = fe.checked;
+  p.sizes = [...f.querySelectorAll('tr[data-k]')].map(tr => ({w:tr.querySelector('[name=w]').value, g:+tr.querySelector('[name=g]').value, mrp:+tr.querySelector('[name=mrp]').value, price:+tr.querySelector('[name=price]').value, sku:tr.querySelector('[name=sku]').value, stock:+tr.querySelector('[name=stock]').value}));
+}
+function keepForm(){ const y = scrollY; $('#page').innerHTML = V.product(draft.id); scrollTo(0,y); }
+
+function readCoupon(m){ const v = n => m.querySelector(`[name=${n}]`); return {code:v('code').value.toUpperCase().trim(), desc:v('desc').value, type:v('type').value, value:+v('value').value, min:+v('min').value, limit:v('limit').value, from:v('from').value, to:v('to').value, active:v('active').checked}; }
+function readFaq(m){ const v = n => m.querySelector(`[name=${n}]`); return {c:v('c').value, q:v('q').value, a:v('a').value, on:v('on').checked, home:v('home').checked}; }
+function editBanner(i){
+  const b = S.banners[i];
+  const body = b.type==='trio' ? b.cards.map((c,k) => `<div data-card="${k}">${bannerFields(c, 'Card '+(k+1))}</div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">') : `<div data-card="x">${bannerFields(b)}</div>`;
+  const m = modal(`Slide ${i+1}`, body, m => { m.querySelectorAll('[data-card]').forEach(box => { const tgt = box.dataset.card==='x' ? b : b.cards[+box.dataset.card]; box.querySelectorAll('[data-f]').forEach(inp => tgt[inp.dataset.f] = inp.value); }); toast('Slide saved'); rerender(); });
+  m.querySelector('.box').style.maxWidth = '720px';
+}
+
+function act(a, el){
+  const page = cur();
+  switch(a){
+    case 'soon': toast(el.dataset.msg || 'Prototype only'); break;
+    case 'back': history.length > 1 ? history.back() : (location.hash = '#/dashboard'); break;
+    case 'pickimg': toast('Image picker opens here (prototype)'); break;
+    case 'addsize': { const p = formProd(); p.sizes.push({w:'', g:0, mrp:0, price:0, sku:'', stock:0}); keepForm(); break; }
+    case 'delprod': { const p = prod($('#pform').dataset.id); modal('Delete product?', `<p><b>${esc(p.name)}</b> will be removed from the website. Past orders keep their details.</p>`, () => { S.products = S.products.filter(x=>x!==p); toast('Product deleted'); location.hash = '#/products'; }, 'Delete'); break; }
+    case 'save': save(page); break;
+    case 'saveorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const st = $('#ostatus').value, co = $('#ocourier').value, tr = $('#otrack').value.trim();
+      if(st==='Shipped' && (!co || !tr)) return toast('Add the courier and tracking number to mark it Shipped');
+      Object.assign(o, {status:st, courier:co, tracking:tr}); toast(`Order #${o.id} updated to ${st}`); refreshShell(); break; }
+    case 'cancelorder': case 'refundorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const refund = a==='refundorder';
+      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(o.total)} will be refunded to the customer's ${o.method} through ${S.pay.provider}.`:`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}</p><p class="hint" style="margin-top:8px">The items go back into stock: ${o.items.map(x=>`${esc(pv(x.pid).name)} ${x.w} +${x.qty}`).join(', ')}.</p>`,
+        () => { o.items.forEach(x => { const s = pv(x.pid).sizes.find(s=>s.w===x.w); if(s) s.stock += x.qty; }); o.status = refund?'Refunded':'Cancelled'; o.pay = 'Refunded'; toast(`Order ${o.status.toLowerCase()} – stock added back`); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
+    case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } S.cats.push({id:slug(n), name:n, tag:m.querySelector('[name=tag]').value, desc:m.querySelector('[name=desc]').value, img:'img/cat-herbal-700.webp', show:true, order:S.cats.length+1}); toast('Category added'); rerender(); }); break;
+    case 'addcoupon': modal('Create coupon', couponForm({code:'', desc:'', type:'Percentage', value:10, min:0, limit:'1 per customer', from:'2026-12-07', to:'2026-12-31', active:true, used:0}), m => { const c = readCoupon(m); if(!c.code){ toast('Enter a code'); return false; } S.coupons.unshift({...c, used:0}); toast('Coupon created'); rerender(); }); break;
+    case 'addfaq': modal('Add question', faqForm({c:fcat==='All'?S.faqCats[0]:fcat, q:'', a:'', on:true, home:false}), m => { const f = readFaq(m); if(!f.q){ toast('Enter a question'); return false; } S.faqs.push({...f, id:Date.now()}); toast('Question added'); rerender(); }); break;
+    case 'faqcats': listModal('FAQ categories', S.faqCats); break;
+    case 'blogcats': listModal('Blog categories', S.blogCats); break;
+    case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
+    case 'addmenu': S.header.menu.push(['New link','/']); rerender(); break;
+    case 'addslab': { const l = S.ship.slabs[S.ship.slabs.length-1]; S.ship.slabs.push([l[1]+1, l[1]+1000, l[2]+40]); rerender(); break; }
+  }
+}
+function listModal(title, arr){
+  const draw = () => arr.map((c,i) => `<div class="row" style="padding:8px 0"><div class="tx"><b>${esc(c)}</b></div><button class="btn btn-r btn-s" data-li="${i}">${ic('trash')}</button></div>`).join('') + `<div style="display:flex;gap:8px;margin-top:12px"><input class="in" id="newli" placeholder="New category"><button class="btn btn-g" data-liadd>Add</button></div>`;
+  const m = modal(title, `<div id="lim">${draw()}</div>`, () => { rerender(); }, 'Done');
+  m.addEventListener('click', e => { const d = e.target.closest('[data-li]'); if(d){ arr.splice(+d.dataset.li,1); m.querySelector('#lim').innerHTML = draw(); } if(e.target.closest('[data-liadd]')){ const v = m.querySelector('#newli').value.trim(); if(v){ arr.push(v); m.querySelector('#lim').innerHTML = draw(); } } });
+}
+function save(page){
+  if(page==='products'){ const p = formProd(); if(!p.name.trim()) return toast('Enter the product name');
+    if(p.id==='new'){ p.id = slug(p.name)+'-'+Date.now().toString(36); if(!p.images.length) p.images = [catImg(p.cat)]; S.products.unshift(p); }
+    else S.products[S.products.findIndex(x=>x.id===p.id)] = p;
+    draft = null; toast('Product saved'); location.hash = '#/products'; return; }
+  if(page==='inventory'){ let n = 0; document.querySelectorAll('[data-stk][data-dirty]').forEach(i => { const [id,k] = i.dataset.stk.split('|'); prod(id).sizes[k].stock = Math.max(0, +i.value||0); n++; }); toast(n ? `Stock updated for ${n} pack size${n>1?'s':''}` : 'No changes'); rerender(); return; }
+  if(page==='blog'){ const f = $('#bform'); const v = n => f.querySelector(`[name=${n}]`).value; if(!v('title').trim()) return toast('Enter a title');
+    const data = {title:v('title'), short:v('short'), body:v('body'), points:v('points'), quote:v('quote'), status:v('status'), date:v('date'), cat:v('cat')};
+    if(f.dataset.id==='new') S.blogs.unshift({...data, id:slug(data.title), img:'img/1792130910504-900.webp'}); else Object.assign(S.blogs.find(b=>b.id===f.dataset.id), data);
+    toast(data.status==='Published' ? 'Post published' : 'Draft saved'); location.hash = '#/blog'; return; }
+  if(page==='pages'){ const f = $('#pgform'); const p = S.pages.find(x=>x.id===f.dataset.id); p.title = f.querySelector('[name=title]').value; p.body = f.querySelector('[name=body]').value; p.status = f.querySelector('[name=status]').value; p.updated = '2026-12-07'; toast('Page saved'); location.hash = '#/pages'; return; }
+  if(page==='notifications' && $('#tform')){ const f = $('#tform'), t = S.tpl.find(x=>x.k===f.dataset.k); t.subject = f.querySelector('[name=subject]').value; t.body = f.querySelector('[name=body]').value; toast('Message saved'); location.hash = '#/notifications'; return; }
+  if(page==='headerfooter'){ document.querySelectorAll('[data-strip]').forEach(i => S.header.strip[+i.dataset.strip] = i.value); document.querySelectorAll('[data-menu]').forEach(i => { const [r,c] = i.dataset.menu.split('|'); S.header.menu[r][c] = i.value; }); document.querySelectorAll('[data-foot]').forEach(i => S.footer[i.dataset.foot] = i.value); }
+  toast('Saved');
+}
+
+window.addEventListener('hashchange', () => { draft = null; route(); });
+route();
+})();
