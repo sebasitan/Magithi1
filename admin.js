@@ -80,9 +80,15 @@ S.products = MG.PRODUCTS.map((p,i) => ({
 }));
 const prod = id => S.products.find(p => p.id===id);
 const pv = id => prod(id) || {id, name:'(deleted product)', cat:'', images:['img/cat-herbal-700.webp'], sizes:[]};
+const catShown = id => (S.cats.find(c => c.id===id)||{}).show !== false;
+const pimg = p => p.images[0] || 'img/cat-herbal-700.webp';   /* never a broken image in lists */
 const catName = id => (S.cats.find(c => c.id===id)||{}).name || id;
 const totalStock = p => p.sizes.reduce((a,s) => a + (+s.stock||0), 0);
 S.lowAt = 5;
+/* stock changes made by hand, with the reason (orders change stock automatically and are logged too) */
+const REASONS = ['New stock received','Damaged or expired','Returned by customer','Count correction'];
+S.stockLog = [{d:new Date(2026,11,6,10,5), pid:S.products[0].id, w:S.products[0].sizes[0].w, from:4, to:24, reason:'New stock received'},
+  {d:new Date(2026,11,4,17,40), pid:S.products[3].id, w:S.products[3].sizes[0].w, from:9, to:7, reason:'Damaged or expired'}];
 
 const NAMES = [['Priya Ramesh','Chennai','600040'],['Karthik Sundaram','Coimbatore','641004'],['Meena Lakshmi','Madurai','625001'],['Arun Kumar','Trichy','620017'],
   ['Divya Natarajan','Bengaluru','560034'],['Suresh Babu','Salem','636007'],['Lakshmi Narayanan','Chennai','600017'],['Anitha Raj','Tirunelveli','627002'],
@@ -96,7 +102,7 @@ const METHODS = ['UPI','UPI','Card','Net banking','UPI'];
 S.orders = Array.from({length:26}, (_,i) => {
   const c = S.customers[(i*5)%S.customers.length];
   const st = ['Pending','Pending','Packed','Shipped','Delivered','Delivered','Shipped','Delivered','Packed','Cancelled','Delivered','Refunded','Delivered'][i%13];
-  const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
+  const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, sku:p.sizes[s].sku, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
   const sub = items.reduce((a,x) => a + x.price*x.qty, 0);
   const ship = 0;   /* worked out from the weight slabs once S.ship exists (below) */
   const day = 7 - Math.floor(i/1.9);   /* spread over the last 14 days (Nov 24 – Dec 7) */
@@ -118,6 +124,20 @@ const sameDay = (a,b) => a.toDateString()===b.toDateString();
 const inMonth = d => d.getFullYear()===TODAY.getFullYear() && d.getMonth()===TODAY.getMonth();
 const live = o => !['Cancelled','Refunded'].includes(o.status);   /* counts as a sale */
 const FLOW = ['Pending','Packed','Shipped','Delivered'];
+/* "now" inside the prototype: today's date with the real clock time */
+const now = () => { const d = new Date(); return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), d.getHours(), d.getMinutes()); };
+/* an order line points at its pack size by SKU, so renaming a pack size does not break old orders */
+const sizeOf = x => { const p = prod(x.pid); return p ? (p.sizes.find(s => s.sku===x.sku) || null) : null; };
+/* sample history: when each step happened, and the refund record for cancelled / refunded orders */
+const later = (d, days, h) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()+days, h, 15); const cap = new Date(2026,11,7,17,30); return x > cap ? cap : x < d ? new Date(+d + 3600e3) : x; };
+S.orders.forEach((o,i) => {
+  const steps = o.status==='Refunded' ? 3 : o.status==='Cancelled' ? 1 : FLOW.indexOf(o.status)+1;
+  o.hist = {Pending:o.date}; const at = [null, later(o.date,0,16), later(o.date,1,11), later(o.date,3,15)];
+  FLOW.slice(1, steps).forEach((st,k) => o.hist[st] = at[k+1]);
+  if(o.status==='Cancelled'){ o.hist.Cancelled = later(o.date,0,18); }
+  if(o.status==='Refunded'){ o.hist.Refunded = later(o.date,4,12); o.restocked = false; }
+  if(o.pay==='Refunded') o.refund = {id:'rfnd_' + (0x91c3 + i*613).toString(36).toUpperCase() + 'Rz', d:o.hist[o.status], amount:o.total};
+});
 const ordersOf = cid => S.orders.filter(o => o.cust===cid);
 const fmtD = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
 const fmtDT = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
@@ -182,9 +202,10 @@ S.footer = {about:'Traditional South Indian foods, made the way our grandmothers
   fb:'https://facebook.com/', ig:'https://instagram.com/', yt:'https://youtube.com/', copy:'© 2026 Magithi. All rights reserved.'};
 S.ship = {free:800, slabs:[[0,500,60],[501,1000,80],[1001,2000,110],[2001,5000,160]], extraPerKg:40, days:'3–5 working days', fromPin:'', pinCheck:false};
 /* order weight → shipping from the slabs; free shipping is checked on the amount after the coupon */
-const orderGrams = o => o.items.reduce((a,x) => a + ((pv(x.pid).sizes.find(s => s.w===x.w)||{}).g || 0) * x.qty, 0);
+const orderGrams = o => o.items.reduce((a,x) => a + ((sizeOf(x)||{}).g || 0) * x.qty, 0);
 const priceOrder = o => { o.ship = shipCost(orderGrams(o), o.sub - o.disc); o.total = o.sub - o.disc + o.ship; return o; };
 S.orders.forEach(priceOrder);
+S.orders.forEach(o => { if(o.refund) o.refund.amount = o.total; });
 /* invoice numbers are given once, in date order, when the payment is captured; they never change */
 S.invNext = 1;
 [...S.orders].sort((a,b) => a.date-b.date).forEach(o => o.inv = S.invNext++);
@@ -295,7 +316,7 @@ V.dashboard = () => {
         <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>
       </div></div>
       <div class="card"><div class="hd"><h3>Low stock</h3><a class="lnk small" href="#/inventory">Inventory</a></div>
-        ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${p.images[0]}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${pill(s.stock<=0?'Sold out':s.stock+' left', s.stock<=0?'red':'gold')}</div>`).join('')}
+        ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${pill(s.stock<=0?'Sold out':s.stock+' left', s.stock<=0?'red':'gold')}</div>`).join('')}
       </div>
     </div>
   </div>`;
@@ -326,10 +347,10 @@ V.products = () => {
     ${sel([['','All categories'], ...S.cats.map(c=>[c.id,c.name])], pf.cat, 'id="pcat" style="width:auto"')}
     <label class="search">${ic('search')}<input id="pq" placeholder="Search name or SKU" value="${esc(pf.q)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Category</th><th>Pack sizes &amp; price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
-  ${list.map(p => `<tr class="click" data-go="#/products/${p.id}"><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes[0].sku.replace(/-[^-]+$/,'')}</small></div></div></td>
+  ${list.map(p => `<tr class="click" data-go="#/products/${p.id}"><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes[0].sku.replace(/-[^-]+$/,'')}</small></div></div></td>
     <td>${esc(catName(p.cat))}</td><td class="small">${p.sizes.map(s => `${s.w} <b>${rs(s.price)}</b>${s.mrp>s.price?` <s class="muted">${rs(s.mrp)}</s>`:''}`).join('<br>')}</td>
     <td class="small">${p.sizes.map(s => `${s.w}: ${s.stock<=0?'<b style="color:var(--red)">Sold out</b>':s.stock<=S.lowAt?`<b style="color:var(--gold)">${s.stock}</b>`:s.stock}`).join('<br>')}</td>
-    <td>${pill(p.status, stCls(p.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No products match.</td></tr>'}
+    <td>${pill(p.status, stCls(p.status))}${p.status==='Published' && !catShown(p.cat) ? '<br><small class="muted">Category hidden</small>' : ''}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No products match.</td></tr>'}
   </tbody></table></div><div class="pager"><span>Showing ${list.length} of ${S.products.length}</span><span>Sample data</span></div></div>`;
 };
 
@@ -376,7 +397,7 @@ V.product = id => {
     <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">
       ${field('Page title', inp(p.seoTitle, `name="seoTitle" placeholder="${esc(p.name||'Product name')} | Magithi"`))}
       ${field('Meta description', ta(p.seoDesc, 'name="seoDesc" style="min-height:64px" placeholder="Up to 160 characters"'))}
-      ${field('URL', `<div class="ig"><span>magithi.in/product/</span>${inp(slug(p.name), 'name="slug"')}</div>`)}
+      ${field('URL', `<div class="ig"><span>magithi.in/product/</span>${inp(p.slug || slug(p.name), 'name="slug" placeholder="made from the name"')}</div>`, 'Small letters, numbers and dashes.')}
     </div></div>
    </div>
    <div class="stack">
@@ -399,7 +420,7 @@ const videoPrev = (id, name) => id ? `<label class="l">Preview</label><div class
 /* --- categories --- */
 V.categories = () => head('Categories', 'Shown in the menu, on the homepage and on the shop page', `<button class="btn btn-g" data-act="addcat">${ic('plus')}Add category</button>`) +
   `<div class="card">${S.cats.sort((a,b)=>a.order-b.order).map((c,i) => `<div class="row"><span class="grip">${ic('grip')}</span><img class="thumb" src="${c.img}" alt="">
-    <div class="tx"><b>${esc(c.name)}</b><small>${S.products.filter(p=>p.cat===c.id).length} products · ${esc(c.tag)}</small></div>
+    <div class="tx"><b>${esc(c.name)}</b><small>${S.products.filter(p=>p.cat===c.id).length} products · ${esc(c.tag)}</small>${c.show?'':`<small style="color:var(--gold)">Hidden: its products and its menu links are not shown on the website</small>`}</div>
     <button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="1" ${i===S.cats.length-1?'disabled':''} title="Move down">${ic('down')}</button>
     <span class="small muted">Show</span>${tg(c.show, `data-catshow="${c.id}"`)}<button class="btn btn-o btn-s" data-catedit="${c.id}">${ic('edit')}Edit</button><button class="btn btn-r btn-s" data-catdel="${c.id}" title="Delete">${ic('trash')}</button></div>`).join('')}</div>`;
 function catForm(c){ return `<div class="f">${field('Name', inp(c.name,'name="name"'))}${field('Tag line', inp(c.tag,'name="tag"'))}${field('Description', ta(c.desc,'name="desc"'))}${field('Image', imgPick(c.img))}${field('URL', `<div class="ig"><span>magithi.in/shop/</span>${inp(c.id||'(made from the name)','name="id" disabled')}</div>`, c.id ? 'The web address stays the same so old links keep working.' : '')}</div>`; }
@@ -420,11 +441,13 @@ V.inventory = () => {
     <span class="small muted">Low-stock level</span><input class="in" id="lowat" type="number" value="${S.lowAt}" style="width:70px">
     <label class="search">${ic('search')}<input id="iq" placeholder="Search product or SKU" value="${esc(inv.q)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack size</th><th>SKU</th><th>Status</th><th class="r">Stock</th></tr></thead><tbody>
-  ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}</td>
+  ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}</td>
     <td>${pill(stockState(s.stock), stCls(stockState(s.stock)))}</td><td class="r"><input class="qty ${s.stock<=0?'zero':s.stock<=S.lowAt?'low':''}" type="number" min="0" value="${s.stock}" data-stk="${p.id}|${k}"></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing here.</td></tr>'}
   </tbody></table></div></div>
   <div class="note green" style="margin-top:16px">${ic('info')}<span>Automatic: stock goes down when payment succeeds and comes back when an order is cancelled or refunded. Two customers cannot buy the last pack at the same time; the second one sees “Only 0 left”. Low-stock email alert to the admin: ${P2}</span></div>` +
-  savebar('Edited quantities are saved together.');
+  `<div class="card" style="margin-top:18px"><div class="hd"><h3>Recent stock changes</h3><span class="muted small">Who changed what, and why</span></div>
+    ${S.stockLog.length ? `<div class="tw"><table class="t"><thead><tr><th>When</th><th>Product</th><th class="r">Before</th><th class="r">After</th><th>Reason</th></tr></thead><tbody>${S.stockLog.slice(0,8).map(l => `<tr><td class="muted">${fmtDT(l.d)}</td><td>${esc(pv(l.pid).name)} <span class="muted">${esc(l.w)}</span></td><td class="r">${l.from}</td><td class="r"><b>${l.to}</b> <small class="${l.to>=l.from?'':'muted'}">(${l.to>=l.from?'+':''}${l.to-l.from})</small></td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No changes yet.</div>'}</div>` +
+  savebar('Edited quantities are saved together.', `<select class="in" id="stkreason" style="width:auto"><option value="">Reason for the change…</option>${REASONS.map(r => `<option>${r}</option>`).join('')}</select>`);
 };
 
 /* --- orders --- */
@@ -472,7 +495,7 @@ V.order = id => {
     `<button class="btn btn-o" data-act="oneslip">${ic('printer')}Packing slip</button><button class="btn btn-o" data-act="soon" data-msg="PDF invoice (Phase 2)">${ic('file')}Invoice</button>`, `<a href="#/orders">Orders</a> / #${o.id}`) +
   `<div class="grid g-side"><div class="stack">
     <div class="card"><div class="hd"><h3>Items</h3></div><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead><tbody>
-      ${o.items.map(x => { const p = pv(x.pid); return `<tr><td><div class="pr"><img src="${p.images[0]}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes.find(s=>s.w===x.w)?.sku||''}</small></div></div></td><td>${x.w}</td><td class="r num">${rs(x.price)}</td><td class="r">${x.qty}</td><td class="r num"><b>${rs(x.price*x.qty)}</b></td></tr>`; }).join('')}
+      ${o.items.map(x => { const p = pv(x.pid); return `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(x.sku||'')}${sizeOf(x)?'':' · pack size no longer on sale'}</small></div></div></td><td>${x.w}</td><td class="r num">${rs(x.price)}</td><td class="r">${x.qty}</td><td class="r num"><b>${rs(x.price*x.qty)}</b></td></tr>`; }).join('')}
     </tbody></table></div><div class="bd"><div class="tot">
       <div><span class="muted">Subtotal</span><span class="num">${rs2(o.sub)}</span></div>
       <div><span class="muted">Shipping</span><span class="num">${o.ship ? rs2(o.ship) : '<b style="color:var(--g7)">FREE</b>'}</span></div>
@@ -480,7 +503,7 @@ V.order = id => {
       <div class="g"><span>Total paid</span><span class="num">${rs2(o.total)}</span></div></div></div></div>
     <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
       ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
-      <div class="f3">${field('Status', sel(FLOW.slice(si), o.status, 'id="ostatus"'), 'Status only moves forward.')}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier, 'id="ocourier"'))}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
+      <div class="f3">${field('Status', sel(FLOW.slice(si), o.status, 'id="ostatus"'), 'Status only moves forward.')}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier && !COURIERS.includes(o.courier) ? 'Other' : o.courier, 'id="ocourier"') + `<input class="in" id="oother" placeholder="Courier name" value="${o.courier && !COURIERS.includes(o.courier) ? esc(o.courier) : ''}" style="margin-top:6px;${o.courier && !COURIERS.includes(o.courier) ? '' : 'display:none'}">`)}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Email the customer about this update ${P2}</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${si<3?`<button class="btn btn-g" data-act="saveorder">${ic('check')}Update order</button>`:''}<span class="sp" style="flex:1"></span>
         ${si<=1 ? `<button class="btn btn-r" data-act="cancelorder">Cancel order</button>` : `<button class="btn btn-r" data-act="refundorder">Refund</button>`}</div>
@@ -494,12 +517,23 @@ V.order = id => {
    </div><div class="stack">
     ${o.cnote ? `<div class="card"><div class="hd"><h3>Customer note</h3><span class="muted small">Written at checkout</span></div><div class="bd"><div class="note gold">${ic('doc')}<span>${esc(o.cnote)}</span></div></div></div>` : ''}
     <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(o.addr||c.addr)}<br><small class="muted">Address given with this order</small></dd></dl></div></div>
-    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd><dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd>${o.refund?`<dt>Refund ID</dt><dd class="small"><span class="code">${o.refund.id}</span></dd><dt>Refunded on</dt><dd>${fmtDT(o.refund.d)} · ${rs2(o.refund.amount)}</dd>`:''}<dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
-      ${closed ? `<li class="done"><b>Order placed &amp; paid</b><small>${fmtDT(o.date)}</small></li><li class="done"><b>${o.status}</b><small>${o.restocked===false?'Not added back to stock':'Stock added back'}</small></li>` :
-        steps.map((s,i) => `<li class="${i<=si?'done':''}"><b>${s==='Pending'?'Order placed & paid':s}</b><small>${i<=si ? (i===0?fmtDT(o.date):s==='Shipped'&&o.courier?`${o.courier} · ${o.tracking}`:'Done') : 'Waiting'}</small></li>`).join('')}
+      ${[...steps, ...(closed?[o.status]:[])].filter(st => o.hist[st] || !closed).map(st => `<li class="${o.hist[st]?'done':''}"><b>${st==='Pending'?'Order placed & paid':st}</b><small>${o.hist[st] ? fmtDT(o.hist[st]) + (st==='Shipped'&&o.courier?` · ${esc(o.courier)} · ${esc(o.tracking)}`:'') + (closed&&st===o.status?` · ${o.restocked===false?'not added back to stock':'stock added back'}`:'') : 'Waiting'}</small></li>`).join('')}
     </ul></div></div>
    </div></div>`;
+};
+
+/* --- search across orders, products and customers --- */
+V.search = q => {
+  const k = (q||'').toLowerCase(), has = x => x.toLowerCase().includes(k);
+  const os = S.orders.filter(o => has(o.id+' '+cust(o.cust).name+' '+cust(o.cust).phone+' '+o.tracking));
+  const ps = S.products.filter(p => has(p.name+' '+p.sizes.map(s=>s.sku).join(' ')));
+  const cs = S.customers.filter(c => has(c.name+' '+c.email+' '+c.phone+' '+c.city));
+  return head(`Search: “${esc(q)}”`, [[os,'order'],[ps,'product'],[cs,'customer']].map(([l,w]) => `${l.length} ${w}${l.length===1?'':'s'}`).join(' · ')) +
+  `<div class="stack"><div class="card"><div class="hd"><h3>Orders (${os.length})</h3></div>${orderTable(os.slice(0,10))}</div>
+  <div class="card"><div class="hd"><h3>Products (${ps.length})</h3></div>${ps.slice(0,10).map(p => `<a class="row" href="#/products/${p.id}"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${esc(catName(p.cat))} · ${p.sizes.map(s=>s.w).join(', ')}</small></div>${pill(p.status, stCls(p.status))}</a>`).join('') || '<div class="empty">No products match.</div>'}</div>
+  <div class="card"><div class="hd"><h3>Customers (${cs.length})</h3></div>${cs.slice(0,10).map(c => `<a class="row" href="#/customers/${c.id}"><div class="tx"><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${esc(c.email)} · ${esc(c.city)}</small></div></a>`).join('') || '<div class="empty">No customers match.</div>'}</div></div>`;
 };
 
 /* --- customers --- */
@@ -526,15 +560,18 @@ V.customer = id => {
 
 /* --- payments --- */
 V.payments = () => {
-  const paid = S.orders.filter(o => o.pay==='Paid' && inMonth(o.date)), refd = S.orders.filter(o => o.pay==='Refunded' && inMonth(o.date));
-  const rows = [...S.orders.map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:o.pay==='Paid'?'Captured':o.pay})),
+  /* each order has its captured payment; a refund is its own row with its own ID and date */
+  const paid = S.orders.filter(o => inMonth(o.date)), refd = S.orders.filter(o => o.refund && inMonth(o.refund.d));
+  const net = paid.reduce((a,o)=>a+o.total,0) - refd.reduce((a,o)=>a+o.refund.amount,0);
+  const rows = [...S.orders.map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:'Captured'})),
+    ...S.orders.filter(o => o.refund).map(o => ({txn:o.refund.id, order:o.id, cust:o.cust, amount:-o.refund.amount, method:o.method, date:o.refund.d, st:'Refunded', note:`Refund of ${o.txn}`})),
     ...S.failed.map(f => ({...f, order:'—', st:'Failed'}))].sort((a,b) => b.date-a.date);
   return head('Payments', `${S.pay.provider} · ${S.pay.mode} mode · every payment is verified on the server and by webhook`) +
-  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Collected (Dec)</small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments</span></div>
-    <div class="card kpi"><small>Refunded</small><b>${rs(refd.reduce((a,o)=>a+o.total,0))}</b><span class="d dn">${refd.length} refunds</span></div>
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Collected (Dec)</small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments · net ${rs(net)} after refunds</span></div>
+    <div class="card kpi"><small>Refunded</small><b>${rs(refd.reduce((a,o)=>a+o.refund.amount,0))}</b><span class="d dn">${refd.length} refunds</span></div>
     <div class="card kpi"><small>Failed attempts</small><b>${S.failed.length}</b><span class="d dn">no money taken, no order created</span></div></div>
   <div class="card"><div class="tw"><table class="t"><thead><tr><th>Payment ID</th><th>Order</th><th>Customer</th><th>Method</th><th>Date</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
-  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}</td></tr>`).join('')}
+  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${r.amount<0 ? '− '+rs(-r.amount) : rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}</td></tr>`).join('')}
   </tbody></table></div></div>`;
 };
 
@@ -562,7 +599,7 @@ let rtab = 'Pending';
 const bought = (cid, pid) => S.orders.some(o => o.cust===cid && o.status==='Delivered' && o.items.some(x => x.pid===pid));
 V.reviews = () => head(`Reviews ${P2}`, 'New reviews appear on the website only after you approve them.') +
   `<div class="card"><div class="tbar"><div class="tabs">${['Pending','Approved','Hidden','All'].map(t => `<button data-rtab="${t}" class="${rtab===t?'on':''}">${t}<span>${S.reviews.filter(r=>t==='All'||r.st===t).length}</span></button>`).join('')}</div></div>
-  ${S.reviews.map((r,i) => ({r,i})).filter(({r}) => rtab==='All' || r.st===rtab).map(({r,i}) => `<div class="row" style="align-items:flex-start"><img class="thumb" src="${pv(r.pid).images[0]}" alt="">
+  ${S.reviews.map((r,i) => ({r,i})).filter(({r}) => rtab==='All' || r.st===rtab).map(({r,i}) => `<div class="row" style="align-items:flex-start"><img class="thumb" src="${pimg(pv(r.pid))}" alt="">
     <div class="tx"><b>${esc(pv(r.pid).name)} <span style="color:var(--gold)">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></b><p style="margin:3px 0">${esc(r.text)}</p><small>${esc(cust(r.cust).name)} · ${fmtD(new Date(r.date))} · ${bought(r.cust, r.pid) ? `<b style="color:var(--g7)">Verified buyer</b>` : 'Not a verified buyer (no delivered order of this product)'}</small></div>
     ${pill(r.st, stCls(r.st))}${r.st!=='Approved'?`<button class="btn btn-g btn-s" data-rev="${i}|Approved">Approve</button>`:''}${r.st!=='Hidden'?`<button class="btn btn-o btn-s" data-rev="${i}|Hidden">Hide</button>`:''}</div>`).join('') || '<div class="empty">No reviews here.</div>'}</div>`;
 
@@ -587,7 +624,7 @@ let btab = 'All';
 V.blog = () => head(`Blog ${P2}`, 'The latest 3 published posts show on the homepage automatically.', `<button class="btn btn-o" data-act="blogcats">${ic('grid')}Categories</button><a class="btn btn-g" href="#/blog/new">${ic('plus')}New post</a>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${['All','Published','Draft'].map(t => `<button data-btab="${t}" class="${btab===t?'on':''}">${t}<span>${S.blogs.filter(b=>t==='All'||b.status===t).length}</span></button>`).join('')}</div></div>
   <div class="tw"><table class="t"><thead><tr><th>Post</th><th>Category</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.blogs.filter(b => btab==='All' || b.status===btab).map(b => `<tr class="click" data-go="#/blog/${b.id}"><td><div class="pr"><img src="${b.img}" alt=""><div><b>${esc(b.title)}</b><small>${esc(b.short).slice(0,80)}…</small></div></div></td><td>${esc(b.cat)}</td><td class="muted">${fmtD(new Date(b.date))}</td><td>${pill(b.status, stCls(b.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('')}
+  ${S.blogs.filter(b => btab==='All' || b.status===btab).map(b => `<tr class="click" data-go="#/blog/${b.id}"><td><div class="pr"><img src="${b.img}" alt=""><div><b>${esc(b.title)}</b><small>${esc(b.short).slice(0,80)}…</small></div></div></td><td>${esc(b.cat)}</td><td class="muted">${fmtD(new Date(b.date))}</td><td>${(st => pill(st, stCls(st)))(b.status==='Published' && !blogLive(b) ? 'Scheduled' : b.status)}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('')}
   </tbody></table></div></div>`;
 V.blogpost = id => {
   const isNew = id==='new';
@@ -614,9 +651,9 @@ V.faq = () => {
   const homeN = homeFaqs().length;
   return head(`FAQ ${P2}`, `FAQ page with categories. Tick “Homepage” on up to 5 questions (now ${homeN}).`, `<button class="btn btn-o" data-act="faqcats">${ic('grid')}Categories</button><button class="btn btn-g" data-act="addfaq">${ic('plus')}Add question</button>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${['All',...S.faqCats].map(t => `<button data-fcat="${esc(t)}" class="${fcat===t?'on':''}">${esc(t)}<span>${S.faqs.filter(f=>t==='All'||f.c===t).length}</span></button>`).join('')}</div></div>
-  ${S.faqs.filter(f => fcat==='All' || f.c===fcat).map(f => `<div class="row"><span class="grip">${ic('grip')}</span><div class="tx"><b>${esc(f.q)}</b><small>${esc(f.c)} · ${esc(f.a)}</small></div>
+  ${S.faqs.filter(f => fcat==='All' || f.c===fcat).map(f => { const same = S.faqs.filter(x => x.c===f.c), k = same.indexOf(f); return `<div class="row"><button class="btn btn-o btn-s" data-fmove="${f.id}" data-d="-1" ${k===0?'disabled':''} title="Move up within ${esc(f.c)}">${ic('up')}</button><button class="btn btn-o btn-s" data-fmove="${f.id}" data-d="1" ${k===same.length-1?'disabled':''} title="Move down within ${esc(f.c)}">${ic('down')}</button><div class="tx"><b>${esc(f.q)}</b><small>${esc(f.c)} · ${esc(f.a)}</small></div>
     <span class="small muted">Homepage</span>${tg(f.home, `data-fhome="${f.id}"`)}<span class="small muted">Published</span>${tg(f.on, `data-fon="${f.id}"`)}
-    <button class="btn btn-o btn-s" data-fedit="${f.id}">${ic('edit')}</button><button class="btn btn-r btn-s" data-fdel="${f.id}">${ic('trash')}</button></div>`).join('')}</div>`;
+    <button class="btn btn-o btn-s" data-fedit="${f.id}">${ic('edit')}</button><button class="btn btn-r btn-s" data-fdel="${f.id}">${ic('trash')}</button></div>`; }).join('')}</div>`;
 };
 /* homepage FAQs = published AND ticked; "except" leaves out the question being edited */
 const homeFaqs = (except) => S.faqs.filter(f => f.home && f.on && f!==except);
@@ -629,9 +666,20 @@ function faqOk(v, self){
 const faqForm = f => `<div class="f">${field('Category', sel(S.faqCats, f.c, 'name="c"'))}${field('Question', inp(f.q,'name="q"'))}${field('Answer', ta(f.a,'name="a"'))}${swRow('Published','',f.on,'name="on"')}${swRow('Show on homepage','Up to 5 questions',f.home,'name="home"')}</div>`;
 
 /* --- home page sections (P2) --- */
+/* how many items a home page section really has to show */
+const blogLive = b => b.status==='Published' && b.date <= ymd(TODAY);
+function homeWarn(h){
+  const n = {products: S.products.filter(p => p.featured && p.status==='Published' && catShown(p.cat)).length, reviews: S.reviews.filter(r => r.st==='Approved').length,
+    blog: S.blogs.filter(blogLive).length, faq: homeFaqs().length, cats: S.cats.filter(c => c.show).length, banners: S.banners.filter(b => slideState(b)==='Live').length,
+    fssai: S.store.fssai ? 1 : 0}[h.k];
+  if(n===undefined || !h.on) return '';
+  if(!n) return `<small style="color:var(--red)">${h.k==='fssai' ? 'No FSSAI number in Store details' : 'Nothing to show'}: this section is hidden on the website until you add some.</small>`;
+  if(h.count && n < h.count) return `<small style="color:var(--gold)">Only ${n} of ${h.count} available, so ${n} will show.</small>`;
+  return `<small style="color:var(--g7)">${h.count ? `${h.count} will show (${n} available)` : `${n} ready to show`}</small>`;
+}
 V.homepage = () => head(`Home page ${P2}`, 'Choose which sections show on the home page, their order and their headings. The content of each section is managed on its own screen.', `<a class="btn btn-o" href="home.html" target="_blank">${ic('eye')}View home page</a>`) +
   `<div class="card">${S.home.map((h,i) => `<div class="row"><span class="grip">${ic('grip')}</span><span class="p2" style="background:var(--g1);color:var(--g8);border-color:var(--g1)">${i+1}</span>
-    <div class="tx"><b>${esc(h.name)}</b><small>Heading: “${esc(h.title)}” · ${esc(h.note)}</small></div>
+    <div class="tx"><b>${esc(h.name)}</b><small>Heading: “${esc(h.title)}” · ${esc(h.note)}</small>${homeWarn(h)}</div>
     <button class="btn btn-o btn-s" data-hmove="${i}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button class="btn btn-o btn-s" data-hmove="${i}" data-d="1" ${i===S.home.length-1?'disabled':''} title="Move down">${ic('down')}</button>
     <span class="small muted">Show</span>${tg(h.on, `data-hon="${i}"`)}<button class="btn btn-o btn-s" data-hedit="${i}">${ic('edit')}Edit</button>${h.link?`<a class="btn btn-o btn-s" href="${h.link}">Manage</a>`:''}</div>`).join('')}</div>
   <div class="note green" style="margin-top:16px">${ic('info')}<span>Header (top strip and menu) and footer are edited under <a href="#/headerfooter">Header &amp; Footer</a>. Page title and description for Google: <a href="#/seo">SEO</a>.</span></div>`;
@@ -652,9 +700,9 @@ V.page = id => { const p = S.pages.find(x => x.id===id); if(!p) return head('Pag
 /* --- header & footer (P2) --- */
 V.headerfooter = () => head(`Header &amp; Footer ${P2}`, 'Text and links shown at the top and bottom of every page.') +
   `<form id="hfform" class="stack">
-  <div class="card"><div class="hd"><h3>Top offer strip</h3><span class="muted small">Green bar above the header</span></div><div class="bd f">${S.header.strip.map((s,i) => field(`Message ${i+1}`, inp(s, `data-strip="${i}"`))).join('')}</div></div>
+  <div class="card"><div class="hd"><h3>Top offer strip</h3><span class="muted small">Green bar above the header · 1 to 6 messages</span><button type="button" class="btn btn-o btn-s" data-act="addstrip" ${S.header.strip.length>=6?'disabled':''}>${ic('plus')}Add message</button></div><div class="bd f">${S.header.strip.map((s,i) => field(`Message ${i+1}`, `<div style="display:flex;gap:8px">${inp(s, `data-strip="${i}" maxlength="60"`)}<button type="button" class="btn btn-r btn-s" data-rmstrip="${i}" ${S.header.strip.length<2?'disabled':''} title="Remove">${ic('trash')}</button></div>`)).join('')}</div></div>
   <div class="card"><div class="hd"><h3>Main menu</h3><button type="button" class="btn btn-o btn-s" data-act="addmenu">${ic('plus')}Add link</button></div>
-    ${S.header.menu.map(([l,u],i) => `<div class="row"><span class="grip">${ic('grip')}</span><div class="f2" style="flex:1">${inp(l, `data-menu="${i}|0"`)}${inp(u, `data-menu="${i}|1"`)}</div><button type="button" class="btn btn-r btn-s" data-rmmenu="${i}">${ic('trash')}</button></div>`).join('')}</div>
+    ${S.header.menu.map(([l,u],i) => `<div class="row"><button type="button" class="btn btn-o btn-s" data-mmove="${i}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button type="button" class="btn btn-o btn-s" data-mmove="${i}" data-d="1" ${i===S.header.menu.length-1?'disabled':''} title="Move down">${ic('down')}</button><div class="f2" style="flex:1">${inp(l, `data-menu="${i}|0"`)}${inp(u, `data-menu="${i}|1"`)}</div><button type="button" class="btn btn-r btn-s" data-rmmenu="${i}">${ic('trash')}</button></div>`).join('')}</div>
   <div class="card"><div class="hd"><h3>Footer</h3></div><div class="bd f">
     ${field('About text', ta(S.footer.about, 'data-foot="about"'))}
     <div><label class="l">Contact details shown in the footer</label>
@@ -663,7 +711,7 @@ V.headerfooter = () => head(`Header &amp; Footer ${P2}`, 'Text and links shown a
     <div class="f3">${field('Facebook', inp(S.footer.fb,'data-foot="fb"'))}${field('Instagram', inp(S.footer.ig,'data-foot="ig"'))}${field('YouTube', inp(S.footer.yt,'data-foot="yt"'))}</div>
     ${field('Copyright line', inp(S.footer.copy,'data-foot="copy"'))}
   </div></div>
-  <div class="grid g3">${S.footer.cols.map(c => `<div class="card"><div class="hd"><h3>Column: ${esc(c.t)}</h3><button type="button" class="btn btn-o btn-s" data-act="soon" data-msg="Add footer link">${ic('plus')}</button></div>${c.links.map(([l,u]) => `<div class="row"><div class="tx"><b>${esc(l)}</b><small>${esc(u)}</small></div><button type="button" class="btn btn-o btn-s" data-act="soon" data-msg="Edit link">${ic('edit')}</button></div>`).join('')}</div>`).join('')}</div>
+  <div class="grid g3">${S.footer.cols.map((c,ci) => `<div class="card"><div class="hd"><h3>Column: ${esc(c.t)}</h3><button type="button" class="btn btn-o btn-s" data-fladd="${ci}" title="Add link">${ic('plus')}</button></div>${c.links.map(([l,u],li) => `<div class="row"><div class="tx"><b>${esc(l)}</b><small>${esc(u)}${linkWarn(u)}</small></div><button type="button" class="btn btn-o btn-s" data-fledit="${ci}|${li}" title="Edit">${ic('edit')}</button><button type="button" class="btn btn-r btn-s" data-flrm="${ci}|${li}" title="Remove">${ic('trash')}</button></div>`).join('') || '<div class="empty">No links.</div>'}</div>`).join('')}</div>
   </form>` + savebar();
 
 /* --- shipping --- */
@@ -794,6 +842,7 @@ function route(){
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [r, id] = [parts[0] || 'dashboard', parts[1] ? decodeURIComponent(parts[1]) : ''];
   const root = $('#root');
+  lastHash = location.hash; dirty = false;
   if(!authed){ root.innerHTML = loginView(); return; }
   const detail = {products:'product', orders:'order', customers:'customer', blog:'blogpost', pages:'page', notifications:'template'};
   const fn = id && detail[r] ? V[detail[r]] : V[r];
@@ -814,7 +863,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   const go = t.closest('[data-go]'); if(go && !t.closest('a,button,input,label')){ location.hash = go.dataset.go; return; }
   if(t.closest('#burger')){ $('#side').classList.toggle('open'); return; }
-  if(t.closest('#logout')){ authed = false; $('#root').innerHTML = ''; route(); return; }
+  if(t.closest('#logout')){ dirty = false; authed = false; $('#root').innerHTML = ''; route(); return; }
   const a = t.closest('[data-act]'); if(a){ e.preventDefault(); act(a.dataset.act, a); return; }
   let el;
   if(el = t.closest('[data-ptab]')){ pf.tab = el.dataset.ptab; rerender(); }
@@ -825,7 +874,7 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-fcat]')){ fcat = el.dataset.fcat; rerender(); }
   else if(el = t.closest('[data-rev]')){ const [i,s] = el.dataset.rev.split('|'); S.reviews[i].st = s; toast(s==='Approved'?'Review approved – now on the website':'Review hidden'); rerender(); }
   else if(el = t.closest('[data-rmimg]')){ const p = formProd(); if(p){ p.images.splice(+el.dataset.rmimg,1); keepForm(); } }
-  else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
+  else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); const sk = p.sizes[+el.dataset.rmsize].sku; if(S.orders.some(o => o.items.some(x => x.pid===p.id && x.sku===sk))) return toast(`${p.sizes[+el.dataset.rmsize].w} is in past orders, so it cannot be removed. Set its stock to 0 to stop selling it.`); p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
   else if(el = t.closest('[data-catmove]')){ const c = S.cats.find(x=>x.id===el.dataset.catmove), d = +el.dataset.d; const o = S.cats.find(x=>x.order===c.order+d); if(o){ o.order -= d; c.order += d; rerender(); } }
   else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } if(S.cats.some(x => x!==c && x.name.toLowerCase()===n.toLowerCase())){ toast(`A category called ${n} already exists`); return false; } c.name = n; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
   else if(el = t.closest('[data-catdel]')){ const c = S.cats.find(x=>x.id===el.dataset.catdel), n = S.products.filter(p=>p.cat===c.id).length;
@@ -838,7 +887,15 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-bedit]')){ editBanner(+el.dataset.bedit); }
   else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { const v = readFaq(m); if(!faqOk(v, f)) return false; Object.assign(f, v); toast('Question saved'); rerender(); }); }
   else if(el = t.closest('[data-fdel]')){ const f = S.faqs.find(x=>x.id==el.dataset.fdel); modal('Delete question?', `<p>“${esc(f.q)}” will be removed from the FAQ page.</p>`, () => { S.faqs = S.faqs.filter(x=>x!==f); toast('Question deleted'); rerender(); }, 'Delete'); }
-  else if(el = t.closest('[data-rmmenu]')){ S.header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
+  else if(el = t.closest('[data-rmstrip]')){ syncHF(); if(S.header.strip.length<2) return toast('Keep at least one message'); S.header.strip.splice(+el.dataset.rmstrip,1); rerender(); }
+  else if(el = t.closest('[data-fladd]')){ footerLink(+el.dataset.fladd); }
+  else if(el = t.closest('[data-fledit]')){ const [ci,li] = el.dataset.fledit.split('|').map(Number); footerLink(ci, li); }
+  else if(el = t.closest('[data-flrm]')){ const [ci,li] = el.dataset.flrm.split('|').map(Number), l = S.footer.cols[ci].links[li];
+    modal('Remove footer link?', `<p>“${esc(l[0])}” will be removed from the footer.</p>`, () => { syncHF(); S.footer.cols[ci].links.splice(li,1); toast('Link removed'); rerender(); }, 'Remove'); }
+  else if(el = t.closest('[data-fmove]')){ const f = S.faqs.find(x=>x.id==el.dataset.fmove), same = S.faqs.filter(x => x.c===f.c), o = same[same.indexOf(f) + (+el.dataset.d)];
+    if(o){ const a = S.faqs.indexOf(f), b = S.faqs.indexOf(o); [S.faqs[a], S.faqs[b]] = [S.faqs[b], S.faqs[a]]; rerender(); } }
+  else if(el = t.closest('[data-mmove]')){ syncMenu(); const i = +el.dataset.mmove, j = i + (+el.dataset.d); [S.header.menu[i], S.header.menu[j]] = [S.header.menu[j], S.header.menu[i]]; rerender(); }
+  else if(el = t.closest('[data-rmmenu]')){ syncMenu(); S.header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
   else if(el = t.closest('[data-rmslab]')){ if(S.ship.slabs.length<2) return toast('Keep at least one weight slab'); S.ship.slabs.splice(+el.dataset.rmslab,1); rerender(); }
   else if(el = t.closest('[data-var]')){ const b = document.querySelector('#tform [name=body]'); const p = b.selectionStart ?? b.value.length; b.value = b.value.slice(0,p) + el.dataset.var + b.value.slice(p); b.focus(); b.dispatchEvent(new Event('input',{bubbles:true})); }
 });
@@ -847,11 +904,13 @@ document.addEventListener('change', e => {
   if(t.id==='pcat'){ pf.cat = t.value; rerender(); }
   else if(d.osel){ t.checked ? of.sel.add(d.osel) : of.sel.delete(d.osel); rerender(); }
   else if(t.matches('[data-oselall]')){ document.querySelectorAll('[data-osel]').forEach(c => t.checked ? of.sel.add(c.dataset.osel) : of.sel.delete(c.dataset.osel)); rerender(); }
+  else if(t.id==='ocourier'){ const x = $('#oother'); x.style.display = t.value==='Other' ? '' : 'none'; if(t.value==='Other') x.focus(); }
   else if(t.id==='rperiod'){ rp = t.value; rerender(); }
   else if(t.id==='orange'){ of.range = t.value; rerender(); }
   else if(t.id==='ofrom' || t.id==='oto'){ of[t.id==='ofrom'?'from':'to'] = t.value; if(of.from && of.to && of.from > of.to){ toast('“From” date is after the “To” date'); } rerender(); }
   else if(t.id==='lowat'){ S.lowAt = Math.max(0, +t.value||0); rerender(); }
-  else if(d.catshow){ S.cats.find(c=>c.id===d.catshow).show = t.checked; toast(t.checked?'Category shown on the website':'Category hidden from the website'); }
+  else if(d.catshow){ const c = S.cats.find(c=>c.id===d.catshow), n = S.products.filter(p=>p.cat===c.id && p.status==='Published').length; c.show = t.checked;
+    toast(t.checked ? 'Category shown on the website' : `Category hidden – its ${n} published product${n===1?'':'s'} and menu links are hidden too`); rerender(); }
   else if(d.hon!==undefined){ S.home[+d.hon].on = t.checked; toast(t.checked?'Section shown on the home page':'Section hidden from the home page'); }
   else if(d.bon!==undefined){ S.banners[+d.bon].on = t.checked; toast(t.checked?'Slide shown':'Slide hidden'); }
   else if(d.fhome){ const f = S.faqs.find(x=>x.id==d.fhome);
@@ -881,14 +940,14 @@ document.addEventListener('input', e => {
   else if(t.closest('#tform')){ const f = $('#tform'); $('#tprev').innerHTML = tplPrev({subject:f.querySelector('[name=subject]').value, body:f.querySelector('[name=body]').value}); }
   else if(t.id==='gsearch'){ /* prototype: global search jumps to orders */ }
 });
-document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id==='gsearch'){ of.q = e.target.value; of.tab = 'All'; location.hash = '#/orders'; route(); } if(e.key==='Escape') document.querySelector('.modal')?.remove(); });
+document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id==='gsearch'){ const q = e.target.value.trim(); if(q) location.hash = '#/search/' + encodeURIComponent(q); } if(e.key==='Escape') document.querySelector('.modal')?.remove(); });
 function refocus(fn, id){ const el = document.getElementById(id), p = el.selectionStart; fn(); const n = document.getElementById(id); n.focus(); n.setSelectionRange(p,p); }
 
 /* product form helpers: keep typed values when the form is re-drawn */
 let draft = null;
 function formProd(){ const f = $('#pform'); if(!f) return null; if(!draft || draft.id!==f.dataset.id) draft = JSON.parse(JSON.stringify(f.dataset.id==='new' ? {id:'new', images:[], sizes:[]} : prod(f.dataset.id))); readProd(f, draft); return draft; }
 function readProd(f, p){
-  ['name','short','desc','ingredients','howto','storage','life','nutrition','fssai','video','seoTitle','seoDesc','status','cat','badge'].forEach(k => { const el = f.querySelector(`[name=${k}]`); if(el) p[k] = el.value; });
+  ['name','short','desc','ingredients','howto','storage','life','nutrition','fssai','video','seoTitle','seoDesc','status','cat','badge','slug'].forEach(k => { const el = f.querySelector(`[name=${k}]`); if(el) p[k] = el.value; });
   const fe = f.querySelector('[name=featured]'); if(fe) p.featured = fe.checked;
   p.sizes = [...f.querySelectorAll('tr[data-k]')].map(tr => ({w:tr.querySelector('[name=w]').value, g:+tr.querySelector('[name=g]').value, mrp:+tr.querySelector('[name=mrp]').value, price:+tr.querySelector('[name=price]').value, sku:tr.querySelector('[name=sku]').value, stock:+tr.querySelector('[name=stock]').value}));
 }
@@ -913,6 +972,15 @@ function prodError(p){
     own.add(sku);
   }
   if(new Set(p.sizes.map(s => s.w.trim().toLowerCase())).size !== p.sizes.length) return 'Two pack sizes have the same name';
+  /* pack sizes in past orders are linked by SKU: they cannot be removed or get a new SKU */
+  const kept = new Set(p.sizes.map(s => s.sku.trim().toUpperCase()));
+  const lost = [...new Set(S.orders.flatMap(o => o.items.filter(x => x.pid===p.id).map(x => x.sku)))].find(k => !kept.has(k));
+  if(lost) return `SKU ${lost} is in past orders, so it must stay. Set its stock to 0 to stop selling it.`;
+  if(p.status==='Published' && !p.images.length) return 'Add at least one image before publishing';
+  const sl = (p.slug || '').trim() || slug(p.name); p.slug = sl;
+  if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sl)) return 'URL: small letters, numbers and dashes only';
+  if(S.products.some(x => x.id!==p.id && (x.slug || slug(x.name))===sl)) return 'Another product already uses this URL';
+  if(p.video.trim() && !ytId(p.video)) return 'Video: paste a YouTube link (youtube.com/watch?v=… or youtu.be/…)';
   return '';
 }
 /* packs of a product in this month's paid orders (cancelled and refunded left out) */
@@ -955,14 +1023,16 @@ function act(a, el){
     case 'addsize': { const p = formProd(); p.sizes.push({w:'', g:0, mrp:0, price:0, sku:'', stock:0}); keepForm(); break; }
     case 'delprod': { const p = prod($('#pform').dataset.id); const n = inOrders(p.id);
       if(n) modal('Archive product?', `<p><b>${esc(p.name)}</b> is in ${n} order${n>1?'s':''}, so it cannot be deleted.</p><p class="hint" style="margin-top:8px">Archiving hides it from the website and keeps it for past orders, invoices and reports. You can restore it later by setting the status back to Published.</p>`,
-        () => { p.status = 'Archived'; p.featured = false; draft = null; toast('Product archived'); location.hash = '#/products'; }, 'Archive');
-      else modal('Delete product?', `<p><b>${esc(p.name)}</b> has no orders and will be deleted permanently.</p>`, () => { S.products = S.products.filter(x=>x!==p); draft = null; toast('Product deleted'); location.hash = '#/products'; }, 'Delete');
+        () => { dirty = false; p.status = 'Archived'; p.featured = false; draft = null; toast('Product archived'); location.hash = '#/products'; }, 'Archive');
+      else modal('Delete product?', `<p><b>${esc(p.name)}</b> has no orders and will be deleted permanently.</p>`, () => { dirty = false; S.products = S.products.filter(x=>x!==p); draft = null; toast('Product deleted'); location.hash = '#/products'; }, 'Delete');
       break; }
     case 'save': save(page); break;
-    case 'saveorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const st = $('#ostatus').value, co = $('#ocourier').value, tr = $('#otrack').value.trim();
+    case 'saveorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const st = $('#ostatus').value, tr = $('#otrack').value.trim(); let co = $('#ocourier').value;
+      if(co==='Other'){ co = $('#oother').value.trim(); if(!co) return toast('Type the courier name'); }
       if(FLOW.indexOf(st) < FLOW.indexOf(o.status)) return toast('Status cannot go backwards');
       if(['Shipped','Delivered'].includes(st) && (!co || !tr)) return toast(`Add the courier and tracking number to mark it ${st}`);
       if(st===o.status && co===o.courier && tr===o.tracking) return toast('No changes');
+      FLOW.slice(1, FLOW.indexOf(st)+1).forEach(x => { if(!o.hist[x]) o.hist[x] = now(); });   /* a skipped step gets the same time */
       Object.assign(o, {status:st, courier:co, tracking:tr}); toast(`Order #${o.id} updated to ${st}`); refreshShell(); break; }
     case 'saveprofile': { const n = $('#pname').value.trim(), em = $('#pemail').value.trim();
       if(!n) return toast('Enter your name'); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Check the email address');
@@ -976,7 +1046,7 @@ function act(a, el){
     case 'bulkslips': slipsModal(S.orders.filter(o => of.sel.has(o.id))); break;
     case 'bulkpack': { const picked = S.orders.filter(o => of.sel.has(o.id)); const ok = picked.filter(o => o.status==='Pending');
       if(!ok.length) return toast('None of the selected orders is Pending');
-      ok.forEach(o => o.status = 'Packed'); of.sel.clear();
+      ok.forEach(o => { o.status = 'Packed'; o.hist.Packed = now(); }); of.sel.clear();
       toast(`${ok.length} order${ok.length>1?'s':''} marked Packed` + (picked.length>ok.length ? ` · ${picked.length-ok.length} skipped (not Pending)` : '')); refreshShell(); break; }
     case 'oneslip': slipsModal([S.orders.find(x=>x.id===location.hash.split('/')[2])]); break;
     case 'addnote': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const v = $('#onote').value.trim(); if(!v) return toast('Type a note first');
@@ -990,84 +1060,116 @@ function act(a, el){
         (refund ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="restock"><span>The items came back to us. Add them back to stock: ${list}.</span></label>`
                 : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`),
         m => { const back = !refund || m.querySelector('#restock').checked;
-          if(back) o.items.forEach(x => { const s = pv(x.pid).sizes.find(s=>s.w===x.w); if(s) s.stock += x.qty; });
-          Object.assign(o, {status:refund?'Refunded':'Cancelled', pay:'Refunded', restocked:back});
-          toast(`Order ${o.status.toLowerCase()}${back?' – stock added back':''}`); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
+          const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x); if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+x.qty, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); s.stock += x.qty; } else missed.push(`${pv(x.pid).name} ${x.w}`); });
+          Object.assign(o, {status:refund?'Refunded':'Cancelled', pay:'Refunded', restocked:back, refund:{id:'rfnd_'+Date.now().toString(36).toUpperCase(), d:now(), amount:o.total}}); o.hist[o.status] = o.refund.d;
+          toast(`Order ${o.status.toLowerCase()}` + (!back ? '' : missed.length ? ` – stock added back, except ${missed.join(', ')} (no longer on sale)` : ' – stock added back')); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
     case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } if(catNameTaken(n)){ toast(`A category called ${n} already exists`); return false; } S.tax.rates.push({cat:slug(n), hsn:'', rate:5}); S.cats.push({id:slug(n), name:n, tag:m.querySelector('[name=tag]').value, desc:m.querySelector('[name=desc]').value, img:'img/cat-herbal-700.webp', show:true, order:S.cats.length+1}); toast('Category added. Set its GST rate under Tax & GST.'); rerender(); }); break;
     case 'addcoupon': modal('Create coupon', couponForm({code:'', desc:'', type:'Percentage', value:10, min:0, limit:'1 per customer', from:'2026-12-07', to:'2026-12-31', active:true, used:0}), m => { const c = readCoupon(m), err = couponError(c); if(err){ toast(err); return false; } S.coupons.unshift({...c, used:0}); toast('Coupon created'); rerender(); }); break;
     case 'addfaq': modal('Add question', faqForm({c:fcat==='All'?S.faqCats[0]:fcat, q:'', a:'', on:true, home:false}), m => { const f = readFaq(m); if(!faqOk(f)) return false; S.faqs.push({...f, id:Date.now()}); toast('Question added'); rerender(); }); break;
     case 'faqcats': listModal('FAQ categories', S.faqCats, c => S.faqs.filter(f=>f.c===c).length, 'question'); break;
     case 'blogcats': listModal('Blog categories', S.blogCats, c => S.blogs.filter(b=>b.cat===c).length, 'post'); break;
-    case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
-    case 'addmenu': S.header.menu.push(['New link','/']); rerender(); break;
+    case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { dirty = false; S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
+    case 'addstrip': syncHF(); if(S.header.strip.length>=6) return toast('Up to 6 messages'); S.header.strip.push(''); rerender(); break;
+    case 'addmenu': syncMenu(); S.header.menu.push(['','']); rerender(); break;
     case 'addslab': { const l = S.ship.slabs[S.ship.slabs.length-1]; S.ship.slabs.push([l[1]+1, l[1]+1000, l[2]+40]); rerender(); break; }
   }
 }
+/* footer links: pick a page of the site, or type an address */
+const linkTargets = () => [['home.html','Home'],['category.html','Shop all'],['blog.html','Blog'],['faq.html','FAQ'],['account.html','My account'],['account.html#orders','Track order'],
+  ...S.pages.map(p => [p.slug, 'Page: '+p.title]), ...S.cats.map(c => ['category.html?c='+c.id, 'Category: '+c.name])];
+const linkWarn = u => { const p = S.pages.find(x => x.slug===u), c = S.cats.find(x => 'category.html?c='+x.id===u);
+  return p && p.status!=='Published' ? ' · <span style="color:var(--gold)">page is a draft, link hidden</span>' : c && !c.show ? ' · <span style="color:var(--gold)">category hidden, link hidden</span>' : ''; };
+function footerLink(ci, li){
+  const c = S.footer.cols[ci], cur = li===undefined ? ['',''] : c.links[li], known = linkTargets().some(([u]) => u===cur[1]);
+  const m = modal(li===undefined ? `Add link to “${esc(c.t)}”` : 'Edit footer link', `<div class="f">${field('Link text', inp(cur[0],'name="l"'))}
+    ${field('Goes to', sel([...linkTargets(), ['__custom','Other address…']], known ? cur[1] : cur[1] ? '__custom' : 'home.html', 'name="to"'))}
+    <div id="flcustom" style="${known || !cur[1] ? 'display:none' : ''}">${field('Address', inp(known ? '' : cur[1],'name="u" placeholder="https://… or a page address"'))}</div></div>`,
+    m => { const l = m.querySelector('[name=l]').value.trim(), to = m.querySelector('[name=to]').value, u = to==='__custom' ? m.querySelector('[name=u]').value.trim() : to;
+      if(!l){ toast('Enter the link text'); return false; } if(!u){ toast('Enter the address'); return false; }
+      if(li===undefined) c.links.push([l,u]); else c.links[li] = [l,u]; toast('Footer link saved'); syncHF(); rerender(); });
+  m.querySelector('[name=to]').addEventListener('change', e => m.querySelector('#flcustom').style.display = e.target.value==='__custom' ? '' : 'none');
+}
+/* keep what was typed in the strip and menu rows before they are re-drawn */
+function syncHF(){ document.querySelectorAll('[data-strip]').forEach(i => S.header.strip[+i.dataset.strip] = i.value); syncMenu(); }
+/* keep what was typed in the menu rows before they are re-drawn */
+function syncMenu(){ document.querySelectorAll('[data-menu]').forEach(i => { const [r,c] = i.dataset.menu.split('|'); S.header.menu[r][c] = i.value; }); }
 function listModal(title, arr, used, noun){
   const draw = () => arr.map((c,i) => `<div class="row" style="padding:8px 0"><div class="tx"><b>${esc(c)}</b><small>${used(c)} ${noun}${used(c)===1?'':'s'}</small></div><button class="btn btn-r btn-s" data-li="${i}">${ic('trash')}</button></div>`).join('') + `<div style="display:flex;gap:8px;margin-top:12px"><input class="in" id="newli" placeholder="New category"><button class="btn btn-g" data-liadd>Add</button></div>`;
   const m = modal(title, `<div id="lim">${draw()}</div>`, () => { rerender(); }, 'Done');
   m.addEventListener('click', e => { const d = e.target.closest('[data-li]'); if(d){ const c = arr[+d.dataset.li], n = used(c); if(n) return toast(`${n} ${noun}${n>1?'s':''} use “${c}”. Move them to another category first.`); if(arr.length<2) return toast('Keep at least one category'); arr.splice(+d.dataset.li,1); m.querySelector('#lim').innerHTML = draw(); } if(e.target.closest('[data-liadd]')){ const v = m.querySelector('#newli').value.trim(); if(v && arr.some(x=>x.toLowerCase()===v.toLowerCase())) return toast(`“${v}” already exists`); if(v){ arr.push(v); m.querySelector('#lim').innerHTML = draw(); } } });
 }
 function save(page){
-  if(page==='products'){ const p = formProd(); const err = prodError(p); if(err) return toast(err);
+  const was = dirty; dirty = false; const fail = m => { dirty = was; toast(m); };   /* a failed check keeps the page "unsaved" */
+  if(page==='products'){ const p = formProd(); const err = prodError(p); if(err) return fail(err);
     if(p.id==='new'){ p.id = slug(p.name)+'-'+Date.now().toString(36); if(!p.images.length) p.images = [catImg(p.cat)]; S.products.unshift(p); }
     else S.products[S.products.findIndex(x=>x.id===p.id)] = p;
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
-  if(page==='inventory'){ let n = 0; document.querySelectorAll('[data-stk][data-dirty]').forEach(i => { const [id,k] = i.dataset.stk.split('|'); prod(id).sizes[k].stock = Math.max(0, +i.value||0); n++; }); toast(n ? `Stock updated for ${n} pack size${n>1?'s':''}` : 'No changes'); rerender(); return; }
-  if(page==='blog'){ const f = $('#bform'); const v = n => f.querySelector(`[name=${n}]`).value; if(!v('title').trim()) return toast('Enter a title');
+  if(page==='inventory'){ const ch = [...document.querySelectorAll('[data-stk][data-dirty]')].map(i => { const [id,k] = i.dataset.stk.split('|'); return {i, p:prod(id), s:prod(id).sizes[k]}; }).filter(x => +x.i.value !== x.s.stock);
+    if(!ch.length){ toast('No changes'); return; }
+    if(ch.some(x => !Number.isInteger(+x.i.value) || +x.i.value < 0)) return fail('Stock must be 0 or a whole number');
+    const reason = $('#stkreason').value; if(!reason) return fail('Choose the reason for the change');
+    ch.forEach(x => { S.stockLog.unshift({d:now(), pid:x.p.id, w:x.s.w, from:x.s.stock, to:+x.i.value, reason}); x.s.stock = +x.i.value; });
+    toast(`Stock updated for ${ch.length} pack size${ch.length>1?'s':''} (${reason.toLowerCase()})`); rerender(); return; }
+  if(page==='blog'){ const f = $('#bform'); const v = n => f.querySelector(`[name=${n}]`).value; if(!v('title').trim()) return fail('Enter a title');
     const data = {title:v('title'), short:v('short'), body:v('body'), points:v('points'), quote:v('quote'), status:v('status'), date:v('date'), cat:v('cat'), meta:v('meta').trim(), slug:slug(v('slug') || v('title'))};
-    if(!data.date) return toast('Choose the publish date');
-    if(S.blogs.some(b => b.id!==f.dataset.id && (b.slug||b.id)===data.slug)) return toast('Another post already uses this URL. Change the title or the URL.');
+    if(!data.date) return fail('Choose the publish date');
+    if(S.blogs.some(b => b.id!==f.dataset.id && (b.slug||b.id)===data.slug)) return fail('Another post already uses this URL. Change the title or the URL.');
     if(f.dataset.id==='new') S.blogs.unshift({...data, id:data.slug, img:'img/1792130910504-900.webp'}); else Object.assign(S.blogs.find(b=>b.id===f.dataset.id), data);
-    toast(data.status==='Published' ? 'Post published' : 'Draft saved'); location.hash = '#/blog'; return; }
+    toast(data.status!=='Published' ? 'Draft saved' : data.date > ymd(TODAY) ? `Post scheduled: it goes live on ${fmtD(new Date(data.date))}` : 'Post published'); location.hash = '#/blog'; return; }
   if(page==='pages'){ const f = $('#pgform'); const p = S.pages.find(x=>x.id===f.dataset.id); const v = n => f.querySelector(`[name=${n}]`).value.trim(); const sl = v('slug').toLowerCase();
-    if(!v('title')) return toast('Enter the page title');
-    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sl)) return toast('URL: small letters, numbers and dashes only, e.g. about-us');
-    if(S.pages.some(x => x!==p && x.slug===sl)) return toast('Another page already uses this URL');
+    if(!v('title')) return fail('Enter the page title');
+    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sl)) return fail('URL: small letters, numbers and dashes only, e.g. about-us');
+    if(S.pages.some(x => x!==p && x.slug===sl)) return fail('Another page already uses this URL');
     if(sl!==p.slug) S.footer.cols.forEach(c => c.links.forEach(l => { if(l[1]===p.slug) l[1] = sl; }));
     Object.assign(p, {title:v('title'), body:f.querySelector('[name=body]').value, status:v('status'), slug:sl, meta:v('meta')});
     if(p.status==='Draft' && S.footer.cols.some(c => c.links.some(l => l[1]===sl))){ p.updated = '2026-12-07'; toast('Page saved as Draft – its footer link is hidden until you publish it'); location.hash = '#/pages'; return; } p.updated = '2026-12-07'; toast('Page saved'); location.hash = '#/pages'; return; }
-  if(page==='notifications' && $('#tform')){ const f = $('#tform'), t = S.tpl.find(x=>x.k===f.dataset.k); t.subject = f.querySelector('[name=subject]').value; t.body = f.querySelector('[name=body]').value; toast('Message saved'); location.hash = '#/notifications'; return; }
+  if(page==='notifications' && $('#tform')){ const f = $('#tform'), t = S.tpl.find(x=>x.k===f.dataset.k);
+    const txt = f.querySelector('[name=subject]').value + ' ' + f.querySelector('[name=body]').value, bad = (txt.match(/{[^}]*}/g) || []).filter(v => !VARS.includes(v));
+    if(bad.length) return fail(`Unknown field ${bad[0]}. Use one of the fields below the message.`);
+    if(!f.querySelector('[name=subject]').value.trim()) return fail('Enter the subject'); t.subject = f.querySelector('[name=subject]').value; t.body = f.querySelector('[name=body]').value; toast('Message saved'); location.hash = '#/notifications'; return; }
   if(page==='notifications' && $('#nform')){ const f = $('#nform'), n = {}; f.querySelectorAll('[data-n]').forEach(i => n[i.dataset.n] = i.value.trim()); f.querySelectorAll('[data-nb]').forEach(i => n[i.dataset.nb] = i.checked);
-    if(!n.fromName) return toast('Enter the “From” name');
-    for(const k of ['fromEmail','replyTo','adminEmail']) if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n[k])) return toast(`Check the email address: ${n[k]||'(empty)'}`);
-    if(n.waOn && n.waProvider==='Not connected') return toast('Choose the WhatsApp provider, or turn WhatsApp messages off');
+    if(!n.fromName) return fail('Enter the “From” name');
+    for(const k of ['fromEmail','replyTo','adminEmail']) if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n[k])) return fail(`Check the email address: ${n[k]||'(empty)'}`);
+    if(n.waOn && n.waProvider==='Not connected') return fail('Choose the WhatsApp provider, or turn WhatsApp messages off');
     if(n.waProvider==='Not connected') n.waProvider = '';
     Object.assign(S.notify, n);
     f.querySelectorAll('[data-tch]').forEach(i => { const [k,ch] = i.dataset.tch.split('|'); S.tpl.find(t=>t.k===k)[ch] = i.checked; });
     if(!S.notify.waOn) S.tpl.forEach(t => t.wa = false);
     toast('Notification settings saved'); rerender(); return; }
   if(page==='gateway'){ const f = $('#gwform'), v = n => f.querySelector(`[name=${n}]`); const p = {provider:v('provider').value, mode:v('mode').value, keyId:v('keyId').value.trim(), upi:v('upi').checked, cards:v('cards').checked, nb:v('nb').checked, wallets:v('wallets').checked};
-    if(p.mode==='Live' && !p.keyId) return toast('Enter the live Key ID before switching to Live mode');
-    if(p.provider==='Razorpay' && p.keyId && !p.keyId.startsWith(p.mode==='Live'?'rzp_live_':'rzp_test_')) return toast(`A Razorpay ${p.mode} key starts with ${p.mode==='Live'?'rzp_live_':'rzp_test_'}`);
-    if(!(p.upi||p.cards||p.nb||p.wallets)) return toast('Turn on at least one payment method');
+    if(p.mode==='Live' && !p.keyId) return fail('Enter the live Key ID before switching to Live mode');
+    if(p.provider==='Razorpay' && p.keyId && !p.keyId.startsWith(p.mode==='Live'?'rzp_live_':'rzp_test_')) return fail(`A Razorpay ${p.mode} key starts with ${p.mode==='Live'?'rzp_live_':'rzp_test_'}`);
+    if(!(p.upi||p.cards||p.nb||p.wallets)) return fail('Turn on at least one payment method');
     Object.assign(S.pay, p); toast(`Gateway saved – ${p.provider}, ${p.mode} mode`); rerender(); return; }
   if(page==='tax'){ const f = $('#taxform'), v = n => f.querySelector(`[name=${n}]`); const x = {registered:v('registered').checked, gstin:v('gstin').value.trim().toUpperCase(), legal:v('legal').value.trim(), state:v('state').value, inclusive:v('inclusive').checked, prefix:v('prefix').value.trim()};
-    if(x.registered && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(x.gstin)) return toast('GSTIN has 15 characters, e.g. 33ABCDE1234F1Z5');
-    if(x.registered && !x.legal) return toast('Enter the legal business name, as on the GST certificate');
-    if(!x.prefix) return toast('Enter an invoice number prefix');
+    if(x.registered && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(x.gstin)) return fail('GSTIN has 15 characters, e.g. 33ABCDE1234F1Z5');
+    const code = {'Tamil Nadu':'33','Karnataka':'29','Kerala':'32','Puducherry':'34','Andhra Pradesh':'37','Telangana':'36'}[x.state];
+    if(x.registered && x.gstin.slice(0,2)!==code) return fail(`GSTIN for ${x.state} starts with ${code}. Check the GSTIN or the State.`);
+    if(x.registered && !x.legal) return fail('Enter the legal business name, as on the GST certificate');
+    if(!x.prefix) return fail('Enter an invoice number prefix');
     const hsn = [...f.querySelectorAll('[data-hsn]')].map(i => i.value.trim()); const bad = hsn.findIndex(h => h && !/^\d{4,8}$/.test(h));
-    if(bad>=0) return toast(`${catName(S.tax.rates[bad].cat)}: HSN code has 4 to 8 digits`);
-    if(x.registered && hsn.some(h => !h)) return toast('Enter the HSN code for every category');
+    if(bad>=0) return fail(`${catName(S.tax.rates[bad].cat)}: HSN code has 4 to 8 digits`);
+    if(x.registered && hsn.some(h => !h)) return fail('Enter the HSN code for every category');
     Object.assign(S.tax, x); S.tax.rates.forEach((r,i) => { r.hsn = hsn[i]; r.rate = +f.querySelector(`[data-rate="${i}"]`).value; }); toast('Tax settings saved'); rerender(); return; }
   if(page==='seo'){ const f = $('#seoform'), x = {}; f.querySelectorAll('[data-seo]').forEach(i => x[i.dataset.seo] = i.value.trim()); f.querySelectorAll('[data-seob]').forEach(i => x[i.dataset.seob] = i.checked);
-    if(!x.title) return toast('Enter the site title');
-    if(x.ga && !/^G-[A-Z0-9]{6,12}$/i.test(x.ga)) return toast('Google Analytics 4 ID looks like G-XXXXXXXXXX');
-    if(x.pixel && !/^\d{15,16}$/.test(x.pixel)) return toast('Meta Pixel ID has 15 or 16 digits');
+    if(!x.title) return fail('Enter the site title');
+    if(x.ga && !/^G-[A-Z0-9]{6,12}$/i.test(x.ga)) return fail('Google Analytics 4 ID looks like G-XXXXXXXXXX');
+    if(x.pixel && !/^\d{15,16}$/.test(x.pixel)) return fail('Meta Pixel ID has 15 or 16 digits');
     Object.assign(S.seo, x); f.querySelectorAll('[data-seop]').forEach(i => S.seo.pages[+i.dataset.seop][2] = i.value.trim());
     toast(x.title.length>60 || x.desc.length>160 ? 'Saved. Note: Google may cut titles over 60 or descriptions over 160 characters.' : 'SEO settings saved'); rerender(); return; }
-  if(page==='shipping'){ const f = $('#shform'), v = n => f.querySelector(`[name=${n}]`); const err = slabError(S.ship.slabs); if(err) return toast(err);
-    if(!(S.ship.free >= 0)) return toast('Enter the free-shipping amount');
-    const pin = v('fromPin').value.trim(); if(pin && !/^[1-9]\d{5}$/.test(pin)) return toast('PIN code has 6 digits');
-    if(!v('days').value.trim()) return toast('Enter the delivery time shown to customers');
+  if(page==='shipping'){ const f = $('#shform'), v = n => f.querySelector(`[name=${n}]`); const err = slabError(S.ship.slabs); if(err) return fail(err);
+    if(!(S.ship.free >= 0)) return fail('Enter the free-shipping amount');
+    const pin = v('fromPin').value.trim(); if(pin && !/^[1-9]\d{5}$/.test(pin)) return fail('PIN code has 6 digits');
+    if(!v('days').value.trim()) return fail('Enter the delivery time shown to customers');
     Object.assign(S.ship, {fromPin:pin, days:v('days').value.trim(), pinCheck:v('pinCheck').checked}); toast('Shipping saved'); rerender(); return; }
   if(page==='store'){ const m = {}; document.querySelectorAll('[data-st]').forEach(i => m[i.dataset.st] = i.value.trim()); document.querySelectorAll('[data-stb]').forEach(i => m[i.dataset.stb] = i.checked);
-    if(!m.name) return toast('Enter the store name');
-    if(m.waButton && !m.wa) return toast('Enter the WhatsApp number, or turn off the chat button');
-    if(m.fssai && !/^\d{14}$/.test(m.fssai)) return toast('FSSAI licence number has 14 digits');
-    if(m.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email)) return toast('Check the email address');
+    if(!m.name) return fail('Enter the store name');
+    if(m.waButton && !m.wa) return fail('Enter the WhatsApp number, or turn off the chat button');
+    if(m.fssai && !/^\d{14}$/.test(m.fssai)) return fail('FSSAI licence number has 14 digits');
+    if(m.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email)) return fail('Check the email address');
     Object.assign(S.store, m); toast('Store details saved – website, emails and invoices now use them'); return; }
-  if(page==='headerfooter'){ if([...document.querySelectorAll('[data-menu]')].some(i => !i.value.trim())) return toast('Every menu link needs a name and an address');
+  if(page==='headerfooter'){ if([...document.querySelectorAll('[data-menu]')].some(i => !i.value.trim())) return fail('Every menu link needs a name and an address');
+    if([...document.querySelectorAll('[data-strip]')].some(i => !i.value.trim())) return fail('Fill in or remove the empty strip message');
     document.querySelectorAll('[data-strip]').forEach(i => S.header.strip[+i.dataset.strip] = i.value); document.querySelectorAll('[data-menu]').forEach(i => { const [r,c] = i.dataset.menu.split('|'); S.header.menu[r][c] = i.value; }); document.querySelectorAll('[data-foot]').forEach(i => S.footer[i.dataset.foot] = i.value); toast('Header & footer saved'); rerender(); return; }
   toast('Saved');
 }
@@ -1088,10 +1190,19 @@ let demoTimer;
 /* prototype only: one sample order arrives 30 seconds after login, to show the alert */
 function scheduleDemoOrder(){ clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(!authed) return;
   const p = S.products[4], s = p.sizes[0];
-  const o = {id:'MG10249', cust:'C1002', addr:cust('C1002').addr, coupon:'', items:[{pid:p.id, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:new Date(2026,11,7,16,5),
+  const o = {id:'MG10249', cust:'C1002', addr:cust('C1002').addr, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:new Date(2026,11,7,16,5), hist:{Pending:new Date(2026,11,7,16,5)},
     status:'Pending', pay:'Paid', method:'UPI', txn:'pay_DEMO10249', courier:'', tracking:'', cnote:'', notes:[]};
   priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); s.stock = Math.max(0, s.stock-2); newOrderAlert(o); } }, 30000); }
 
-window.addEventListener('hashchange', () => { draft = null; route(); });
+/* unsaved changes: typing in an edit form marks the page; leaving it asks first */
+let dirty = false, lastHash = location.hash, skipGuard = false;
+const markDirty = e => { const t = e.target; if(t.closest('#page form, #tform') || (t.dataset && t.dataset.stk)) dirty = true; };
+document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
+window.addEventListener('beforeunload', e => { if(dirty && authed){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('hashchange', () => {
+  if(skipGuard){ skipGuard = false; return; }
+  if(dirty && authed){ const to = location.hash; skipGuard = true; location.hash = lastHash;
+    modal('Leave without saving?', '<p>You changed this page but did not save. If you leave now, the changes are lost.</p>', () => { dirty = false; location.hash = to; }, 'Leave without saving'); return; }
+  draft = null; route(); });
 route();
 })();
