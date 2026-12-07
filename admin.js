@@ -147,6 +147,15 @@ S.faqs = MG.FAQS.map((f,i) => ({id:i+1, c:f.c, q:f.q, a:f.a, home:!!f.home, on:t
 S.pages = [['about','About Us'],['contact','Contact Us'],['privacy','Privacy Policy'],['terms','Terms & Conditions'],['refund','Refund Policy'],['shipping','Shipping Policy']]
   .map(([id,t],i) => ({id, title:t, slug:id==='about'?'about-us':id==='contact'?'contact-us':id+'-policy', status:'Published', updated:`2026-12-0${1+i%5}`,
     body:`${t} content goes here. The client supplies the text; the admin can edit it at any time without a developer.`}));
+S.home = [
+  {k:'banners', name:'Banner slider', title:'5 slides', on:true, link:'#/banners', note:'2 slides of three cards + 3 full banners'},
+  {k:'cats', name:'Shop by Category', title:'Shop by Category', on:true, link:'#/categories', note:'Categories in the order set under Categories'},
+  {k:'products', name:'Our Products', title:'Our Products', on:true, link:'#/products', note:'Products with “Show on homepage” ticked', count:8},
+  {k:'why', name:'Why Magithi', title:'Why we do it the old way', on:true, link:'', note:'Text and 4 points', text:'We make every product in small batches, the way our grandmothers did: sun-dried, stone-ground and with nothing added.', points:['100% natural','No added chemicals','Small batches','FSSAI registered'].join('\n')},
+  {k:'reviews', name:'Customer reviews', title:'What Our Customers Say', on:true, link:'#/reviews', note:'Approved reviews only', count:6},
+  {k:'blog', name:'Latest from Our Blog', title:'Latest from Our Blog', on:true, link:'#/blog', note:'Latest 3 published posts, automatic', count:3},
+  {k:'faq', name:'FAQ', title:'Frequently Asked Questions', on:true, link:'#/faq', note:'Questions with “Homepage” ticked (up to 5)'},
+  {k:'fssai', name:'FSSAI strip', title:'FSSAI registered', on:true, link:'#/store', note:'Licence number from Store details'}];
 S.header = {strip:['Get 5% OFF on your first order','Free Shipping Above ₹800','100% Natural','No Added Chemicals'],
   menu:[['Home','home.html'],['Shop All','category.html'],['Health Mix','category.html?c=health-mix'],['Herbal Powders','category.html?c=herbal'],['Blog','blog.html'],['FAQ','faq.html']]};
 S.footer = {about:'Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.',
@@ -184,7 +193,7 @@ const NAV = [
   ['Overview', [['dashboard','Dashboard','dash'],['reports','Reports','chart',1]]],
   ['Catalog', [['products','Products','box'],['categories','Categories','grid'],['inventory','Inventory','layers']]],
   ['Sales', [['orders','Orders','cart'],['customers','Customers','users'],['payments','Payments','card'],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1]]],
-  ['Website content', [['banners','Homepage banners','image',1],['blog','Blog','pen',1],['faq','FAQ','help',1],['pages','Pages','doc',1],['headerfooter','Header & Footer','layout',1]]],
+  ['Website content', [['homepage','Home page','layout',1],['banners','Homepage banners','image',1],['blog','Blog','pen',1],['faq','FAQ','help',1],['pages','Pages','doc',1],['headerfooter','Header & Footer','layout',1]]],
   ['Settings', [['shipping','Shipping','truck'],['tax','Tax & GST','percent',1],['gateway','Payment gateway','wallet'],['notifications','Notifications & emails','bell',1],['seo','SEO','globe'],['store','Store details','store'],['account','Admin account','lock']]]
 ];
 let authed = false;
@@ -538,9 +547,19 @@ V.faq = () => {
 };
 const faqForm = f => `<div class="f">${field('Category', sel(S.faqCats, f.c, 'name="c"'))}${field('Question', inp(f.q,'name="q"'))}${field('Answer', ta(f.a,'name="a"'))}${swRow('Published','',f.on,'name="on"')}${swRow('Show on homepage','Up to 5 questions',f.home,'name="home"')}</div>`;
 
+/* --- home page sections (P2) --- */
+V.homepage = () => head(`Home page ${P2}`, 'Choose which sections show on the home page, their order and their headings. The content of each section is managed on its own screen.', `<a class="btn btn-o" href="home.html" target="_blank">${ic('eye')}View home page</a>`) +
+  `<div class="card">${S.home.map((h,i) => `<div class="row"><span class="grip">${ic('grip')}</span><span class="p2" style="background:var(--g1);color:var(--g8);border-color:var(--g1)">${i+1}</span>
+    <div class="tx"><b>${esc(h.name)}</b><small>Heading: “${esc(h.title)}” · ${esc(h.note)}</small></div>
+    <button class="btn btn-o btn-s" data-hmove="${i}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button class="btn btn-o btn-s" data-hmove="${i}" data-d="1" ${i===S.home.length-1?'disabled':''} title="Move down">${ic('down')}</button>
+    <span class="small muted">Show</span>${tg(h.on, `data-hon="${i}"`)}<button class="btn btn-o btn-s" data-hedit="${i}">${ic('edit')}Edit</button>${h.link?`<a class="btn btn-o btn-s" href="${h.link}">Manage</a>`:''}</div>`).join('')}</div>
+  <div class="note green" style="margin-top:16px">${ic('info')}<span>Header (top strip and menu) and footer are edited under <a href="#/headerfooter">Header &amp; Footer</a>. Page title and description for Google: <a href="#/seo">SEO</a>.</span></div>`;
+const homeForm = h => `<div class="f">${field('Section heading', inp(h.title,'name="title"'))}${h.count!==undefined?field('How many items to show', sel(['3','4','6','8','12'], String(h.count), 'name="count"')):''}${h.text!==undefined?field('Text', ta(h.text,'name="text"'))+field('Points <em>(one per line)</em>', ta(h.points,'name="points"')):''}${h.k==='banners'?'<div class="note">Slides are edited under Homepage banners.</div>':''}</div>`;
+
 /* --- pages (P2 editing) --- */
 V.pages = () => head(`Pages ${P2}`, 'Edit the text of the information pages. The pages themselves are part of Phase 1; editing them from Admin is Phase 2.') +
   `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Page</th><th>URL</th><th>Last updated</th><th>Status</th><th></th></tr></thead><tbody>
+  <tr class="click" data-go="#/homepage"><td><b>Home page</b><br><small class="muted">Sections, order and headings</small></td><td class="muted">/</td><td class="muted">7 Dec 2026</td><td>${pill('Published','green')}</td><td class="r"><span class="lnk">Edit</span></td></tr>
   ${S.pages.map(p => `<tr class="click" data-go="#/pages/${p.id}"><td><b>${esc(p.title)}</b></td><td class="muted">/${p.slug}</td><td class="muted">${fmtD(new Date(p.updated))}</td><td>${pill(p.status, stCls(p.status))}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('')}
   </tbody></table></div></div>`;
 V.page = id => { const p = S.pages.find(x => x.id===id); if(!p) return head('Page not found');
@@ -710,6 +729,8 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-catmove]')){ const c = S.cats.find(x=>x.id===el.dataset.catmove), d = +el.dataset.d; const o = S.cats.find(x=>x.order===c.order+d); if(o){ o.order -= d; c.order += d; rerender(); } }
   else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { c.name = m.querySelector('[name=name]').value; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
   else if(el = t.closest('[data-cpedit]')){ const c = S.coupons[+el.dataset.cpedit]; modal('Edit coupon', couponForm(c), m => { Object.assign(c, readCoupon(m)); toast('Coupon saved'); rerender(); }); }
+  else if(el = t.closest('[data-hmove]')){ const i = +el.dataset.hmove, j = i + (+el.dataset.d); [S.home[i], S.home[j]] = [S.home[j], S.home[i]]; rerender(); }
+  else if(el = t.closest('[data-hedit]')){ const h = S.home[+el.dataset.hedit]; modal(esc(h.name), homeForm(h), m => { const v = n => m.querySelector(`[name=${n}]`); h.title = v('title').value; if(v('count')) h.count = +v('count').value; if(v('text')){ h.text = v('text').value; h.points = v('points').value; } toast('Section saved'); rerender(); }); }
   else if(el = t.closest('[data-bedit]')){ editBanner(+el.dataset.bedit); }
   else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { Object.assign(f, readFaq(m)); toast('Question saved'); rerender(); }); }
   else if(el = t.closest('[data-fdel]')){ const f = S.faqs.find(x=>x.id==el.dataset.fdel); modal('Delete question?', `<p>“${esc(f.q)}” will be removed from the FAQ page.</p>`, () => { S.faqs = S.faqs.filter(x=>x!==f); toast('Question deleted'); rerender(); }, 'Delete'); }
@@ -722,6 +743,7 @@ document.addEventListener('change', e => {
   if(t.id==='pcat'){ pf.cat = t.value; rerender(); }
   else if(t.id==='lowat'){ S.lowAt = Math.max(0, +t.value||0); rerender(); }
   else if(d.catshow){ S.cats.find(c=>c.id===d.catshow).show = t.checked; toast(t.checked?'Category shown on the website':'Category hidden from the website'); }
+  else if(d.hon!==undefined){ S.home[+d.hon].on = t.checked; toast(t.checked?'Section shown on the home page':'Section hidden from the home page'); }
   else if(d.bon!==undefined){ S.banners[+d.bon].on = t.checked; toast(t.checked?'Slide shown':'Slide hidden'); }
   else if(d.fhome){ const f = S.faqs.find(x=>x.id==d.fhome); if(t.checked && S.faqs.filter(x=>x.home).length>=5){ t.checked = false; return toast('Up to 5 questions can show on the homepage'); } f.home = t.checked; rerender(); }
   else if(d.fon){ S.faqs.find(x=>x.id==d.fon).on = t.checked; toast(t.checked?'Published':'Unpublished'); }
