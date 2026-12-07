@@ -99,7 +99,7 @@ S.orders = Array.from({length:26}, (_,i) => {
   const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
   const sub = items.reduce((a,x) => a + x.price*x.qty, 0);
   const ship = sub >= 800 ? 0 : 60;
-  const day = 7 - Math.floor(i/3.2);
+  const day = 7 - Math.floor(i/1.9);   /* spread over the last 14 days (Nov 24 – Dec 7) */
   const date = new Date(2026, 11, day, 9 + (i*5)%11, (i*17)%60);
   return {id:'MG' + (10248 - i), cust:c.id, items, sub, ship, disc: i%6===2 ? Math.round(sub*0.05) : 0, date, status:st,
     pay: st==='Refunded' ? 'Refunded' : 'Paid', method: METHODS[i%5], txn:'pay_' + (0x4f2a91 + i*7919).toString(36).toUpperCase() + 'Qx' + (i%10),
@@ -108,11 +108,16 @@ S.orders = Array.from({length:26}, (_,i) => {
 S.failed = [{txn:'pay_N8KQ2XFAIL1', cust:'C1004', amount:415, method:'UPI', date:new Date(2026,11,7,10,12), note:'Customer cancelled on UPI app'},
             {txn:'pay_N8JX7YFAIL2', cust:'C1009', amount:930, method:'Card', date:new Date(2026,11,6,19,40), note:'Bank declined'}];
 const cust = id => S.customers.find(c => c.id===id) || {};
+const TODAY = new Date(2026, 11, 7);
+const sameDay = (a,b) => a.toDateString()===b.toDateString();
+const inMonth = d => d.getFullYear()===TODAY.getFullYear() && d.getMonth()===TODAY.getMonth();
+const live = o => !['Cancelled','Refunded'].includes(o.status);   /* counts as a sale */
+const FLOW = ['Pending','Packed','Shipped','Delivered'];
 const ordersOf = cid => S.orders.filter(o => o.cust===cid);
 const fmtD = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
 const fmtDT = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
 const stCls = s => ({Pending:'gold', Packed:'blue', Shipped:'blue', Delivered:'green', Cancelled:'grey', Refunded:'red', Paid:'green', Captured:'green', Failed:'red',
-  Published:'green', Draft:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red'})[s] || 'grey';
+  Published:'green', Draft:'grey', Archived:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red'})[s] || 'grey';
 
 S.coupons = [
   {code:'FIRST5', type:'Percentage', value:5, min:0, from:'2026-12-01', to:'2027-03-31', used:18, limit:'1 per customer', active:true, desc:'5% off the first order'},
@@ -242,17 +247,19 @@ const stockState = n => n<=0 ? 'Sold out' : n<=S.lowAt ? 'Low stock' : 'In stock
 const V = {};
 
 V.dashboard = () => {
-  const today = S.orders.filter(o => o.date.getDate()===7 && o.status!=='Cancelled');
+  const today = S.orders.filter(o => sameDay(o.date, TODAY) && live(o));
   const sales = today.reduce((a,o) => a+o.total, 0);
   const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed');
-  const low = []; S.products.forEach(p => p.sizes.forEach(s => { if(s.stock<=S.lowAt) low.push([p,s]); }));
-  const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => o.date.toDateString()===d.toDateString() && !['Cancelled','Refunded'].includes(o.status)).reduce((a,o)=>a+o.total,0) || (900 + ((i*137)%7)*310); return [d,v]; });
-  const max = Math.max(...days.map(d => d[1]));
+  const month = S.orders.filter(o => inMonth(o.date));
+  const low = []; S.products.forEach(p => p.status!=='Archived' && p.sizes.forEach(s => { if(s.stock<=S.lowAt) low.push([p,s]); }));
+  /* real totals only: a day with no paid orders shows 0 */
+  const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => sameDay(o.date, d) && live(o)).reduce((a,o)=>a+o.total,0); return [d,v]; });
+  const max = Math.max(1, ...days.map(d => d[1]));
   return head('Dashboard', 'Monday, 7 December 2026 · sample data', `<a class="btn btn-o" href="#/products/new">${ic('plus')}Add product</a><a class="btn btn-g" href="#/orders">${ic('cart')}View orders</a>`) +
   `<div class="grid g4">
     <div class="card kpi"><small>${ic('wallet')}Today's sales</small><b>${rs(sales)}</b><span class="d">${today.length} orders</span></div>
     <div class="card kpi"><small>${ic('cart')}To pack</small><b>${pend.length}</b><span class="d dn">${pend.length} pending · ${pack.length} packed, not shipped</span></div>
-    <div class="card kpi"><small>${ic('chart')}This month</small><b>${rs(S.orders.filter(o=>!['Cancelled','Refunded'].includes(o.status)).reduce((a,o)=>a+o.total,0))}</b><span class="d">${S.orders.length} orders in December</span></div>
+    <div class="card kpi"><small>${ic('chart')}This month</small><b>${rs(month.filter(live).reduce((a,o)=>a+o.total,0))}</b><span class="d">${month.filter(live).length} paid orders in December</span></div>
     <div class="card kpi"><small>${ic('layers')}Low / sold out</small><b>${low.length}</b><span class="d dn">pack sizes at ${S.lowAt} or below</span></div>
   </div>
   <div class="grid g-side" style="margin-top:18px">
@@ -286,9 +293,13 @@ function orderTable(list){
 /* --- products --- */
 let pf = {tab:'All', cat:'', q:''};
 V.products = () => {
-  const counts = {All:S.products.length, Published:S.products.filter(p=>p.status==='Published').length, Draft:S.products.filter(p=>p.status==='Draft').length,
-    'Low stock':S.products.filter(p=>p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt)).length, 'Sold out':S.products.filter(p=>p.sizes.some(s=>s.stock<=0)).length};
-  const list = S.products.filter(p => (pf.tab==='All' || (pf.tab==='Low stock' ? p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt) : pf.tab==='Sold out' ? p.sizes.some(s=>s.stock<=0) : p.status===pf.tab))
+  /* "All" = everything except archived; stock tabs look at active products only */
+
+  const TABS = {All: p => p.status!=='Archived', Published: p => p.status==='Published', Draft: p => p.status==='Draft',
+    'Low stock': p => p.status!=='Archived' && p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt), 'Sold out': p => p.status!=='Archived' && p.sizes.some(s=>s.stock<=0),
+    Archived: p => p.status==='Archived'};
+  const counts = Object.fromEntries(Object.entries(TABS).map(([k,f]) => [k, S.products.filter(f).length]));
+  const list = S.products.filter(p => TABS[pf.tab](p)
     && (!pf.cat || p.cat===pf.cat) && (!pf.q || (p.name+' '+p.sizes.map(s=>s.sku).join(' ')).toLowerCase().includes(pf.q.toLowerCase())));
   return head('Products', `${S.products.length} products in ${S.cats.length} categories`, `<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export</button><a class="btn btn-g" href="#/products/new">${ic('plus')}Add product</a>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${Object.entries(counts).map(([k,n]) => `<button data-ptab="${k}" class="${pf.tab===k?'on':''}">${k}<span>${n}</span></button>`).join('')}</div><span class="sp"></span>
@@ -350,7 +361,7 @@ V.product = id => {
    </div>
    <div class="stack">
     <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd">
-      ${sel(['Published','Draft'], p.status, 'name="status"')}<div class="hint">Draft products are hidden from the website.</div>
+      ${sel(isNew ? ['Published','Draft'] : ['Published','Draft','Archived'], p.status, 'name="status"')}<div class="hint">Draft and Archived products are hidden from the website. Archived products stay in past orders and reports.</div>
       ${swRow('Show on homepage', 'Bestsellers / featured section', p.featured, 'name="featured"')}
     </div></div>
     <div class="card"><div class="hd"><h3>Organise</h3></div><div class="bd f">
@@ -359,7 +370,7 @@ V.product = id => {
     </div></div>
     ${isNew ? '' : `<div class="card"><div class="hd"><h3>Sales</h3></div><div class="bd"><dl class="kv"><dt>Sold (Dec)</dt><dd>${3+(p.name.length%9)} packs</dd><dt>Total stock</dt><dd>${totalStock(p)} packs</dd><dt>Reviews</dt><dd>${S.reviews.filter(r=>r.pid===p.id).length} <span class="muted small">${P2}</span></dd></dl></div></div>`}
    </div>
-  </form>` + savebar('Prototype: changes stay until you reload the page.', isNew ? '' : `<button class="btn btn-r" data-act="delprod">${ic('trash')}Delete</button>`);
+  </form>` + savebar('Prototype: changes stay until you reload the page.', isNew ? '' : `<button class="btn btn-r" data-act="delprod">${ic('trash')}${inOrders(p.id)?'Archive':'Delete'}</button>`);
 };
 const slug = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ytId = u => { const m = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(u||''); return m ? m[1] : ''; };
@@ -421,18 +432,18 @@ V.order = id => {
       ${o.disc ? `<div><span class="muted">Coupon FIRST5</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
       <div class="g"><span>Total paid</span><span class="num">${rs2(o.total)}</span></div></div></div></div>
     <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
-      ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. Stock for its items has been added back.</span></div>` : `
-      <div class="f3">${field('Status', sel(STATUSES.slice(0,4), o.status, 'id="ostatus"'))}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier, 'id="ocourier"'))}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
+      ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
+      <div class="f3">${field('Status', sel(FLOW.slice(si), o.status, 'id="ostatus"'), 'Status only moves forward.')}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier, 'id="ocourier"'))}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Email the customer about this update ${P2}</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" data-act="saveorder">${ic('check')}Update order</button><span class="sp" style="flex:1"></span>
-        <button class="btn btn-r" data-act="cancelorder">Cancel order</button><button class="btn btn-r" data-act="refundorder">Refund</button></div>
-      <div class="hint">Cancel or refund adds the items back to stock. Refunds go back to the customer's original payment method through ${S.pay.provider}.</div>`}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${si<3?`<button class="btn btn-g" data-act="saveorder">${ic('check')}Update order</button>`:''}<span class="sp" style="flex:1"></span>
+        ${si<=1 ? `<button class="btn btn-r" data-act="cancelorder">Cancel order</button>` : `<button class="btn btn-r" data-act="refundorder">Refund</button>`}</div>
+      <div class="hint">${si<=1 ? 'Not shipped yet: Cancel refunds the full amount and adds the items back to stock.' : 'Already shipped: Refund sends the money back; add the items to stock only if they come back to you.'} Refunds go to the customer's original payment method through ${S.pay.provider}.</div>`}
     </div></div>
    </div><div class="stack">
     <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(c.addr)}</dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd><dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
-      ${closed ? `<li class="done"><b>Order placed &amp; paid</b><small>${fmtDT(o.date)}</small></li><li class="done"><b>${o.status}</b><small>Stock added back</small></li>` :
+      ${closed ? `<li class="done"><b>Order placed &amp; paid</b><small>${fmtDT(o.date)}</small></li><li class="done"><b>${o.status}</b><small>${o.restocked===false?'Not added back to stock':'Stock added back'}</small></li>` :
         steps.map((s,i) => `<li class="${i<=si?'done':''}"><b>${s==='Pending'?'Order placed & paid':s}</b><small>${i<=si ? (i===0?fmtDT(o.date):s==='Shipped'&&o.courier?`${o.courier} · ${o.tracking}`:'Done') : 'Waiting'}</small></li>`).join('')}
     </ul></div></div>
    </div></div>`;
@@ -462,7 +473,7 @@ V.customer = id => {
 
 /* --- payments --- */
 V.payments = () => {
-  const paid = S.orders.filter(o => o.pay==='Paid'), refd = S.orders.filter(o => o.pay==='Refunded');
+  const paid = S.orders.filter(o => o.pay==='Paid' && inMonth(o.date)), refd = S.orders.filter(o => o.pay==='Refunded' && inMonth(o.date));
   const rows = [...S.orders.map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:o.pay==='Paid'?'Captured':o.pay})),
     ...S.failed.map(f => ({...f, order:'—', st:'Failed'}))].sort((a,b) => b.date-a.date);
   return head('Payments', `${S.pay.provider} · ${S.pay.mode} mode · every payment is verified on the server and by webhook`) +
@@ -538,13 +549,21 @@ V.blogpost = id => {
 /* --- faq (P2) --- */
 let fcat = 'All';
 V.faq = () => {
-  const homeN = S.faqs.filter(f => f.home && f.on).length;
+  const homeN = homeFaqs().length;
   return head(`FAQ ${P2}`, `FAQ page with categories. Tick “Homepage” on up to 5 questions (now ${homeN}).`, `<button class="btn btn-o" data-act="faqcats">${ic('grid')}Categories</button><button class="btn btn-g" data-act="addfaq">${ic('plus')}Add question</button>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${['All',...S.faqCats].map(t => `<button data-fcat="${esc(t)}" class="${fcat===t?'on':''}">${esc(t)}<span>${S.faqs.filter(f=>t==='All'||f.c===t).length}</span></button>`).join('')}</div></div>
   ${S.faqs.filter(f => fcat==='All' || f.c===fcat).map(f => `<div class="row"><span class="grip">${ic('grip')}</span><div class="tx"><b>${esc(f.q)}</b><small>${esc(f.c)} · ${esc(f.a)}</small></div>
     <span class="small muted">Homepage</span>${tg(f.home, `data-fhome="${f.id}"`)}<span class="small muted">Published</span>${tg(f.on, `data-fon="${f.id}"`)}
     <button class="btn btn-o btn-s" data-fedit="${f.id}">${ic('edit')}</button><button class="btn btn-r btn-s" data-fdel="${f.id}">${ic('trash')}</button></div>`).join('')}</div>`;
 };
+/* homepage FAQs = published AND ticked; "except" leaves out the question being edited */
+const homeFaqs = (except) => S.faqs.filter(f => f.home && f.on && f!==except);
+function faqOk(v, self){
+  if(!v.q.trim() || !v.a.trim()){ toast('Enter the question and the answer'); return false; }
+  if(v.home && !v.on){ toast('Only published questions can show on the homepage'); return false; }
+  if(v.home && homeFaqs(self).length>=5){ toast('Up to 5 questions can show on the homepage'); return false; }
+  return true;
+}
 const faqForm = f => `<div class="f">${field('Category', sel(S.faqCats, f.c, 'name="c"'))}${field('Question', inp(f.q,'name="q"'))}${field('Answer', ta(f.a,'name="a"'))}${swRow('Published','',f.on,'name="on"')}${swRow('Show on homepage','Up to 5 questions',f.home,'name="home"')}</div>`;
 
 /* --- home page sections (P2) --- */
@@ -732,7 +751,7 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-hmove]')){ const i = +el.dataset.hmove, j = i + (+el.dataset.d); [S.home[i], S.home[j]] = [S.home[j], S.home[i]]; rerender(); }
   else if(el = t.closest('[data-hedit]')){ const h = S.home[+el.dataset.hedit]; modal(esc(h.name), homeForm(h), m => { const v = n => m.querySelector(`[name=${n}]`); h.title = v('title').value; if(v('count')) h.count = +v('count').value; if(v('text')){ h.text = v('text').value; h.points = v('points').value; } toast('Section saved'); rerender(); }); }
   else if(el = t.closest('[data-bedit]')){ editBanner(+el.dataset.bedit); }
-  else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { Object.assign(f, readFaq(m)); toast('Question saved'); rerender(); }); }
+  else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { const v = readFaq(m); if(!faqOk(v, f)) return false; Object.assign(f, v); toast('Question saved'); rerender(); }); }
   else if(el = t.closest('[data-fdel]')){ const f = S.faqs.find(x=>x.id==el.dataset.fdel); modal('Delete question?', `<p>“${esc(f.q)}” will be removed from the FAQ page.</p>`, () => { S.faqs = S.faqs.filter(x=>x!==f); toast('Question deleted'); rerender(); }, 'Delete'); }
   else if(el = t.closest('[data-rmmenu]')){ S.header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
   else if(el = t.closest('[data-rmslab]')){ S.ship.slabs.splice(+el.dataset.rmslab,1); rerender(); }
@@ -745,8 +764,11 @@ document.addEventListener('change', e => {
   else if(d.catshow){ S.cats.find(c=>c.id===d.catshow).show = t.checked; toast(t.checked?'Category shown on the website':'Category hidden from the website'); }
   else if(d.hon!==undefined){ S.home[+d.hon].on = t.checked; toast(t.checked?'Section shown on the home page':'Section hidden from the home page'); }
   else if(d.bon!==undefined){ S.banners[+d.bon].on = t.checked; toast(t.checked?'Slide shown':'Slide hidden'); }
-  else if(d.fhome){ const f = S.faqs.find(x=>x.id==d.fhome); if(t.checked && S.faqs.filter(x=>x.home).length>=5){ t.checked = false; return toast('Up to 5 questions can show on the homepage'); } f.home = t.checked; rerender(); }
-  else if(d.fon){ S.faqs.find(x=>x.id==d.fon).on = t.checked; toast(t.checked?'Published':'Unpublished'); }
+  else if(d.fhome){ const f = S.faqs.find(x=>x.id==d.fhome);
+    if(t.checked && !f.on){ t.checked = false; return toast('Publish the question first'); }
+    if(t.checked && homeFaqs(f).length>=5){ t.checked = false; return toast('Up to 5 questions can show on the homepage'); }
+    f.home = t.checked; rerender(); }
+  else if(d.fon){ const f = S.faqs.find(x=>x.id==d.fon); f.on = t.checked; if(!f.on) f.home = false; toast(t.checked?'Published':'Unpublished – also removed from the homepage'); rerender(); }
   else if(d.block){ cust(d.block).blocked = t.checked; toast(t.checked?'Customer blocked':'Customer unblocked'); }
   else if(d.slab){ const [i,k] = d.slab.split('|'); S.ship.slabs[i][k] = +t.value; $('#shipex').innerHTML = shipExample(); }
   else if(t.name==='free' && t.closest('#shform')){ S.ship.free = +t.value; $('#shipex').innerHTML = shipExample(); }
@@ -776,6 +798,28 @@ function readProd(f, p){
 }
 function keepForm(){ const y = scrollY; $('#page').innerHTML = V.product(draft.id); scrollTo(0,y); }
 
+/* product checks before save; returns the first problem, or '' */
+function prodError(p){
+  if(!p.name.trim()) return 'Enter the product name';
+  if(!p.sizes.length) return 'Add at least one pack size';
+  const own = new Set();
+  const others = new Set(S.products.filter(x => x.id!==p.id).flatMap(x => x.sizes.map(s => s.sku.trim().toUpperCase())));
+  for(const s of p.sizes){
+    const n = s.w.trim() || 'a pack size';
+    if(!s.w.trim()) return 'Every pack size needs a name, e.g. 250g';
+    if(!(s.g > 0)) return `Enter the weight in grams for ${n}`;
+    if(!(s.price > 0)) return `Enter the selling price for ${n}`;
+    if(s.mrp && s.mrp < s.price) return `${n}: selling price cannot be more than MRP`;
+    if(s.stock < 0 || !Number.isInteger(s.stock)) return `${n}: stock must be 0 or a whole number`;
+    const sku = s.sku.trim().toUpperCase();
+    if(!sku) return `${n}: enter a SKU`;
+    if(own.has(sku) || others.has(sku)) return `SKU ${sku} is already used`;
+    own.add(sku);
+  }
+  if(new Set(p.sizes.map(s => s.w.trim().toLowerCase())).size !== p.sizes.length) return 'Two pack sizes have the same name';
+  return '';
+}
+const inOrders = id => S.orders.filter(o => o.items.some(x => x.pid===id)).length;
 function readCoupon(m){ const v = n => m.querySelector(`[name=${n}]`); return {code:v('code').value.toUpperCase().trim(), desc:v('desc').value, type:v('type').value, value:+v('value').value, min:+v('min').value, limit:v('limit').value, from:v('from').value, to:v('to').value, active:v('active').checked}; }
 function readFaq(m){ const v = n => m.querySelector(`[name=${n}]`); return {c:v('c').value, q:v('q').value, a:v('a').value, on:v('on').checked, home:v('home').checked}; }
 function editBanner(i){
@@ -792,17 +836,32 @@ function act(a, el){
     case 'back': history.length > 1 ? history.back() : (location.hash = '#/dashboard'); break;
     case 'pickimg': toast('Image picker opens here (prototype)'); break;
     case 'addsize': { const p = formProd(); p.sizes.push({w:'', g:0, mrp:0, price:0, sku:'', stock:0}); keepForm(); break; }
-    case 'delprod': { const p = prod($('#pform').dataset.id); modal('Delete product?', `<p><b>${esc(p.name)}</b> will be removed from the website. Past orders keep their details.</p>`, () => { S.products = S.products.filter(x=>x!==p); toast('Product deleted'); location.hash = '#/products'; }, 'Delete'); break; }
+    case 'delprod': { const p = prod($('#pform').dataset.id); const n = inOrders(p.id);
+      if(n) modal('Archive product?', `<p><b>${esc(p.name)}</b> is in ${n} order${n>1?'s':''}, so it cannot be deleted.</p><p class="hint" style="margin-top:8px">Archiving hides it from the website and keeps it for past orders, invoices and reports. You can restore it later by setting the status back to Published.</p>`,
+        () => { p.status = 'Archived'; p.featured = false; draft = null; toast('Product archived'); location.hash = '#/products'; }, 'Archive');
+      else modal('Delete product?', `<p><b>${esc(p.name)}</b> has no orders and will be deleted permanently.</p>`, () => { S.products = S.products.filter(x=>x!==p); draft = null; toast('Product deleted'); location.hash = '#/products'; }, 'Delete');
+      break; }
     case 'save': save(page); break;
     case 'saveorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const st = $('#ostatus').value, co = $('#ocourier').value, tr = $('#otrack').value.trim();
-      if(st==='Shipped' && (!co || !tr)) return toast('Add the courier and tracking number to mark it Shipped');
+      if(FLOW.indexOf(st) < FLOW.indexOf(o.status)) return toast('Status cannot go backwards');
+      if(['Shipped','Delivered'].includes(st) && (!co || !tr)) return toast(`Add the courier and tracking number to mark it ${st}`);
+      if(st===o.status && co===o.courier && tr===o.tracking) return toast('No changes');
       Object.assign(o, {status:st, courier:co, tracking:tr}); toast(`Order #${o.id} updated to ${st}`); refreshShell(); break; }
     case 'cancelorder': case 'refundorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const refund = a==='refundorder';
-      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(o.total)} will be refunded to the customer's ${o.method} through ${S.pay.provider}.`:`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}</p><p class="hint" style="margin-top:8px">The items go back into stock: ${o.items.map(x=>`${esc(pv(x.pid).name)} ${x.w} +${x.qty}`).join(', ')}.</p>`,
-        () => { o.items.forEach(x => { const s = pv(x.pid).sizes.find(s=>s.w===x.w); if(s) s.stock += x.qty; }); o.status = refund?'Refunded':'Cancelled'; o.pay = 'Refunded'; toast(`Order ${o.status.toLowerCase()} – stock added back`); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
+      const si = FLOW.indexOf(o.status);
+      if(!refund && si > 1) return toast('Shipped orders cannot be cancelled. Use Refund.');
+      if(refund && si < 2) return toast('Not shipped yet. Use Cancel order.');
+      const list = o.items.map(x=>`${esc(pv(x.pid).name)} ${x.w} +${x.qty}`).join(', ');
+      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(o.total)} will be refunded to the customer's ${o.method} through ${S.pay.provider}.`:`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}</p>` +
+        (refund ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="restock"><span>The items came back to us. Add them back to stock: ${list}.</span></label>`
+                : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`),
+        m => { const back = !refund || m.querySelector('#restock').checked;
+          if(back) o.items.forEach(x => { const s = pv(x.pid).sizes.find(s=>s.w===x.w); if(s) s.stock += x.qty; });
+          Object.assign(o, {status:refund?'Refunded':'Cancelled', pay:'Refunded', restocked:back});
+          toast(`Order ${o.status.toLowerCase()}${back?' – stock added back':''}`); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
     case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } S.cats.push({id:slug(n), name:n, tag:m.querySelector('[name=tag]').value, desc:m.querySelector('[name=desc]').value, img:'img/cat-herbal-700.webp', show:true, order:S.cats.length+1}); toast('Category added'); rerender(); }); break;
     case 'addcoupon': modal('Create coupon', couponForm({code:'', desc:'', type:'Percentage', value:10, min:0, limit:'1 per customer', from:'2026-12-07', to:'2026-12-31', active:true, used:0}), m => { const c = readCoupon(m); if(!c.code){ toast('Enter a code'); return false; } S.coupons.unshift({...c, used:0}); toast('Coupon created'); rerender(); }); break;
-    case 'addfaq': modal('Add question', faqForm({c:fcat==='All'?S.faqCats[0]:fcat, q:'', a:'', on:true, home:false}), m => { const f = readFaq(m); if(!f.q){ toast('Enter a question'); return false; } S.faqs.push({...f, id:Date.now()}); toast('Question added'); rerender(); }); break;
+    case 'addfaq': modal('Add question', faqForm({c:fcat==='All'?S.faqCats[0]:fcat, q:'', a:'', on:true, home:false}), m => { const f = readFaq(m); if(!faqOk(f)) return false; S.faqs.push({...f, id:Date.now()}); toast('Question added'); rerender(); }); break;
     case 'faqcats': listModal('FAQ categories', S.faqCats); break;
     case 'blogcats': listModal('Blog categories', S.blogCats); break;
     case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
@@ -816,7 +875,7 @@ function listModal(title, arr){
   m.addEventListener('click', e => { const d = e.target.closest('[data-li]'); if(d){ arr.splice(+d.dataset.li,1); m.querySelector('#lim').innerHTML = draw(); } if(e.target.closest('[data-liadd]')){ const v = m.querySelector('#newli').value.trim(); if(v){ arr.push(v); m.querySelector('#lim').innerHTML = draw(); } } });
 }
 function save(page){
-  if(page==='products'){ const p = formProd(); if(!p.name.trim()) return toast('Enter the product name');
+  if(page==='products'){ const p = formProd(); const err = prodError(p); if(err) return toast(err);
     if(p.id==='new'){ p.id = slug(p.name)+'-'+Date.now().toString(36); if(!p.images.length) p.images = [catImg(p.cat)]; S.products.unshift(p); }
     else S.products[S.products.findIndex(x=>x.id===p.id)] = p;
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
