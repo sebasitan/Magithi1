@@ -98,16 +98,18 @@ S.orders = Array.from({length:26}, (_,i) => {
   const st = ['Pending','Pending','Packed','Shipped','Delivered','Delivered','Shipped','Delivered','Packed','Cancelled','Delivered','Refunded','Delivered'][i%13];
   const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
   const sub = items.reduce((a,x) => a + x.price*x.qty, 0);
-  const ship = sub >= 800 ? 0 : 60;
+  const ship = 0;   /* worked out from the weight slabs once S.ship exists (below) */
   const day = 7 - Math.floor(i/1.9);   /* spread over the last 14 days (Nov 24 – Dec 7) */
   const date = new Date(2026, 11, day, 9 + (i*5)%11, (i*17)%60);
-  return {id:'MG' + (10248 - i), cust:c.id, items, sub, ship, disc: i%6===2 ? Math.round(sub*0.05) : 0, date, status:st,
-    pay: st==='Refunded' ? 'Refunded' : 'Paid', method: METHODS[i%5], txn:'pay_' + (0x4f2a91 + i*7919).toString(36).toUpperCase() + 'Qx' + (i%10),
+  const disc = i%6===2 ? Math.round(sub*0.05) : 0;
+  return {id:'MG' + (10248 - i), cust:c.id, items, sub, ship, disc, coupon: disc ? 'FIRST5' : '', addr:c.addr, date, status:st,
+    /* every order was paid online; a cancelled order is refunded in full */
+    pay: ['Cancelled','Refunded'].includes(st) ? 'Refunded' : 'Paid', method: METHODS[i%5], txn:'pay_' + (0x4f2a91 + i*7919).toString(36).toUpperCase() + 'Qx' + (i%10),
     courier: ['Shipped','Delivered'].includes(st) ? COURIERS[i%5] : '', tracking: ['Shipped','Delivered'].includes(st) ? String(7012345600 + i*977) : '',
     /* note the customer typed at checkout, and the shop's own internal notes */
     cnote: i%5===1 ? ['Please deliver after 5 PM.','This is a gift, please do not put the price slip inside.','Call me before delivery, the gate is locked.'][i%3] : '',
     notes: i===3 ? [{t:'Customer asked on WhatsApp to add one more Ragi Flour; told them to place a new order.', d:new Date(2026,11,6,11,20)}] : []};
-}).map(o => ({...o, total: o.sub + o.ship - o.disc}));
+});
 S.failed = [{txn:'pay_N8KQ2XFAIL1', cust:'C1004', amount:415, method:'UPI', date:new Date(2026,11,7,10,12), note:'Customer cancelled on UPI app'},
             {txn:'pay_N8JX7YFAIL2', cust:'C1009', amount:930, method:'Card', date:new Date(2026,11,6,19,40), note:'Bank declined'}];
 const cust = id => S.customers.find(c => c.id===id) || {};
@@ -132,6 +134,12 @@ S.reviews = [
   {pid:'herbal-0', cust:'C1007', stars:5, text:'Fresh moringa powder, nice green colour.', date:'2026-12-03', st:'Approved'},
   {pid:'snacks-0', cust:'C1010', stars:2, text:'Murukku was broken when it arrived.', date:'2026-12-02', st:'Hidden'},
   {pid:'breakfast-0', cust:'C1005', stars:5, text:'Idly podi just like my amma makes.', date:'2026-11-29', st:'Approved'}];
+/* sample: reviews come from customers who really received the product (verified buyers); the last one is not */
+[['Coconut Oil (Cold-pressed)','Good aroma, real cold-pressed oil. Packing could be better.'],['Vallarai Powder','Fresh vallarai powder, nice green colour.'],
+ ['Kambu Laddu','Two laddus were broken when it arrived.'],['Paruppu Podi','Paruppu podi just like my amma makes.']].forEach(([name,text],i) => {
+  const o = S.orders.find(o => o.status==='Delivered' && o.items.some(x => pv(x.pid).name===name)); if(!o) return;
+  Object.assign(S.reviews[i+1], {pid:o.items.find(x => pv(x.pid).name===name).pid, cust:o.cust, text}); });
+S.reviews.push({pid:'snacks-0', cust:'C1012', stars:3, text:'Tasty, but a bit oily.', date:'2026-11-27', st:'Pending'});
 
 const hero = n => `img/hero-${n}-600.webp`;
 S.banners = [
@@ -173,6 +181,13 @@ S.footer = {about:'Traditional South Indian foods, made the way our grandmothers
   /* phone, email, WhatsApp, address and FSSAI come from S.store (single source) */
   fb:'https://facebook.com/', ig:'https://instagram.com/', yt:'https://youtube.com/', copy:'© 2026 Magithi. All rights reserved.'};
 S.ship = {free:800, slabs:[[0,500,60],[501,1000,80],[1001,2000,110],[2001,5000,160]], extraPerKg:40, days:'3–5 working days', fromPin:'', pinCheck:false};
+/* order weight → shipping from the slabs; free shipping is checked on the amount after the coupon */
+const orderGrams = o => o.items.reduce((a,x) => a + ((pv(x.pid).sizes.find(s => s.w===x.w)||{}).g || 0) * x.qty, 0);
+const priceOrder = o => { o.ship = shipCost(orderGrams(o), o.sub - o.disc); o.total = o.sub - o.disc + o.ship; return o; };
+S.orders.forEach(priceOrder);
+/* invoice numbers are given once, in date order, when the payment is captured; they never change */
+S.invNext = 1;
+[...S.orders].sort((a,b) => a.date-b.date).forEach(o => o.inv = S.invNext++);
 S.tax = {registered:false, gstin:'', legal:'', state:'Tamil Nadu', inclusive:true, prefix:'MG/26-27/',
   rates:MG.CATS.map(c => ({cat:c.id, hsn:({'healthy-foods':'1008','health-mix':'1904','herbal':'1211','snacks':'2106','breakfast':'2106','cooking':'0910'})[c.id], rate:5}))};
 S.pay = {provider:'Razorpay', mode:'Test', keyId:'', upi:true, cards:true, nb:true, wallets:false};
@@ -373,7 +388,7 @@ V.product = id => {
       ${field('Category', sel(S.cats.map(c=>[c.id,c.name]), p.cat, 'name="cat"'))}
       ${field('Badge on card', sel([['','None'],['best','Bestseller'],['new','New'],['off','% Off (from MRP)']], p.badge, 'name="badge"'))}
     </div></div>
-    ${isNew ? '' : `<div class="card"><div class="hd"><h3>Sales</h3></div><div class="bd"><dl class="kv"><dt>Sold (Dec)</dt><dd>${3+(p.name.length%9)} packs</dd><dt>Total stock</dt><dd>${totalStock(p)} packs</dd><dt>Reviews</dt><dd>${S.reviews.filter(r=>r.pid===p.id).length} <span class="muted small">${P2}</span></dd></dl></div></div>`}
+    ${isNew ? '' : `<div class="card"><div class="hd"><h3>Sales</h3></div><div class="bd"><dl class="kv"><dt>Sold (Dec)</dt><dd>${soldIn(p.id)} pack${soldIn(p.id)===1?'':'s'}</dd><dt>Total stock</dt><dd>${totalStock(p)} packs</dd><dt>Reviews</dt><dd>${S.reviews.filter(r=>r.pid===p.id).length} <span class="muted small">${P2}</span></dd></dl></div></div>`}
    </div>
   </form>` + savebar('Prototype: changes stay until you reload the page.', isNew ? '' : `<button class="btn btn-r" data-act="delprod">${ic('trash')}${inOrders(p.id)?'Archive':'Delete'}</button>`);
 };
@@ -386,16 +401,17 @@ V.categories = () => head('Categories', 'Shown in the menu, on the homepage and 
   `<div class="card">${S.cats.sort((a,b)=>a.order-b.order).map((c,i) => `<div class="row"><span class="grip">${ic('grip')}</span><img class="thumb" src="${c.img}" alt="">
     <div class="tx"><b>${esc(c.name)}</b><small>${S.products.filter(p=>p.cat===c.id).length} products · ${esc(c.tag)}</small></div>
     <button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="-1" ${i===0?'disabled':''} title="Move up">${ic('up')}</button><button class="btn btn-o btn-s" data-catmove="${c.id}" data-d="1" ${i===S.cats.length-1?'disabled':''} title="Move down">${ic('down')}</button>
-    <span class="small muted">Show</span>${tg(c.show, `data-catshow="${c.id}"`)}<button class="btn btn-o btn-s" data-catedit="${c.id}">${ic('edit')}Edit</button></div>`).join('')}</div>`;
-function catForm(c){ return `<div class="f">${field('Name', inp(c.name,'name="name"'))}${field('Tag line', inp(c.tag,'name="tag"'))}${field('Description', ta(c.desc,'name="desc"'))}${field('Image', imgPick(c.img))}${field('URL', `<div class="ig"><span>magithi.in/shop/</span>${inp(c.id,'name="id"')}</div>`)}</div>`; }
+    <span class="small muted">Show</span>${tg(c.show, `data-catshow="${c.id}"`)}<button class="btn btn-o btn-s" data-catedit="${c.id}">${ic('edit')}Edit</button><button class="btn btn-r btn-s" data-catdel="${c.id}" title="Delete">${ic('trash')}</button></div>`).join('')}</div>`;
+function catForm(c){ return `<div class="f">${field('Name', inp(c.name,'name="name"'))}${field('Tag line', inp(c.tag,'name="tag"'))}${field('Description', ta(c.desc,'name="desc"'))}${field('Image', imgPick(c.img))}${field('URL', `<div class="ig"><span>magithi.in/shop/</span>${inp(c.id||'(made from the name)','name="id" disabled')}</div>`, c.id ? 'The web address stays the same so old links keep working.' : '')}</div>`; }
+const catNameTaken = (n, self) => S.cats.some(c => c!==self && (c.name.toLowerCase()===n.toLowerCase() || c.id===slug(n)));
 
 /* --- inventory --- */
 let inv = {tab:'All', q:''};
 V.inventory = () => {
-  const rows = []; S.products.forEach(p => p.sizes.forEach((s,k) => rows.push({p,s,k})));
+  const rows = []; S.products.filter(p => p.status!=='Archived').forEach(p => p.sizes.forEach((s,k) => rows.push({p,s,k})));
   const cnt = t => rows.filter(r => t==='All' || stockState(r.s.stock)===t).length;
   const list = rows.filter(r => (inv.tab==='All' || stockState(r.s.stock)===inv.tab) && (!inv.q || (r.p.name+' '+r.s.sku).toLowerCase().includes(inv.q.toLowerCase())));
-  return head('Inventory', 'Stock for every pack size. Type the new quantity and save.', `<button class="btn btn-o" data-act="soon" data-msg="Stock CSV import">${ic('upload')}Import CSV</button>`) +
+  return head('Inventory', 'Stock for every pack size. Type the new quantity and save. Archived products are not listed.', `<button class="btn btn-o" data-act="soon" data-msg="Stock CSV import">${ic('upload')}Import CSV</button>`) +
   `<div class="grid g3" style="margin-bottom:18px">
     <div class="card kpi"><small>In stock</small><b>${cnt('In stock')}</b><span class="d">pack sizes</span></div>
     <div class="card kpi"><small>Low stock (${S.lowAt} or less)</small><b>${cnt('Low stock')}</b><span class="d dn">pack sizes</span></div>
@@ -443,7 +459,7 @@ V.orders = () => {
 /* packing slip: what goes in the box, no prices */
 const slip = o => { const c = cust(o.cust); return `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px">
   <div style="display:flex;justify-content:space-between;gap:10px"><b>Order #${o.id}</b><span class="muted small">${fmtD(o.date)}</span></div>
-  <div class="small" style="margin:6px 0 10px"><b>${esc(c.name)}</b> · ${esc(c.phone)}<br>${esc(c.addr)}</div>
+  <div class="small" style="margin:6px 0 10px"><b>${esc(c.name)}</b> · ${esc(c.phone)}<br>${esc(o.addr||c.addr)}</div>
   <table class="t"><tbody>${o.items.map(x => `<tr><td>${esc(pv(x.pid).name)}</td><td>${x.w}</td><td class="r">× ${x.qty}</td></tr>`).join('')}</tbody></table>
   ${o.cnote ? `<div class="note gold" style="margin-top:10px">${ic('doc')}<span>${esc(o.cnote)}</span></div>` : ''}</div>`; };
 const slipsModal = list => { const m = modal(`Packing slips (${list.length})`, list.map(slip).join(''), () => { toast('Sent to printer (prototype)'); }, 'Print'); m.querySelector('.box').style.maxWidth = '640px'; };
@@ -460,7 +476,7 @@ V.order = id => {
     </tbody></table></div><div class="bd"><div class="tot">
       <div><span class="muted">Subtotal</span><span class="num">${rs2(o.sub)}</span></div>
       <div><span class="muted">Shipping</span><span class="num">${o.ship ? rs2(o.ship) : '<b style="color:var(--g7)">FREE</b>'}</span></div>
-      ${o.disc ? `<div><span class="muted">Coupon FIRST5</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
+      ${o.disc ? `<div><span class="muted">Coupon ${esc(o.coupon||'')}</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
       <div class="g"><span>Total paid</span><span class="num">${rs2(o.total)}</span></div></div></div></div>
     <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
       ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
@@ -477,7 +493,7 @@ V.order = id => {
     </div></div>
    </div><div class="stack">
     ${o.cnote ? `<div class="card"><div class="hd"><h3>Customer note</h3><span class="muted small">Written at checkout</span></div><div class="bd"><div class="note gold">${ic('doc')}<span>${esc(o.cnote)}</span></div></div></div>` : ''}
-    <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(c.addr)}</dd></dl></div></div>
+    <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Ship to</dt><dd>${esc(o.addr||c.addr)}<br><small class="muted">Address given with this order</small></dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd><dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd></dl></div></div>
     <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
       ${closed ? `<li class="done"><b>Order placed &amp; paid</b><small>${fmtDT(o.date)}</small></li><li class="done"><b>${o.status}</b><small>${o.restocked===false?'Not added back to stock':'Stock added back'}</small></li>` :
@@ -525,15 +541,15 @@ V.payments = () => {
 /* --- invoices (P2) --- */
 V.invoices = () => head(`Invoices ${P2}`, 'A PDF invoice is created for every paid order (GST-ready format).', `<a class="btn btn-o" href="#/tax">${ic('percent')}Invoice &amp; GST settings</a>`) +
   `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Invoice no.</th><th>Order</th><th>Customer</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody>
-  ${S.orders.filter(o=>o.pay==='Paid').map((o,i,a) => `<tr><td><b>${S.tax.prefix}${String(a.length-i).padStart(4,'0')}</b></td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
+  ${S.orders.filter(o=>o.inv).sort((a,b)=>b.inv-a.inv).map(o => `<tr><td><b>${S.tax.prefix}${String(o.inv).padStart(4,'0')}</b>${o.pay==='Refunded'?'<br><small class="muted">Refunded: credit note issued</small>':''}</td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
     <td class="r"><button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice PDF download">${ic('download')}PDF</button> <button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice emailed (prototype)">${ic('mail')}Email</button></td></tr>`).join('')}
   </tbody></table></div></div>`;
 
 /* --- coupons (P2) --- */
 V.coupons = () => head(`Coupons ${P2}`, 'Fixed or percentage discounts with dates and usage limits.', `<button class="btn btn-g" data-act="addcoupon">${ic('plus')}Create coupon</button>`) +
   `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Code</th><th>Discount</th><th>Min. order</th><th>Valid</th><th>Used</th><th>Limit</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.coupons.map((c,i) => { const st = !c.active ? 'Expired' : c.from > '2026-12-07' ? 'Scheduled' : c.to < '2026-12-07' ? 'Expired' : 'Active'; return `<tr><td><span class="code">${c.code}</span><br><small class="muted">${esc(c.desc)}</small></td>
-    <td><b>${c.type==='Percentage'?c.value+'%':rs(c.value)}</b> off</td><td>${c.min?rs(c.min):'—'}</td><td class="small">${fmtD(new Date(c.from))} – ${fmtD(new Date(c.to))}</td><td>${c.used}</td><td class="small">${c.limit}</td><td>${pill(st, stCls(st))}</td>
+  ${S.coupons.map((c,i) => { const st = !c.active ? 'Off' : c.from > '2026-12-07' ? 'Scheduled' : c.to && c.to < '2026-12-07' ? 'Expired' : 'Active'; return `<tr><td><span class="code">${c.code}</span><br><small class="muted">${esc(c.desc)}</small></td>
+    <td><b>${c.type==='Percentage'?c.value+'%':rs(c.value)}</b> off</td><td>${c.min?rs(c.min):'—'}</td><td class="small">${fmtD(new Date(c.from))} – ${c.to?fmtD(new Date(c.to)):'no end date'}</td><td>${c.used}</td><td class="small">${c.limit}</td><td>${pill(st, stCls(st))}</td>
     <td class="r"><button class="btn btn-o btn-s" data-cpedit="${i}">${ic('edit')}Edit</button></td></tr>`; }).join('')}
   </tbody></table></div></div>`;
 function couponForm(c){ return `<div class="f"><div class="f2">${field('Code', inp(c.code,'name="code" style="text-transform:uppercase"'))}${field('Description <em>(for you)</em>', inp(c.desc,'name="desc"'))}</div>
@@ -543,10 +559,11 @@ function couponForm(c){ return `<div class="f"><div class="f2">${field('Code', i
 
 /* --- reviews (P2) --- */
 let rtab = 'Pending';
+const bought = (cid, pid) => S.orders.some(o => o.cust===cid && o.status==='Delivered' && o.items.some(x => x.pid===pid));
 V.reviews = () => head(`Reviews ${P2}`, 'New reviews appear on the website only after you approve them.') +
   `<div class="card"><div class="tbar"><div class="tabs">${['Pending','Approved','Hidden','All'].map(t => `<button data-rtab="${t}" class="${rtab===t?'on':''}">${t}<span>${S.reviews.filter(r=>t==='All'||r.st===t).length}</span></button>`).join('')}</div></div>
   ${S.reviews.map((r,i) => ({r,i})).filter(({r}) => rtab==='All' || r.st===rtab).map(({r,i}) => `<div class="row" style="align-items:flex-start"><img class="thumb" src="${pv(r.pid).images[0]}" alt="">
-    <div class="tx"><b>${esc(pv(r.pid).name)} <span style="color:var(--gold)">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></b><p style="margin:3px 0">${esc(r.text)}</p><small>${esc(cust(r.cust).name)} · ${fmtD(new Date(r.date))} · Verified buyer</small></div>
+    <div class="tx"><b>${esc(pv(r.pid).name)} <span style="color:var(--gold)">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></b><p style="margin:3px 0">${esc(r.text)}</p><small>${esc(cust(r.cust).name)} · ${fmtD(new Date(r.date))} · ${bought(r.cust, r.pid) ? `<b style="color:var(--g7)">Verified buyer</b>` : 'Not a verified buyer (no delivered order of this product)'}</small></div>
     ${pill(r.st, stCls(r.st))}${r.st!=='Approved'?`<button class="btn btn-g btn-s" data-rev="${i}|Approved">Approve</button>`:''}${r.st!=='Hidden'?`<button class="btn btn-o btn-s" data-rev="${i}|Hidden">Hide</button>`:''}</div>`).join('') || '<div class="empty">No reviews here.</div>'}</div>`;
 
 /* --- banners (P2) --- */
@@ -584,7 +601,7 @@ V.blogpost = id => {
     ${field('“In short” points <em>(one per line, optional)</em>', ta(b.points,'name="points"'))}
     ${field('Pull quote <em>(optional)</em>', inp(b.quote,'name="quote"'))}
   </div></div>
-  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>magithi.in/blog/</span>${inp(isNew?'':b.id,'name="slug"')}</div>`)}${field('Meta description', ta(b.short,'style="min-height:60px"'))}</div></div></div>
+  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>magithi.in/blog/</span>${inp(isNew?'':(b.slug||b.id),'name="slug" placeholder="made from the title"')}</div>`)}${field('Meta description', ta(b.meta ?? '','name="meta" style="min-height:60px" placeholder="Up to 160 characters. Empty = the short description is used."'))}</div></div></div>
   <div class="stack"><div class="card"><div class="hd"><h3>Publish</h3></div><div class="bd f">${field('Status', sel(['Draft','Published'], b.status, 'name="status"'))}${field('Publish date', inp(b.date,'name="date" type="date"'))}</div></div>
     <div class="card"><div class="hd"><h3>Category</h3></div><div class="bd">${sel(S.blogCats, b.cat, 'name="cat"')}</div></div>
     <div class="card"><div class="hd"><h3>Cover image</h3></div><div class="bd">${b.img?`<img src="${b.img}" alt="" style="border-radius:10px;margin-bottom:10px;aspect-ratio:16/10;object-fit:cover;width:100%">`:''}<div class="drop" data-act="pickimg">${ic('upload')} ${b.img?'Change':'Upload'} image</div></div></div></div>
@@ -630,7 +647,7 @@ V.page = id => { const p = S.pages.find(x => x.id===id); if(!p) return head('Pag
   return head(esc(p.title), '', '', `<a href="#/pages">Pages</a> / ${esc(p.title)}`) +
   `<form id="pgform" data-id="${p.id}" class="grid g-side"><div class="card"><div class="bd f">${field('Title', inp(p.title,'name="title"'))}${field('Content', rte(p.body,'name="body"','tall'))}</div></div>
   <div class="stack"><div class="card"><div class="hd"><h3>Publish</h3></div><div class="bd">${sel(['Published','Draft'], p.status, 'name="status"')}</div></div>
-  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>/</span>${inp(p.slug,'name="slug"')}</div>`)}${field('Meta description', ta('','style="min-height:60px"'))}</div></div></div></form>` + savebar(); };
+  <div class="card"><div class="hd"><h3>Search engine listing</h3></div><div class="bd f">${field('URL', `<div class="ig"><span>/</span>${inp(p.slug,'name="slug"')}</div>`, 'Footer links to this page are updated if you change it.')}${field('Meta description', ta(p.meta||'','name="meta" style="min-height:60px" placeholder="Up to 160 characters"'))}</div></div></div></form>` + savebar(); };
 
 /* --- header & footer (P2) --- */
 V.headerfooter = () => head(`Header &amp; Footer ${P2}`, 'Text and links shown at the top and bottom of every page.') +
@@ -656,46 +673,56 @@ V.shipping = () => head('Shipping', 'India-wide delivery. Charges are calculated
     <div class="card"><div class="hd"><h3>Charges by weight</h3><button type="button" class="btn btn-o btn-s" data-act="addslab">${ic('plus')}Add slab</button></div>
       <div class="tw"><table class="t var"><thead><tr><th>From (g)</th><th>To (g)</th><th>Charge (₹)</th><th></th></tr></thead><tbody>
       ${S.ship.slabs.map((s,i) => `<tr><td><input class="in" type="number" value="${s[0]}" data-slab="${i}|0" style="width:110px"></td><td><input class="in" type="number" value="${s[1]}" data-slab="${i}|1" style="width:110px"></td><td><input class="in" type="number" value="${s[2]}" data-slab="${i}|2" style="width:110px"></td><td><button type="button" class="btn btn-r btn-s" data-rmslab="${i}">${ic('trash')}</button></td></tr>`).join('')}
-      </tbody></table></div><div class="bd f">${field('Above the last slab, add for every extra kg', `<div class="ig" style="max-width:220px"><span>₹</span>${inp(S.ship.extraPerKg,'name="extra" type="number"')}</div>`)}</div></div>
+      </tbody></table></div><div class="bd f"><div class="hint">Slabs start at 0 g and follow each other: if one ends at 500 g, the next starts at 501 g. Free shipping is checked on the order amount after the coupon.</div>${field('Above the last slab, add for every extra kg', `<div class="ig" style="max-width:220px"><span>₹</span>${inp(S.ship.extraPerKg,'name="extra" type="number"')}</div>`)}</div></div>
     <div class="card"><div class="hd"><h3>Delivery</h3></div><div class="bd f"><div class="f2">${field('Delivery time shown to customers', inp(S.ship.days,'name="days"'))}${field('Ship-from PIN code', inp(S.ship.fromPin,'name="fromPin" placeholder="6 digits"'))}</div>
       ${swRow('PIN code check on product page', 'Optional in the proposal; added only if you want it', S.ship.pinCheck, 'name="pinCheck"')}</div></div>
   </div><div class="stack"><div class="card"><div class="hd"><h3>Example</h3></div><div class="bd" id="shipex">${shipExample()}</div></div></div></form>` + savebar();
-function shipCost(g, total){ if(total >= S.ship.free) return 0; const s = S.ship.slabs.find(x => g>=x[0] && g<=x[1]); if(s) return s[2]; const last = S.ship.slabs[S.ship.slabs.length-1]; return last[2] + Math.ceil((g-last[1])/1000)*S.ship.extraPerKg; }
+function shipCost(g, total){ if(total >= S.ship.free) return 0; const sl = S.ship.slabs; if(!sl.length) return 0; const s = sl.find(x => g>=x[0] && g<=x[1]); if(s) return s[2]; const last = sl[sl.length-1]; return last[2] + Math.ceil(Math.max(0, g-last[1])/1000)*S.ship.extraPerKg; }
+/* slabs must start at 0 g and follow each other with no gap or overlap; returns the first problem, or '' */
+function slabError(sl){
+  if(!sl.length) return 'Keep at least one weight slab';
+  for(let i=0;i<sl.length;i++){ const [f,t,c] = sl[i];
+    if(![f,t,c].every(Number.isFinite) || f<0 || c<0) return `Slab ${i+1}: enter numbers of 0 or more`;
+    if(t <= f) return `Slab ${i+1}: “To” must be more than “From”`;
+    if(i===0 && f!==0) return 'The first slab must start at 0 g';
+    if(i>0 && f !== sl[i-1][1]+1) return `Slab ${i+1} must start at ${sl[i-1][1]+1} g (right after slab ${i}), with no gap or overlap`; }
+  return '';
+}
 const shipExample = () => [[350,420],[900,640],[1600,780],[1200,860]].map(([g,t]) => `<div class="sw"><div><b>${g} g cart, ${rs(t)}</b><small>${t>=S.ship.free?'Above free-shipping amount':'Weight slab applies'}</small></div><b>${shipCost(g,t)?rs(shipCost(g,t)):'FREE'}</b></div>`).join('');
 
 /* --- tax (P2) --- */
 V.tax = () => head(`Tax &amp; GST ${P2}`, 'Invoices are GST-ready. GST filing and accounting are not part of the website.') +
-  `<form class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Business</h3></div><div class="bd f">
+  `<form id="taxform" class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Business</h3></div><div class="bd f">
     ${swRow('GST registered', 'Turn on when you have a GSTIN; invoices then show GST', S.tax.registered, 'name="registered"')}
     <div class="f2">${field('GSTIN', inp(S.tax.gstin,'name="gstin" placeholder="33XXXXX0000X1Z5"'))}${field('Legal business name', inp(S.tax.legal,'name="legal"'))}</div>
     <div class="f2">${field('State', sel(['Tamil Nadu','Karnataka','Kerala','Puducherry','Andhra Pradesh','Telangana'], S.tax.state, 'name="state"'), 'Same state = CGST + SGST, other states = IGST.')}${field('Invoice number prefix', inp(S.tax.prefix,'name="prefix"'))}</div>
     ${swRow('Prices include GST', 'Website prices are the final price the customer pays', S.tax.inclusive, 'name="inclusive"')}</div></div>
   <div class="card"><div class="hd"><h3>GST rate by category</h3></div><div class="tw"><table class="t var"><thead><tr><th>Category</th><th>HSN code</th><th>GST %</th></tr></thead><tbody>
-    ${S.tax.rates.map(r => `<tr><td>${esc(catName(r.cat))}</td><td><input class="in" value="${r.hsn}" style="width:110px"></td><td>${sel(['0','5','12','18'], String(r.rate), 'style="width:90px"')}</td></tr>`).join('')}
+    ${S.tax.rates.map((r,i) => `<tr><td>${esc(catName(r.cat))}</td><td><input class="in" value="${esc(r.hsn)}" data-hsn="${i}" placeholder="4–8 digits" style="width:110px"></td><td>${sel(['0','5','12','18'], String(r.rate), `data-rate="${i}" style="width:90px"`)}</td></tr>`).join('')}
   </tbody></table></div><div class="bd"><div class="note gold">${ic('info')}<span>Sample HSN codes and rates. Please confirm the correct HSN and GST rate for each product with your accountant.</span></div></div></div></div>
   <div class="card"><div class="hd"><h3>Invoice preview</h3></div><div class="bd small"><b>Magithi</b><br>${S.tax.gstin||'GSTIN: —'}<br><br>Invoice ${S.tax.prefix}0001<br>Sathu Maavu Health Mix 500g × 1 — ₹315.00<br>Taxable value ₹300.00<br>CGST 2.5% ₹7.50 · SGST 2.5% ₹7.50<br><b>Total ₹315.00</b></div></div></form>` + savebar();
 
 /* --- gateway --- */
 V.gateway = () => head('Payment gateway', 'One Indian gateway. Keys come from your Razorpay or Cashfree dashboard.') +
-  `<form class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Gateway</h3></div><div class="bd f">
+  `<form id="gwform" class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Gateway</h3></div><div class="bd f">
     <div class="f2">${field('Provider', sel(['Razorpay','Cashfree'], S.pay.provider, 'name="provider"'))}${field('Mode', sel(['Test','Live'], S.pay.mode, 'name="mode"'), 'Use Test until the store is checked, then switch to Live.')}</div>
     <div class="f2">${field('Key ID', inp(S.pay.keyId,'name="keyId" placeholder="rzp_live_…" autocomplete="off"'))}${field('Key secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}</div>
     ${field('Webhook URL <em>(copy into the gateway dashboard)</em>', inp('https://magithi.in/api/payments/webhook','readonly'))}
     ${field('Webhook secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}
   </div></div>
   <div class="card"><div class="hd"><h3>Payment methods</h3></div><div class="bd">
-    ${swRow('UPI','Google Pay, PhonePe, Paytm and others',S.pay.upi)}${swRow('Debit / credit cards','',S.pay.cards)}${swRow('Net banking','',S.pay.nb)}${swRow('Wallets','',S.pay.wallets)}
+    ${swRow('UPI','Google Pay, PhonePe, Paytm and others',S.pay.upi,'name="upi"')}${swRow('Debit / credit cards','',S.pay.cards,'name="cards"')}${swRow('Net banking','',S.pay.nb,'name="nb"')}${swRow('Wallets','',S.pay.wallets,'name="wallets"')}
     ${swRow('Cash on delivery','Off by agreement: online payment only',false,'disabled')}
   </div></div></div>
   <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd"><div class="note green">${ic('check')}<span>Connected in <b>${S.pay.mode}</b> mode (sample).</span></div><div class="hint" style="margin-top:10px">Every payment is checked on the server and confirmed by webhook, so a page refresh or retry cannot create a duplicate order or charge.</div></div></div></form>` + savebar();
 
 /* --- notifications (P2) --- */
 V.notifications = () => head(`Notifications &amp; emails ${P2}`, 'Choose which messages go out, and edit their text.') +
-  `<form class="stack"><div class="grid g2"><div class="card"><div class="hd"><h3>Email sender</h3></div><div class="bd f">
-    <div class="f2">${field('From name', inp(S.notify.fromName))}${field('From email', inp(S.notify.fromEmail))}</div><div class="f2">${field('Reply-to', inp(S.notify.replyTo))}${field('Admin alerts go to', inp(S.notify.adminEmail))}</div></div></div>
-   <div class="card"><div class="hd"><h3>WhatsApp</h3></div><div class="bd f">${swRow('WhatsApp order messages','Needs a WhatsApp Business API provider (paid by you)',S.notify.waOn)}${field('Provider', sel(['Not connected','Interakt','Wati','Gupshup','AiSensy'], S.notify.waProvider||'Not connected'))}</div></div></div>
+  `<form id="nform" class="stack"><div class="grid g2"><div class="card"><div class="hd"><h3>Email sender</h3></div><div class="bd f">
+    <div class="f2">${field('From name', inp(S.notify.fromName,'data-n="fromName"'))}${field('From email', inp(S.notify.fromEmail,'data-n="fromEmail" type="email"'))}</div><div class="f2">${field('Reply-to', inp(S.notify.replyTo,'data-n="replyTo" type="email"'))}${field('Admin alerts go to', inp(S.notify.adminEmail,'data-n="adminEmail" type="email"'))}</div></div></div>
+   <div class="card"><div class="hd"><h3>WhatsApp</h3></div><div class="bd f">${swRow('WhatsApp order messages','Needs a WhatsApp Business API provider (paid by you)',S.notify.waOn,'data-nb="waOn"')}${field('Provider', sel(['Not connected','Interakt','Wati','Gupshup','AiSensy'], S.notify.waProvider||'Not connected', 'data-n="waProvider"'))}</div></div></div>
   <div class="card"><div class="hd"><h3>Messages</h3></div><div class="tw"><table class="t"><thead><tr><th>Message</th><th>To</th><th>Email</th><th>WhatsApp</th><th>Admin</th><th></th></tr></thead><tbody>
-  ${S.tpl.map(t => `<tr><td><b>${t.name}</b><br><small class="muted">${esc(t.subject)}</small></td><td>${t.who}</td><td>${t.who==='Customer'?tg(t.email):'—'}</td><td>${t.who==='Customer'?tg(t.wa,'disabled'):'—'}</td><td>${t.who==='Admin'?tg(t.admin):'—'}</td><td class="r"><a class="btn btn-o btn-s" href="#/notifications/${t.k}">${ic('edit')}Edit text</a></td></tr>`).join('')}
+  ${S.tpl.map(t => `<tr><td><b>${t.name}</b><br><small class="muted">${esc(t.subject)}</small></td><td>${t.who}</td><td>${t.who==='Customer'?tg(t.email,`data-tch="${t.k}|email"`):'—'}</td><td>${t.who==='Customer'?tg(t.wa,`data-tch="${t.k}|wa" ${S.notify.waOn?'':'disabled title="Turn on WhatsApp messages first"'}`):'—'}</td><td>${t.who==='Admin'?tg(t.admin,`data-tch="${t.k}|admin"`):'—'}</td><td class="r"><a class="btn btn-o btn-s" href="#/notifications/${t.k}">${ic('edit')}Edit text</a></td></tr>`).join('')}
   </tbody></table></div></div></form>` + savebar();
 const VARS = ['{customer_name}','{order_id}','{order_total}','{courier}','{tracking_number}','{track_link}','{product_name}','{pack_size}','{stock}','{reset_link}'];
 const SAMPLE = {'{customer_name}':'Priya Ramesh','{order_id}':'MG10248','{order_total}':'₹865.00','{courier}':'DTDC','{tracking_number}':'7012345600','{track_link}':'magithi.in/track/MG10248','{product_name}':'Ragi Flour','{pack_size}':'500g','{stock}':'3','{reset_link}':'magithi.in/reset/…'};
@@ -709,26 +736,26 @@ const tplPrev = t => `<img src="logo.webp" alt="Magithi"><p><b>${fill(t.subject)
 
 /* --- seo --- */
 V.seo = () => head('SEO', 'How the website appears in Google. Product, blog and page titles are set on their own edit pages.') +
-  `<form class="stack"><div class="card"><div class="hd"><h3>Website defaults</h3></div><div class="bd f">${field('Site title', inp(S.seo.title))}${field('Default meta description', ta(S.seo.desc,'style="min-height:64px"'))}
+  `<form id="seoform" class="stack"><div class="card"><div class="hd"><h3>Website defaults</h3></div><div class="bd f">${field('Site title', inp(S.seo.title,'data-seo="title"'), 'Up to 60 characters.')}${field('Default meta description', ta(S.seo.desc,'style="min-height:64px" data-seo="desc"'), 'Up to 160 characters.')}
     <div class="note">${ic('search')}<span><b style="color:#1a0dab">${esc(S.seo.title)}</b><br><span style="color:#006621">magithi.in</span><br>${esc(S.seo.desc)}</span></div></div></div>
   <div class="card"><div class="hd"><h3>Main pages</h3></div><div class="tw"><table class="t var"><thead><tr><th>Page</th><th>URL</th><th>Page title</th></tr></thead><tbody>
-    ${S.seo.pages.map(([n,u,t]) => `<tr><td><b>${n}</b></td><td class="muted">${u}</td><td><input class="in" value="${esc(t)}"></td></tr>`).join('')}</tbody></table></div></div>
-  <div class="card"><div class="hd"><h3>Tracking &amp; search tools ${P2}</h3></div><div class="bd f"><div class="f3">${field('Google Analytics 4 ID', inp(S.seo.ga,'placeholder="G-XXXXXXXXXX"'))}${field('Search Console verification', inp(S.seo.gsc,'placeholder="google-site-verification=…"'))}${field('Meta Pixel ID', inp(S.seo.pixel,'placeholder="15–16 digits"'))}</div>
-    ${swRow('Sitemap.xml', 'Updated automatically when products, blogs or pages change', S.seo.sitemap)}${swRow('Structured data', 'Product price, stock and ratings for Google results', S.seo.schema)}</div></div></form>` + savebar();
+    ${S.seo.pages.map(([n,u,t],i) => `<tr><td><b>${n}</b></td><td class="muted">${u}</td><td><input class="in" value="${esc(t)}" data-seop="${i}"></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><div class="hd"><h3>Tracking &amp; search tools ${P2}</h3></div><div class="bd f"><div class="f3">${field('Google Analytics 4 ID', inp(S.seo.ga,'placeholder="G-XXXXXXXXXX" data-seo="ga"'))}${field('Search Console verification', inp(S.seo.gsc,'placeholder="google-site-verification=…" data-seo="gsc"'))}${field('Meta Pixel ID', inp(S.seo.pixel,'placeholder="15–16 digits" data-seo="pixel"'))}</div>
+    ${swRow('Sitemap.xml', 'Updated automatically when products, blogs or pages change', S.seo.sitemap, 'data-seob="sitemap"')}${swRow('Structured data', 'Product price, stock and ratings for Google results', S.seo.schema, 'data-seob="schema"')}</div></div></form>` + savebar();
 
 /* --- store --- */
 V.store = () => head('Store details', 'The one place for your contact details. The website header and footer, product pages, emails and invoices all use these.') +
   `<form class="grid g-side"><div class="card"><div class="bd f"><div class="f2">${field('Store name', inp(S.store.name,'data-st="name"'))}${field('Tag line', inp(S.store.tagline,'data-st="tagline"'))}</div>
     <div class="f3">${field('Phone', inp(S.store.phone,'data-st="phone"'))}${field('WhatsApp number', inp(S.store.wa,'data-st="wa"'))}${field('Email', inp(S.store.email,'data-st="email" type="email"'))}</div>
     ${field('Address', ta(S.store.addr,'style="min-height:64px" data-st="addr"'))}<div class="f2">${field('Business hours', inp(S.store.hours,'data-st="hours"'))}${field('FSSAI licence no.', inp(S.store.fssai,'placeholder="14 digits" data-st="fssai"'), 'Shown in the footer and on every product page.')}</div>
-    ${swRow('WhatsApp chat button', 'Floating button on every page', S.store.waButton)}${field('Currency', inp('Indian Rupee (₹)','disabled'))}</div></div>
+    ${swRow('WhatsApp chat button', 'Floating button on every page', S.store.waButton, 'data-stb="waButton"')}${field('Currency', inp('Indian Rupee (₹)','disabled'))}</div></div>
   <div class="stack"><div class="card"><div class="hd"><h3>Logo</h3></div><div class="bd"><img src="logo.webp" alt="" style="max-height:80px;margin-bottom:12px"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Change logo</button></div></div>
     <div class="card"><div class="hd"><h3>Browser icon</h3></div><div class="bd"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Upload favicon</button><div class="hint">Square PNG, 512 × 512 px.</div></div></div></div></form>` + savebar();
 
 /* --- account --- */
 V.account = () => head('Admin account', 'There is one admin login for this store.') +
-  `<div class="grid g2"><div class="card"><div class="hd"><h3>Profile</h3></div><div class="bd f">${field('Name', inp(S.admin.name))}${field('Login email', inp(S.admin.email,'type="email"'))}<div><button class="btn btn-g" data-act="soon" data-msg="Profile saved (prototype)">Save profile</button></div></div></div>
-  <div class="card"><div class="hd"><h3>Change password</h3></div><div class="bd f">${field('Current password','<input class="in" type="password" autocomplete="current-password">')}${field('New password','<input class="in" type="password" autocomplete="new-password">','At least 10 characters, with letters and numbers.')}${field('Confirm new password','<input class="in" type="password" autocomplete="new-password">')}<div><button class="btn btn-g" data-act="soon" data-msg="Password changed (prototype)">Change password</button></div></div></div></div>
+  `<div class="grid g2"><div class="card"><div class="hd"><h3>Profile</h3></div><div class="bd f">${field('Name', inp(S.admin.name,'id="pname"'))}${field('Login email', inp(S.admin.email,'type="email" id="pemail"'), 'Used to log in and for password reset.')}<div><button class="btn btn-g" data-act="saveprofile">Save profile</button></div></div></div>
+  <div class="card"><div class="hd"><h3>Change password</h3></div><div class="bd f">${field('Current password','<input class="in" type="password" id="pw0" autocomplete="current-password">')}${field('New password','<input class="in" type="password" id="pw1" autocomplete="new-password">','At least 10 characters, with letters and numbers.')}${field('Confirm new password','<input class="in" type="password" id="pw2" autocomplete="new-password">')}<div><button class="btn btn-g" data-act="savepw">Change password</button></div></div></div></div>
   <div class="card" style="margin-top:18px"><div class="hd"><h3>New order alerts ${P2}</h3><button class="btn btn-o btn-s" data-act="testalert">${ic('bell')}Test alert</button></div><div class="bd">
     ${swRow('Play a sound', 'When a new paid order arrives while the admin panel is open', S.alerts.sound, 'data-alert="sound"')}
     ${swRow('Browser notification', 'Shows a pop-up even when the admin tab is in the background. The browser asks for permission once.', S.alerts.browser, 'data-alert="browser"')}
@@ -737,19 +764,23 @@ V.account = () => head('Admin account', 'There is one admin login for this store
     <table class="t" style="margin-top:12px"><thead><tr><th>Recent logins</th><th>Device</th><th>Location</th></tr></thead><tbody><tr><td>7 Dec 2026, 10:42 AM</td><td>Chrome on Windows</td><td>Chennai</td></tr><tr><td>6 Dec 2026, 6:15 PM</td><td>Safari on iPhone</td><td>Chennai</td></tr><tr><td>5 Dec 2026, 11:03 AM</td><td>Chrome on Windows</td><td>Chennai</td></tr></tbody></table></div></div>`;
 
 /* --- reports (P2) --- */
+let rp = 'month';
+const RP = [['month','This month'],['7d','Last 7 days'],['30d','Last 30 days'],['year','This year']];
+const inPeriod = d => { const back = n => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()-n);
+  return rp==='month' ? inMonth(d) : rp==='year' ? d.getFullYear()===TODAY.getFullYear() : d >= back(rp==='7d'?6:29) && d < back(-1); };
 V.reports = () => {
-  const ok = S.orders.filter(o => !['Cancelled','Refunded'].includes(o.status));
+  const inP = S.orders.filter(o => inPeriod(o.date)), ok = inP.filter(live), label = RP.find(x=>x[0]===rp)[1].toLowerCase();
   const rev = ok.reduce((a,o)=>a+o.total,0);
   const byP = {}; ok.forEach(o => o.items.forEach(x => { byP[x.pid] = (byP[x.pid]||0) + x.price*x.qty; }));
   const top = Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,6); const tmax = top[0]?.[1]||1;
   const byC = {}; ok.forEach(o => o.items.forEach(x => { const c = pv(x.pid).cat; byC[c] = (byC[c]||0) + x.price*x.qty; }));
   const cmax = Math.max(...Object.values(byC), 1);
-  return head(`Reports ${P2}`, 'Sales and stock reports. Sample data.', `${sel(['This month','Last 7 days','Last 30 days','This year'], 'This month', 'style="width:auto"')}<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export CSV</button>`) +
-  `<div class="grid g4"><div class="card kpi"><small>Revenue</small><b>${rs(rev)}</b><span class="d">paid orders</span></div><div class="card kpi"><small>Orders</small><b>${ok.length}</b><span class="d">${S.orders.length-ok.length} cancelled / refunded</span></div>
-   <div class="card kpi"><small>Average order</small><b>${rs(rev/ok.length)}</b><span class="d">free shipping from ${rs(S.ship.free)}</span></div><div class="card kpi"><small>Customers</small><b>${new Set(ok.map(o=>o.cust)).size}</b><span class="d">bought this month</span></div></div>
-  <div class="grid g2" style="margin-top:18px"><div class="card"><div class="hd"><h3>Top products</h3></div><div class="bd">${top.map(([id,v]) => `<div class="hbar"><span>${esc(pv(id).name)}</span><i><b style="width:${v/tmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div>
+  return head(`Reports ${P2}`, 'Sales and stock reports. Sample data.', `${sel(RP, rp, 'id="rperiod" style="width:auto"')}<button class="btn btn-o" data-act="soon" data-msg="CSV export">${ic('download')}Export CSV</button>`) +
+  `<div class="grid g4"><div class="card kpi"><small>Revenue</small><b>${rs(rev)}</b><span class="d">paid orders, ${label}</span></div><div class="card kpi"><small>Orders</small><b>${ok.length}</b><span class="d">${inP.length-ok.length} cancelled / refunded</span></div>
+   <div class="card kpi"><small>Average order</small><b>${rs(ok.length ? rev/ok.length : 0)}</b><span class="d">free shipping from ${rs(S.ship.free)}</span></div><div class="card kpi"><small>Customers</small><b>${new Set(ok.map(o=>o.cust)).size}</b><span class="d">bought ${label}</span></div></div>
+  <div class="grid g2" style="margin-top:18px"><div class="card"><div class="hd"><h3>Top products</h3></div><div class="bd">${top.length ? '' : '<div class="empty">No paid orders in this period.</div>'}${top.map(([id,v]) => `<div class="hbar"><span>${esc(pv(id).name)}</span><i><b style="width:${v/tmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div>
    <div class="card"><div class="hd"><h3>Sales by category</h3></div><div class="bd">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v]) => `<div class="hbar"><span>${esc(catName(c))}</span><i><b style="width:${v/cmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div></div>
-  <div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
+  <div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
 };
 
 /* ---------- login ---------- */
@@ -796,15 +827,19 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-rmimg]')){ const p = formProd(); if(p){ p.images.splice(+el.dataset.rmimg,1); keepForm(); } }
   else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
   else if(el = t.closest('[data-catmove]')){ const c = S.cats.find(x=>x.id===el.dataset.catmove), d = +el.dataset.d; const o = S.cats.find(x=>x.order===c.order+d); if(o){ o.order -= d; c.order += d; rerender(); } }
-  else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { c.name = m.querySelector('[name=name]').value; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
-  else if(el = t.closest('[data-cpedit]')){ const c = S.coupons[+el.dataset.cpedit]; modal('Edit coupon', couponForm(c), m => { Object.assign(c, readCoupon(m)); toast('Coupon saved'); rerender(); }); }
+  else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } if(S.cats.some(x => x!==c && x.name.toLowerCase()===n.toLowerCase())){ toast(`A category called ${n} already exists`); return false; } c.name = n; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
+  else if(el = t.closest('[data-catdel]')){ const c = S.cats.find(x=>x.id===el.dataset.catdel), n = S.products.filter(p=>p.cat===c.id).length;
+    if(n) modal('Cannot delete this category', `<p><b>${esc(c.name)}</b> has ${n} product${n>1?'s':''}. Move them to another category first, or hide the category with the Show switch.</p>`);
+    else modal('Delete category?', `<p><b>${esc(c.name)}</b> has no products and will be deleted. Menu or footer links to it will be removed too.</p>`, () => { S.cats = S.cats.filter(x=>x!==c); S.cats.sort((a,b)=>a.order-b.order).forEach((x,i)=>x.order=i+1); S.tax.rates = S.tax.rates.filter(r=>r.cat!==c.id);
+      const url = 'category.html?c='+c.id; S.header.menu = S.header.menu.filter(([,u])=>u!==url); S.footer.cols.forEach(col => col.links = col.links.filter(([,u])=>u!==url)); toast('Category deleted'); rerender(); }, 'Delete'); }
+  else if(el = t.closest('[data-cpedit]')){ const c = S.coupons[+el.dataset.cpedit]; modal('Edit coupon', couponForm(c), m => { const v = readCoupon(m), err = couponError(v, c); if(err){ toast(err); return false; } Object.assign(c, v); toast('Coupon saved'); rerender(); }); }
   else if(el = t.closest('[data-hmove]')){ const i = +el.dataset.hmove, j = i + (+el.dataset.d); [S.home[i], S.home[j]] = [S.home[j], S.home[i]]; rerender(); }
   else if(el = t.closest('[data-hedit]')){ const h = S.home[+el.dataset.hedit]; modal(esc(h.name), homeForm(h), m => { const v = n => m.querySelector(`[name=${n}]`); h.title = v('title').value; if(v('count')) h.count = +v('count').value; if(v('text')){ h.text = v('text').value; h.points = v('points').value; } toast('Section saved'); rerender(); }); }
   else if(el = t.closest('[data-bedit]')){ editBanner(+el.dataset.bedit); }
   else if(el = t.closest('[data-fedit]')){ const f = S.faqs.find(x=>x.id==el.dataset.fedit); modal('Edit question', faqForm(f), m => { const v = readFaq(m); if(!faqOk(v, f)) return false; Object.assign(f, v); toast('Question saved'); rerender(); }); }
   else if(el = t.closest('[data-fdel]')){ const f = S.faqs.find(x=>x.id==el.dataset.fdel); modal('Delete question?', `<p>“${esc(f.q)}” will be removed from the FAQ page.</p>`, () => { S.faqs = S.faqs.filter(x=>x!==f); toast('Question deleted'); rerender(); }, 'Delete'); }
   else if(el = t.closest('[data-rmmenu]')){ S.header.menu.splice(+el.dataset.rmmenu,1); rerender(); }
-  else if(el = t.closest('[data-rmslab]')){ S.ship.slabs.splice(+el.dataset.rmslab,1); rerender(); }
+  else if(el = t.closest('[data-rmslab]')){ if(S.ship.slabs.length<2) return toast('Keep at least one weight slab'); S.ship.slabs.splice(+el.dataset.rmslab,1); rerender(); }
   else if(el = t.closest('[data-var]')){ const b = document.querySelector('#tform [name=body]'); const p = b.selectionStart ?? b.value.length; b.value = b.value.slice(0,p) + el.dataset.var + b.value.slice(p); b.focus(); b.dispatchEvent(new Event('input',{bubbles:true})); }
 });
 document.addEventListener('change', e => {
@@ -812,6 +847,7 @@ document.addEventListener('change', e => {
   if(t.id==='pcat'){ pf.cat = t.value; rerender(); }
   else if(d.osel){ t.checked ? of.sel.add(d.osel) : of.sel.delete(d.osel); rerender(); }
   else if(t.matches('[data-oselall]')){ document.querySelectorAll('[data-osel]').forEach(c => t.checked ? of.sel.add(c.dataset.osel) : of.sel.delete(c.dataset.osel)); rerender(); }
+  else if(t.id==='rperiod'){ rp = t.value; rerender(); }
   else if(t.id==='orange'){ of.range = t.value; rerender(); }
   else if(t.id==='ofrom' || t.id==='oto'){ of[t.id==='ofrom'?'from':'to'] = t.value; if(of.from && of.to && of.from > of.to){ toast('“From” date is after the “To” date'); } rerender(); }
   else if(t.id==='lowat'){ S.lowAt = Math.max(0, +t.value||0); rerender(); }
@@ -879,7 +915,22 @@ function prodError(p){
   if(new Set(p.sizes.map(s => s.w.trim().toLowerCase())).size !== p.sizes.length) return 'Two pack sizes have the same name';
   return '';
 }
+/* packs of a product in this month's paid orders (cancelled and refunded left out) */
+const soldIn = id => S.orders.filter(o => live(o) && inMonth(o.date)).reduce((a,o) => a + o.items.filter(x=>x.pid===id).reduce((b,x)=>b+x.qty,0), 0);
 const inOrders = id => S.orders.filter(o => o.items.some(x => x.pid===id)).length;
+/* coupon checks before save; returns the first problem, or '' */
+function couponError(c, self){
+  if(!/^[A-Z0-9]{3,15}$/.test(c.code)) return 'Code: 3 to 15 letters or numbers, no spaces';
+  if(S.coupons.some(x => x!==self && x.code===c.code)) return `Code ${c.code} already exists`;
+  if(!(c.value > 0)) return 'Enter a discount of more than 0';
+  if(c.type==='Percentage' && c.value > 90) return 'A percentage discount can be at most 90%';
+  if(!(c.min >= 0)) return 'Minimum order cannot be negative';
+  if(c.type==='Fixed amount' && c.min && c.value >= c.min) return 'A fixed discount must be less than the minimum order amount';
+  if(c.type==='Fixed amount' && !c.min) return 'Set a minimum order for a fixed-amount coupon, so the total never goes to ₹0';
+  if(!c.from) return 'Choose a start date';
+  if(c.to && c.to < c.from) return 'End date is before the start date';
+  return '';
+}
 function readCoupon(m){ const v = n => m.querySelector(`[name=${n}]`); return {code:v('code').value.toUpperCase().trim(), desc:v('desc').value, type:v('type').value, value:+v('value').value, min:+v('min').value, limit:v('limit').value, from:v('from').value, to:v('to').value, active:v('active').checked}; }
 function readFaq(m){ const v = n => m.querySelector(`[name=${n}]`); return {c:v('c').value, q:v('q').value, a:v('a').value, on:v('on').checked, home:v('home').checked}; }
 function editBanner(i){
@@ -913,6 +964,13 @@ function act(a, el){
       if(['Shipped','Delivered'].includes(st) && (!co || !tr)) return toast(`Add the courier and tracking number to mark it ${st}`);
       if(st===o.status && co===o.courier && tr===o.tracking) return toast('No changes');
       Object.assign(o, {status:st, courier:co, tracking:tr}); toast(`Order #${o.id} updated to ${st}`); refreshShell(); break; }
+    case 'saveprofile': { const n = $('#pname').value.trim(), em = $('#pemail').value.trim();
+      if(!n) return toast('Enter your name'); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Check the email address');
+      Object.assign(S.admin, {name:n, email:em}); toast('Profile saved'); refreshShell(); break; }
+    case 'savepw': { const [a,b,c] = ['#pw0','#pw1','#pw2'].map(x => $(x).value);
+      if(!a) return toast('Enter your current password'); if(b.length<10 || !/[a-z]/i.test(b) || !/\d/.test(b)) return toast('New password: at least 10 characters, with letters and numbers');
+      if(b!==c) return toast('The new passwords do not match'); if(a===b) return toast('Choose a password different from the current one');
+      ['#pw0','#pw1','#pw2'].forEach(x => $(x).value = ''); toast('Password changed (prototype)'); break; }
     case 'testalert': newOrderAlert(S.orders[0], true); break;
     case 'bulkclear': of.sel.clear(); rerender(); break;
     case 'bulkslips': slipsModal(S.orders.filter(o => of.sel.has(o.id))); break;
@@ -935,20 +993,20 @@ function act(a, el){
           if(back) o.items.forEach(x => { const s = pv(x.pid).sizes.find(s=>s.w===x.w); if(s) s.stock += x.qty; });
           Object.assign(o, {status:refund?'Refunded':'Cancelled', pay:'Refunded', restocked:back});
           toast(`Order ${o.status.toLowerCase()}${back?' – stock added back':''}`); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
-    case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } S.cats.push({id:slug(n), name:n, tag:m.querySelector('[name=tag]').value, desc:m.querySelector('[name=desc]').value, img:'img/cat-herbal-700.webp', show:true, order:S.cats.length+1}); toast('Category added'); rerender(); }); break;
-    case 'addcoupon': modal('Create coupon', couponForm({code:'', desc:'', type:'Percentage', value:10, min:0, limit:'1 per customer', from:'2026-12-07', to:'2026-12-31', active:true, used:0}), m => { const c = readCoupon(m); if(!c.code){ toast('Enter a code'); return false; } S.coupons.unshift({...c, used:0}); toast('Coupon created'); rerender(); }); break;
+    case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } if(catNameTaken(n)){ toast(`A category called ${n} already exists`); return false; } S.tax.rates.push({cat:slug(n), hsn:'', rate:5}); S.cats.push({id:slug(n), name:n, tag:m.querySelector('[name=tag]').value, desc:m.querySelector('[name=desc]').value, img:'img/cat-herbal-700.webp', show:true, order:S.cats.length+1}); toast('Category added. Set its GST rate under Tax & GST.'); rerender(); }); break;
+    case 'addcoupon': modal('Create coupon', couponForm({code:'', desc:'', type:'Percentage', value:10, min:0, limit:'1 per customer', from:'2026-12-07', to:'2026-12-31', active:true, used:0}), m => { const c = readCoupon(m), err = couponError(c); if(err){ toast(err); return false; } S.coupons.unshift({...c, used:0}); toast('Coupon created'); rerender(); }); break;
     case 'addfaq': modal('Add question', faqForm({c:fcat==='All'?S.faqCats[0]:fcat, q:'', a:'', on:true, home:false}), m => { const f = readFaq(m); if(!faqOk(f)) return false; S.faqs.push({...f, id:Date.now()}); toast('Question added'); rerender(); }); break;
-    case 'faqcats': listModal('FAQ categories', S.faqCats); break;
-    case 'blogcats': listModal('Blog categories', S.blogCats); break;
+    case 'faqcats': listModal('FAQ categories', S.faqCats, c => S.faqs.filter(f=>f.c===c).length, 'question'); break;
+    case 'blogcats': listModal('Blog categories', S.blogCats, c => S.blogs.filter(b=>b.cat===c).length, 'post'); break;
     case 'delblog': { const b = S.blogs.find(x=>x.id===$('#bform').dataset.id); modal('Delete post?', `<p>“${esc(b.title)}” will be removed from the website.</p>`, () => { S.blogs = S.blogs.filter(x=>x!==b); toast('Post deleted'); location.hash = '#/blog'; }, 'Delete'); break; }
     case 'addmenu': S.header.menu.push(['New link','/']); rerender(); break;
     case 'addslab': { const l = S.ship.slabs[S.ship.slabs.length-1]; S.ship.slabs.push([l[1]+1, l[1]+1000, l[2]+40]); rerender(); break; }
   }
 }
-function listModal(title, arr){
-  const draw = () => arr.map((c,i) => `<div class="row" style="padding:8px 0"><div class="tx"><b>${esc(c)}</b></div><button class="btn btn-r btn-s" data-li="${i}">${ic('trash')}</button></div>`).join('') + `<div style="display:flex;gap:8px;margin-top:12px"><input class="in" id="newli" placeholder="New category"><button class="btn btn-g" data-liadd>Add</button></div>`;
+function listModal(title, arr, used, noun){
+  const draw = () => arr.map((c,i) => `<div class="row" style="padding:8px 0"><div class="tx"><b>${esc(c)}</b><small>${used(c)} ${noun}${used(c)===1?'':'s'}</small></div><button class="btn btn-r btn-s" data-li="${i}">${ic('trash')}</button></div>`).join('') + `<div style="display:flex;gap:8px;margin-top:12px"><input class="in" id="newli" placeholder="New category"><button class="btn btn-g" data-liadd>Add</button></div>`;
   const m = modal(title, `<div id="lim">${draw()}</div>`, () => { rerender(); }, 'Done');
-  m.addEventListener('click', e => { const d = e.target.closest('[data-li]'); if(d){ arr.splice(+d.dataset.li,1); m.querySelector('#lim').innerHTML = draw(); } if(e.target.closest('[data-liadd]')){ const v = m.querySelector('#newli').value.trim(); if(v){ arr.push(v); m.querySelector('#lim').innerHTML = draw(); } } });
+  m.addEventListener('click', e => { const d = e.target.closest('[data-li]'); if(d){ const c = arr[+d.dataset.li], n = used(c); if(n) return toast(`${n} ${noun}${n>1?'s':''} use “${c}”. Move them to another category first.`); if(arr.length<2) return toast('Keep at least one category'); arr.splice(+d.dataset.li,1); m.querySelector('#lim').innerHTML = draw(); } if(e.target.closest('[data-liadd]')){ const v = m.querySelector('#newli').value.trim(); if(v && arr.some(x=>x.toLowerCase()===v.toLowerCase())) return toast(`“${v}” already exists`); if(v){ arr.push(v); m.querySelector('#lim').innerHTML = draw(); } } });
 }
 function save(page){
   if(page==='products'){ const p = formProd(); const err = prodError(p); if(err) return toast(err);
@@ -957,16 +1015,60 @@ function save(page){
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
   if(page==='inventory'){ let n = 0; document.querySelectorAll('[data-stk][data-dirty]').forEach(i => { const [id,k] = i.dataset.stk.split('|'); prod(id).sizes[k].stock = Math.max(0, +i.value||0); n++; }); toast(n ? `Stock updated for ${n} pack size${n>1?'s':''}` : 'No changes'); rerender(); return; }
   if(page==='blog'){ const f = $('#bform'); const v = n => f.querySelector(`[name=${n}]`).value; if(!v('title').trim()) return toast('Enter a title');
-    const data = {title:v('title'), short:v('short'), body:v('body'), points:v('points'), quote:v('quote'), status:v('status'), date:v('date'), cat:v('cat')};
-    if(f.dataset.id==='new') S.blogs.unshift({...data, id:slug(data.title), img:'img/1792130910504-900.webp'}); else Object.assign(S.blogs.find(b=>b.id===f.dataset.id), data);
+    const data = {title:v('title'), short:v('short'), body:v('body'), points:v('points'), quote:v('quote'), status:v('status'), date:v('date'), cat:v('cat'), meta:v('meta').trim(), slug:slug(v('slug') || v('title'))};
+    if(!data.date) return toast('Choose the publish date');
+    if(S.blogs.some(b => b.id!==f.dataset.id && (b.slug||b.id)===data.slug)) return toast('Another post already uses this URL. Change the title or the URL.');
+    if(f.dataset.id==='new') S.blogs.unshift({...data, id:data.slug, img:'img/1792130910504-900.webp'}); else Object.assign(S.blogs.find(b=>b.id===f.dataset.id), data);
     toast(data.status==='Published' ? 'Post published' : 'Draft saved'); location.hash = '#/blog'; return; }
-  if(page==='pages'){ const f = $('#pgform'); const p = S.pages.find(x=>x.id===f.dataset.id); p.title = f.querySelector('[name=title]').value; p.body = f.querySelector('[name=body]').value; p.status = f.querySelector('[name=status]').value; p.updated = '2026-12-07'; toast('Page saved'); location.hash = '#/pages'; return; }
+  if(page==='pages'){ const f = $('#pgform'); const p = S.pages.find(x=>x.id===f.dataset.id); const v = n => f.querySelector(`[name=${n}]`).value.trim(); const sl = v('slug').toLowerCase();
+    if(!v('title')) return toast('Enter the page title');
+    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sl)) return toast('URL: small letters, numbers and dashes only, e.g. about-us');
+    if(S.pages.some(x => x!==p && x.slug===sl)) return toast('Another page already uses this URL');
+    if(sl!==p.slug) S.footer.cols.forEach(c => c.links.forEach(l => { if(l[1]===p.slug) l[1] = sl; }));
+    Object.assign(p, {title:v('title'), body:f.querySelector('[name=body]').value, status:v('status'), slug:sl, meta:v('meta')});
+    if(p.status==='Draft' && S.footer.cols.some(c => c.links.some(l => l[1]===sl))){ p.updated = '2026-12-07'; toast('Page saved as Draft – its footer link is hidden until you publish it'); location.hash = '#/pages'; return; } p.updated = '2026-12-07'; toast('Page saved'); location.hash = '#/pages'; return; }
   if(page==='notifications' && $('#tform')){ const f = $('#tform'), t = S.tpl.find(x=>x.k===f.dataset.k); t.subject = f.querySelector('[name=subject]').value; t.body = f.querySelector('[name=body]').value; toast('Message saved'); location.hash = '#/notifications'; return; }
-  if(page==='store'){ const m = {}; document.querySelectorAll('[data-st]').forEach(i => m[i.dataset.st] = i.value.trim());
+  if(page==='notifications' && $('#nform')){ const f = $('#nform'), n = {}; f.querySelectorAll('[data-n]').forEach(i => n[i.dataset.n] = i.value.trim()); f.querySelectorAll('[data-nb]').forEach(i => n[i.dataset.nb] = i.checked);
+    if(!n.fromName) return toast('Enter the “From” name');
+    for(const k of ['fromEmail','replyTo','adminEmail']) if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n[k])) return toast(`Check the email address: ${n[k]||'(empty)'}`);
+    if(n.waOn && n.waProvider==='Not connected') return toast('Choose the WhatsApp provider, or turn WhatsApp messages off');
+    if(n.waProvider==='Not connected') n.waProvider = '';
+    Object.assign(S.notify, n);
+    f.querySelectorAll('[data-tch]').forEach(i => { const [k,ch] = i.dataset.tch.split('|'); S.tpl.find(t=>t.k===k)[ch] = i.checked; });
+    if(!S.notify.waOn) S.tpl.forEach(t => t.wa = false);
+    toast('Notification settings saved'); rerender(); return; }
+  if(page==='gateway'){ const f = $('#gwform'), v = n => f.querySelector(`[name=${n}]`); const p = {provider:v('provider').value, mode:v('mode').value, keyId:v('keyId').value.trim(), upi:v('upi').checked, cards:v('cards').checked, nb:v('nb').checked, wallets:v('wallets').checked};
+    if(p.mode==='Live' && !p.keyId) return toast('Enter the live Key ID before switching to Live mode');
+    if(p.provider==='Razorpay' && p.keyId && !p.keyId.startsWith(p.mode==='Live'?'rzp_live_':'rzp_test_')) return toast(`A Razorpay ${p.mode} key starts with ${p.mode==='Live'?'rzp_live_':'rzp_test_'}`);
+    if(!(p.upi||p.cards||p.nb||p.wallets)) return toast('Turn on at least one payment method');
+    Object.assign(S.pay, p); toast(`Gateway saved – ${p.provider}, ${p.mode} mode`); rerender(); return; }
+  if(page==='tax'){ const f = $('#taxform'), v = n => f.querySelector(`[name=${n}]`); const x = {registered:v('registered').checked, gstin:v('gstin').value.trim().toUpperCase(), legal:v('legal').value.trim(), state:v('state').value, inclusive:v('inclusive').checked, prefix:v('prefix').value.trim()};
+    if(x.registered && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(x.gstin)) return toast('GSTIN has 15 characters, e.g. 33ABCDE1234F1Z5');
+    if(x.registered && !x.legal) return toast('Enter the legal business name, as on the GST certificate');
+    if(!x.prefix) return toast('Enter an invoice number prefix');
+    const hsn = [...f.querySelectorAll('[data-hsn]')].map(i => i.value.trim()); const bad = hsn.findIndex(h => h && !/^\d{4,8}$/.test(h));
+    if(bad>=0) return toast(`${catName(S.tax.rates[bad].cat)}: HSN code has 4 to 8 digits`);
+    if(x.registered && hsn.some(h => !h)) return toast('Enter the HSN code for every category');
+    Object.assign(S.tax, x); S.tax.rates.forEach((r,i) => { r.hsn = hsn[i]; r.rate = +f.querySelector(`[data-rate="${i}"]`).value; }); toast('Tax settings saved'); rerender(); return; }
+  if(page==='seo'){ const f = $('#seoform'), x = {}; f.querySelectorAll('[data-seo]').forEach(i => x[i.dataset.seo] = i.value.trim()); f.querySelectorAll('[data-seob]').forEach(i => x[i.dataset.seob] = i.checked);
+    if(!x.title) return toast('Enter the site title');
+    if(x.ga && !/^G-[A-Z0-9]{6,12}$/i.test(x.ga)) return toast('Google Analytics 4 ID looks like G-XXXXXXXXXX');
+    if(x.pixel && !/^\d{15,16}$/.test(x.pixel)) return toast('Meta Pixel ID has 15 or 16 digits');
+    Object.assign(S.seo, x); f.querySelectorAll('[data-seop]').forEach(i => S.seo.pages[+i.dataset.seop][2] = i.value.trim());
+    toast(x.title.length>60 || x.desc.length>160 ? 'Saved. Note: Google may cut titles over 60 or descriptions over 160 characters.' : 'SEO settings saved'); rerender(); return; }
+  if(page==='shipping'){ const f = $('#shform'), v = n => f.querySelector(`[name=${n}]`); const err = slabError(S.ship.slabs); if(err) return toast(err);
+    if(!(S.ship.free >= 0)) return toast('Enter the free-shipping amount');
+    const pin = v('fromPin').value.trim(); if(pin && !/^[1-9]\d{5}$/.test(pin)) return toast('PIN code has 6 digits');
+    if(!v('days').value.trim()) return toast('Enter the delivery time shown to customers');
+    Object.assign(S.ship, {fromPin:pin, days:v('days').value.trim(), pinCheck:v('pinCheck').checked}); toast('Shipping saved'); rerender(); return; }
+  if(page==='store'){ const m = {}; document.querySelectorAll('[data-st]').forEach(i => m[i.dataset.st] = i.value.trim()); document.querySelectorAll('[data-stb]').forEach(i => m[i.dataset.stb] = i.checked);
+    if(!m.name) return toast('Enter the store name');
+    if(m.waButton && !m.wa) return toast('Enter the WhatsApp number, or turn off the chat button');
     if(m.fssai && !/^\d{14}$/.test(m.fssai)) return toast('FSSAI licence number has 14 digits');
     if(m.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email)) return toast('Check the email address');
     Object.assign(S.store, m); toast('Store details saved – website, emails and invoices now use them'); return; }
-  if(page==='headerfooter'){ document.querySelectorAll('[data-strip]').forEach(i => S.header.strip[+i.dataset.strip] = i.value); document.querySelectorAll('[data-menu]').forEach(i => { const [r,c] = i.dataset.menu.split('|'); S.header.menu[r][c] = i.value; }); document.querySelectorAll('[data-foot]').forEach(i => S.footer[i.dataset.foot] = i.value); }
+  if(page==='headerfooter'){ if([...document.querySelectorAll('[data-menu]')].some(i => !i.value.trim())) return toast('Every menu link needs a name and an address');
+    document.querySelectorAll('[data-strip]').forEach(i => S.header.strip[+i.dataset.strip] = i.value); document.querySelectorAll('[data-menu]').forEach(i => { const [r,c] = i.dataset.menu.split('|'); S.header.menu[r][c] = i.value; }); document.querySelectorAll('[data-foot]').forEach(i => S.footer[i.dataset.foot] = i.value); toast('Header & footer saved'); rerender(); return; }
   toast('Saved');
 }
 
@@ -986,9 +1088,9 @@ let demoTimer;
 /* prototype only: one sample order arrives 30 seconds after login, to show the alert */
 function scheduleDemoOrder(){ clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(!authed) return;
   const p = S.products[4], s = p.sizes[0];
-  const o = {id:'MG10249', cust:'C1002', items:[{pid:p.id, w:s.w, price:s.price, qty:2}], sub:s.price*2, ship:s.price*2>=S.ship.free?0:S.ship.fee||60, disc:0, date:new Date(2026,11,7,16,5),
+  const o = {id:'MG10249', cust:'C1002', addr:cust('C1002').addr, coupon:'', items:[{pid:p.id, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:new Date(2026,11,7,16,5),
     status:'Pending', pay:'Paid', method:'UPI', txn:'pay_DEMO10249', courier:'', tracking:'', cnote:'', notes:[]};
-  o.total = o.sub + o.ship; if(!S.orders.some(x => x.id===o.id)){ S.orders.unshift(o); s.stock = Math.max(0, s.stock-2); newOrderAlert(o); } }, 30000); }
+  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); s.stock = Math.max(0, s.stock-2); newOrderAlert(o); } }, 30000); }
 
 window.addEventListener('hashchange', () => { draft = null; route(); });
 route();

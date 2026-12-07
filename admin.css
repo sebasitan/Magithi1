@@ -268,4 +268,5 @@ textarea.in.tall{min-height:220px}
   .top{padding:0 16px}
   .g2,.g3,.f2,.f3,.trio{grid-template-columns:1fr}
 }
-@media (max-width:560px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.bars{gap:3px}.bars .b em{display:none}.top .search{display:none}.kv{grid-template-columns:1fr}}
+@media (max-width:560px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.bars{gap:3px}.bars .b em{display:none}.top .search{display:none}.kv{grid-template-columns:1fr}
+  .row{flex-wrap:wrap}.row .tx{flex-basis:calc(100% - 110px)}}
