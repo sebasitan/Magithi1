@@ -6,6 +6,7 @@ const MG = window.MG;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+const rs2_ = n => rs2(n);
 const rs2 = n => '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
 
 /* ---------- icons ---------- */
@@ -234,7 +235,7 @@ S.tpl = [
   T('shipped','Order shipped','Customer','Your order {order_id} is on its way','Hi {customer_name},\n\nYour order {order_id} has been shipped with {courier}.\nTracking number: {tracking_number}\n\nTeam Magithi',[1,1,0]),
   T('delivered','Order delivered','Customer','Your order {order_id} has been delivered','Hi {customer_name},\n\nYour order {order_id} has been delivered. We hope you enjoy it. You can leave a review on the product page.\n\nTeam Magithi',[1,0,0]),
   T('cancelled','Order cancelled','Customer','Your order {order_id} has been cancelled','Hi {customer_name},\n\nYour order {order_id} has been cancelled. If you paid online, the refund of {order_total} is processed to the same payment method.\n\nTeam Magithi',[1,1,0]),
-  T('refunded','Refund processed','Customer','Refund processed for {order_id}','Hi {customer_name},\n\nWe have refunded {order_total} for order {order_id}. It usually reaches your account in 5–7 working days.\n\nTeam Magithi',[1,0,0]),
+  T('refunded','Refund processed','Customer','Refund processed for {order_id}','Hi {customer_name},\n\nWe have refunded {amount} for order {order_id}. It usually reaches your account in 5–7 working days.\n\nTeam Magithi',[1,0,0]),
   T('welcome','Welcome (new account)','Customer','Welcome to Magithi','Hi {customer_name},\n\nWelcome to Magithi. Use code {welcome_coupon} for 5% off your first order.\n\nTeam Magithi',[1,0,0]),
   T('reset','Password reset','Customer','Reset your Magithi password','Hi {customer_name},\n\nClick the link below to reset your password. The link is valid for 30 minutes.\n{reset_link}\n\nTeam Magithi',[1,0,0]),
   T('newOrder','New order alert','Admin','New order {order_id} – {order_total}','New order {order_id} from {customer_name} for {order_total}.\nOpen the admin panel to pack it.',[0,0,1]),
@@ -304,7 +305,7 @@ V.dashboard = () => {
   const sales = today.reduce((a,o) => a+netOf(o), 0);
   const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed');
   const month = S.orders.filter(o => inMonth(o.date));
-  const low = []; S.products.forEach(p => p.status!=='Archived' && p.sizes.forEach(s => { if(s.stock<=S.lowAt) low.push([p,s]); }));
+  const low = []; S.products.forEach(p => p.status!=='Archived' && p.sizes.forEach(s => { if(sellable(p.id, s)<=S.lowAt) low.push([p,s]); }));
   /* real totals only: a day with no paid orders shows 0 */
   const days = Array.from({length:14}, (_,i) => { const d = new Date(2026,11,7-13+i); const v = S.orders.filter(o => sameDay(o.date, d) && live(o)).reduce((a,o)=>a+netOf(o),0); return [d,v]; });
   const max = Math.max(1, ...days.map(d => d[1]));
@@ -329,7 +330,7 @@ V.dashboard = () => {
         <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>${dashP2()}
       </div></div>
       <div class="card"><div class="hd"><h3>Low stock</h3><a class="lnk small" href="#/inventory">Inventory</a></div>
-        ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${pill(s.stock<=0?'Sold out':s.stock+' left', s.stock<=0?'red':'gold')}</div>`).join('')}
+        ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${(n => pill(n<=0?'Sold out':n+' left', n<=0?'red':'gold'))(sellable(p.id, s))}</div>`).join('')}
       </div>
     </div>
   </div>`;
@@ -350,7 +351,7 @@ V.products = () => {
   /* "All" = everything except archived; stock tabs look at active products only */
 
   const TABS = {All: p => p.status!=='Archived', Published: p => p.status==='Published', Draft: p => p.status==='Draft',
-    'Low stock': p => p.status!=='Archived' && p.sizes.some(s=>s.stock>0&&s.stock<=S.lowAt), 'Sold out': p => p.status!=='Archived' && p.sizes.some(s=>s.stock<=0),
+    'Low stock': p => p.status!=='Archived' && p.sizes.some(s=>sellable(p.id,s)>0&&sellable(p.id,s)<=S.lowAt), 'Sold out': p => p.status!=='Archived' && p.sizes.some(s=>sellable(p.id,s)<=0),
     Archived: p => p.status==='Archived'};
   const counts = Object.fromEntries(Object.entries(TABS).map(([k,f]) => [k, S.products.filter(f).length]));
   const list = S.products.filter(p => TABS[pf.tab](p)
@@ -362,7 +363,7 @@ V.products = () => {
   <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Category</th><th>Pack sizes &amp; price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
   ${list.map(p => `<tr class="click" data-go="#/products/${p.id}"><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${p.sizes[0].sku.replace(/-[^-]+$/,'')}</small></div></div></td>
     <td>${esc(catName(p.cat))}</td><td class="small">${p.sizes.map(s => `${s.w} <b>${rs(s.price)}</b>${s.mrp>s.price?` <s class="muted">${rs(s.mrp)}</s>`:''}`).join('<br>')}</td>
-    <td class="small">${p.sizes.map(s => `${s.w}: ${s.stock<=0?'<b style="color:var(--red)">Sold out</b>':s.stock<=S.lowAt?`<b style="color:var(--gold)">${s.stock}</b>`:s.stock}`).join('<br>')}</td>
+    <td class="small">${p.sizes.map(s => { const n = sellable(p.id, s); return `${s.w}: ${n<=0?'<b style="color:var(--red)">Sold out</b>':n<=S.lowAt?`<b style="color:var(--gold)">${n}</b>`:n}${n<s.stock?` <small class="muted">(+${s.stock-n} expired)</small>`:''}`; }).join('<br>')}</td>
     <td>${pill(p.status, stCls(p.status))}${p.status==='Published' && !catShown(p.cat) ? '<br><small class="muted">Category hidden</small>' : ''}</td><td class="r"><span class="lnk">Edit</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No products match.</td></tr>'}
   </tbody></table></div><div class="pager"><span>Showing ${list.length} of ${S.products.length}</span><span>Sample data</span></div></div>`;
 };
@@ -442,9 +443,9 @@ function catForm(c){ return `<div class="f">${field('Name', inp(c.name,'name="na
 let inv = {tab:'All', q:''};
 V.inventory = () => {
   const rows = []; S.products.filter(p => p.status!=='Archived').forEach(p => p.sizes.forEach((s,k) => rows.push({p,s,k})));
-  const cnt = t => rows.filter(r => t==='All' || stockState(r.s.stock)===t).length;
-  const list = rows.filter(r => (inv.tab==='All' || stockState(r.s.stock)===inv.tab) && (!inv.q || (r.p.name+' '+r.s.sku).toLowerCase().includes(inv.q.toLowerCase())));
-  return head('Inventory', 'Stock for every pack size. Type the new quantity and save. Archived products are not listed.', `<a class="btn btn-o" href="#/batches">${ic('clock')}Batches &amp; expiry</a><button class="btn btn-g" data-act="receive">${ic('plus')}Receive stock</button>`) +
+  const ss = r => stockState(sellable(r.p.id, r.s)), cnt = t => rows.filter(r => t==='All' || ss(r)===t).length;
+  const list = rows.filter(r => (inv.tab==='All' || ss(r)===inv.tab) && (!inv.q || (r.p.name+' '+r.s.sku).toLowerCase().includes(inv.q.toLowerCase())));
+  return head('Inventory', 'Stock for every pack size. Status counts only packs that can be sold (expired packs left out). Archived products are not listed.', `<a class="btn btn-o" href="#/batches">${ic('clock')}Batches &amp; expiry</a><button class="btn btn-g" data-act="receive">${ic('plus')}Receive stock</button>`) +
   `<div class="grid g3" style="margin-bottom:18px">
     <div class="card kpi"><small>In stock</small><b>${cnt('In stock')}</b><span class="d">pack sizes</span></div>
     <div class="card kpi"><small>Low stock (${S.lowAt} or less)</small><b>${cnt('Low stock')}</b><span class="d dn">pack sizes</span></div>
@@ -454,12 +455,12 @@ V.inventory = () => {
     <label class="search">${ic('search')}<input id="iq" placeholder="Search product or SKU" value="${esc(inv.q)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack size</th><th>SKU</th><th>Status</th><th class="r">Stock</th></tr></thead><tbody>
   ${list.map(({p,s,k}) => `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catName(p.cat))}</small></div></div></td><td>${s.w}</td><td class="small muted">${s.sku}${lotNote(p.id, s)}</td>
-    <td>${pill(stockState(s.stock), stCls(stockState(s.stock)))}</td><td class="r"><input class="qty ${s.stock<=0?'zero':s.stock<=S.lowAt?'low':''}" type="number" min="0" value="${invEd[p.id+'|'+k] ?? s.stock}" data-stk="${p.id}|${k}"></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing here.</td></tr>'}
+    <td>${pill(stockState(sellable(p.id, s)), stCls(stockState(sellable(p.id, s))))}</td><td class="r"><input class="qty ${s.stock<=0?'zero':s.stock<=S.lowAt?'low':''}" type="number" min="0" value="${invEd[p.id+'|'+k] ?? s.stock}" data-stk="${p.id}|${k}"></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing here.</td></tr>'}
   </tbody></table></div></div>
   <div class="note green" style="margin-top:16px">${ic('info')}<span>Automatic: stock goes down when payment succeeds and comes back when an order is cancelled or refunded. Two customers cannot buy the last pack at the same time; the second one sees “Only 0 left”. New stock is added with <b>Receive stock</b>, with its batch number and expiry; orders take the batch that expires first and expired packs are not sold. Low-stock email alert to the admin: ${P2}</span></div>` +
   `<div class="card" style="margin-top:18px"><div class="hd"><h3>Recent stock changes</h3><span class="muted small">Who changed what, and why</span></div>
     ${S.stockLog.length ? `<div class="tw"><table class="t"><thead><tr><th>When</th><th>Product</th><th class="r">Before</th><th class="r">After</th><th>Reason</th></tr></thead><tbody>${S.stockLog.slice(0,8).map(l => `<tr><td class="muted">${fmtDT(l.d)}</td><td>${esc(pv(l.pid).name)} <span class="muted">${esc(l.w)}</span></td><td class="r">${l.from}</td><td class="r"><b>${l.to}</b> <small class="${l.to>=l.from?'':'muted'}">(${l.to>=l.from?'+':''}${l.to-l.from})</small></td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No changes yet.</div>'}</div>` +
-  savebar('Edited quantities are saved together.', `<select class="in" id="stkreason" style="width:auto"><option value="">Reason for the change…</option>${REASONS.filter(r => r!=='New stock received').map(r => `<option>${r}</option>`).join('')}</select>`);
+  savebar('Edited quantities are saved together.', `<select class="in" id="stkreason" style="width:auto"><option value="">Reason for the change…</option>${REASONS.filter(r => !['New stock received','Damaged or expired'].includes(r)).map(r => `<option>${r}</option>`).join('')}</select>`);
 };
 
 /* --- orders --- */
@@ -875,13 +876,18 @@ V.reports = () => {
    <div class="card kpi"><small>Average order</small><b>${rs(ok.length ? rev/ok.length : 0)}</b><span class="d">free shipping from ${rs(S.ship.free)}</span></div><div class="card kpi"><small>Customers</small><b>${new Set(ok.map(o=>o.cust)).size}</b><span class="d">bought ${label}</span></div></div>
   <div class="grid g2" style="margin-top:18px"><div class="card"><div class="hd"><h3>Top products</h3><span class="muted small">item value, before shipping and coupons</span></div><div class="bd">${top.length ? '' : '<div class="empty">No paid orders in this period.</div>'}${top.map(([id,v]) => `<div class="hbar"><span>${esc(pv(id).name)}</span><i><b style="width:${v/tmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div>
    <div class="card"><div class="hd"><h3>Sales by category</h3><span class="muted small">item value, before shipping and coupons</span></div><div class="bd">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v]) => `<div class="hbar"><span>${esc(catName(c))}</span><i><b style="width:${v/cmax*100}%"></b></i><span class="r num">${rs(v)}</span></div>`).join('')}</div></div></div>
-  ${gstReport(ok, label)}<div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock>0&&s.stock<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>s.stock<=0).length,0)}</dd></dl></div></div>`;
+  ${gstReport(inP.filter(o => !o.repl), label)}<div class="card" style="margin-top:18px"><div class="hd"><h3>Stock report</h3><a class="lnk small" href="#/inventory">Open inventory</a></div><div class="bd"><dl class="kv"><dt>Pack sizes</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.length,0)}</dd><dt>Low stock</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>sellable(p.id,s)>0&&sellable(p.id,s)<=S.lowAt).length,0)}</dd><dt>Sold out</dt><dd>${S.products.filter(p=>p.status!=='Archived').reduce((a,p)=>a+p.sizes.filter(s=>sellable(p.id,s)<=0).length,0)}</dd></dl></div></div>`;
 };
 
 /* ==================== Phase 2 operations (client requests, Dec 2026) ==================== */
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 /* state (place of supply) from the first digits of the PIN code */
-const pinState = pin => { const p = String(pin||''), n = +p.slice(0,3); return p.startsWith('6050') ? 'Puducherry' : n>=600&&n<=643 ? 'Tamil Nadu' : n>=560&&n<=591 ? 'Karnataka' : n>=500&&n<=509 ? 'Telangana' : n>=510&&n<=535 ? 'Andhra Pradesh' : n>=670&&n<=695 ? 'Kerala' : n>=400&&n<=445 ? 'Maharashtra' : n===110 ? 'Delhi' : 'Other state'; };
+/* sample mapping by PIN prefix; the live site stores the state the customer picks at checkout (needed for border PINs) */
+const PIN_STATES = [[110,110,'Delhi'],[121,136,'Haryana'],[140,160,'Punjab'],[171,177,'Himachal Pradesh'],[180,194,'Jammu & Kashmir'],[201,285,'Uttar Pradesh'],[244,263,'Uttarakhand'],[301,345,'Rajasthan'],[360,396,'Gujarat'],[400,445,'Maharashtra'],[403,403,'Goa'],[450,488,'Madhya Pradesh'],[490,497,'Chhattisgarh'],
+  [500,509,'Telangana'],[510,535,'Andhra Pradesh'],[560,591,'Karnataka'],[600,643,'Tamil Nadu'],[670,695,'Kerala'],[700,743,'West Bengal'],[744,744,'Andaman & Nicobar'],[751,770,'Odisha'],[781,788,'Assam'],[800,855,'Bihar'],[814,835,'Jharkhand']];
+const pinState = pin => { const p = String(pin||''), n = +p.slice(0,3), q = +p;
+  if(/^60500\d|^60501[0-4]|^6096\d\d|^533464|^673310/.test(p)) return 'Puducherry';
+  const hit = PIN_STATES.filter(([a,b]) => n>=a && n<=b).sort((x,y) => (x[1]-x[0]) - (y[1]-y[0]))[0]; return hit ? hit[2] : `Other (PIN ${p.slice(0,3)}…)`; };
 /* every order keeps its own delivery name, phone, address and PIN (editable until a shipment is booked) */
 S.orders.forEach(o => { const c = cust(o.cust); o.addr = String(o.addr||'').replace(/ - \d{6}$/, ''); o.pin = c.pin; o.phone = c.phone; o.shipName = c.name; });
 const shipTo = o => `${o.addr}${o.pin ? ' - ' + o.pin : ''}`;
@@ -1039,6 +1045,11 @@ S.returnDays = 7; S.rseq = 1001; S.returns = [];
 const CLAIM_REASONS = ['Damaged in transit','Wrong item sent','Missing item','Expired or quality issue'];
 const claimRefund = o => S.returns.filter(r => r.order===o.id && r.refund).reduce((a,r) => a + r.amount, 0);
 const netOf = o => o.total - claimRefund(o);   /* what the shop keeps from an order after claim refunds */
+/* what the customer really paid for some lines of an order: the coupon discount is shared over the items */
+const paidVal = (o, items) => Math.round(items.reduce((a,x) => a + x.price*x.qty, 0) * (o.sub ? (o.sub - o.disc)/o.sub : 1) * 100)/100;
+/* value of free replacements sent for an order's claims (a cancelled replacement does not count) */
+const replValue = o => S.returns.filter(r => r.order===o.id && r.res==='replace' && r.st==='Approved').reduce((a,r) => a + paidVal(o, r.items), 0);
+const refundable = o => Math.max(0, Math.round((netOf(o) - replValue(o))*100)/100);
 const inWindow = o => o.status==='Delivered' && !!o.hist.Delivered && (now() - o.hist.Delivered) <= S.returnDays*864e5;
 const claimedQty = (o, sku) => S.returns.filter(r => r.order===o.id && r.st!=='Rejected').reduce((a,r) => a + r.items.filter(x => x.sku===sku).reduce((b,x) => b + x.qty, 0), 0);
 const retState = r => r.st==='Approved' ? (r.res==='refund' ? 'Refunded' : 'Replacement sent') : r.st;
@@ -1047,7 +1058,7 @@ const RST = {Requested:'gold', Refunded:'green', 'Replacement sent':'green', Rej
   const mid = d => new Date(+d + Math.min(3*36e5, Math.max(6e4, (CLOCK0 - d)/2)));
   const mk = (o, why, note, photos, st, more={}) => { const x = o.items[0]; const r = {id:'RT'+(S.rseq++), order:o.id, items:[{pid:x.pid, sku:x.sku, w:x.w, price:x.price, qty:1}], reason:why, note, photos, d:mid(o.hist.Delivered), st, ...more}; S.returns.push(r); return r; };
   if(del[0]) mk(del[0], 'Damaged in transit', 'The pouch was torn when the parcel arrived and half the powder had spilled.', 2, 'Requested');
-  if(del[1]){ const r = mk(del[1], 'Missing item', 'This item was not in the box.', 1, 'Approved', {res:'refund'}); r.amount = r.items[0].price; r.refund = {id:'rfnd_CLM' + del[1].id.slice(2), d:new Date((+r.d + +CLOCK0)/2)}; del[1].pay = 'Partly refunded'; }
+  if(del[1]){ const r = mk(del[1], 'Missing item', 'This item was not in the box.', 1, 'Approved', {res:'refund'}); r.amount = paidVal(del[1], r.items); r.refund = {id:'rfnd_CLM' + del[1].id.slice(2), d:new Date((+r.d + +CLOCK0)/2)}; del[1].pay = 'Partly refunded'; }
   if(del[2]) mk(del[2], 'Expired or quality issue', 'Tastes different from last time.', 0, 'Rejected', {why:'Within its shelf life and no defect seen; taste preference is not covered.'}); }
 let rt = 'Requested';
 V.returns = () => {
@@ -1094,17 +1105,20 @@ function claimModal(fixed){
   const os = m.querySelector('[name=ord]'); if(os) os.addEventListener('change', () => { o = S.orders.find(x => x.id===os.value); m.querySelector('#clines').innerHTML = lines(o); });
 }
 function reviewClaim(id){
-  const r = S.returns.find(x => x.id===id), o = S.orders.find(x => x.id===r.order), val = r.items.reduce((a,x) => a + x.price*x.qty, 0), maxRef = Math.max(0, Math.min(val, netOf(o)));
+  const r = S.returns.find(x => x.id===id), o = S.orders.find(x => x.id===r.order), val = paidVal(o, r.items), closedO = ['Cancelled','Refunded'].includes(o.status);
+  const maxRef = closedO ? 0 : Math.min(val, refundable(o)), canRepl = !closedO && refundable(o) >= val - 0.01;
   const open = r.st==='Requested';
   const body = `<div class="f"><dl class="kv"><dt>Order</dt><dd><a class="lnk" href="#/orders/${o.id}">#${o.id}</a> · ${esc(cust(o.cust).name)} · ${pill(o.pay, stCls(o.pay))}</dd><dt>Delivered</dt><dd>${o.hist.Delivered ? fmtDT(o.hist.Delivered) : '—'}</dd><dt>Claimed</dt><dd>${fmtDT(r.d)}</dd><dt>Reason</dt><dd>${esc(r.reason)}</dd>
-      <dt>Packs</dt><dd>${r.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}`).join('<br>')}<br><small class="muted">Value paid ${rs2(val)}</small></dd></dl>
+      <dt>Packs</dt><dd>${r.items.map(x => `${esc(pv(x.pid).name)} ${esc(x.w)} × ${x.qty}`).join('<br>')}<br><small class="muted">Value paid ${rs2(val)}${o.disc ? ' (after the coupon discount)' : ''}</small></dd></dl>
+    ${closedO ? `<div class="note gold">${ic('info')}<span>Order #${o.id} was ${o.status.toLowerCase()} and the customer got the full amount back, so this claim can only be rejected.</span></div>` : ''}
     ${r.note ? `<div class="note gold">${ic('doc')}<span>${esc(r.note)}</span></div>` : ''}
     <div><label class="l">Photos (${r.photos})</label><div style="display:flex;gap:8px;flex-wrap:wrap">${Array.from({length:r.photos}, () => `<img class="thumb" style="width:72px;height:72px" src="${pimg(pv(r.items[0].pid))}" alt="">`).join('') || '<span class="muted small">No photos</span>'}</div></div>
     ${open ? `<div><label class="l">Decision</label>
       <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="refund" ${maxRef?'checked':'disabled'}> <b>Refund</b> <small class="muted">to the original ${esc(o.method)} payment, up to ${rs2(maxRef)}</small></span>${inp(maxRef, 'name="amt" type="number" style="width:110px"')}</label>
-      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="replace" ${maxRef?'':'checked'}> <b>Send a replacement</b> <small class="muted">free order, packs taken from the batch that expires first</small></span></label>
-      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="reject"> <b>Reject</b></span>${inp('', 'name="rej" placeholder="Reason told to the customer" style="max-width:260px"')}</label>
-      <div class="hint">Damaged food is not sent back, so nothing goes back into stock. The customer is emailed the decision.</div></div>`
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="replace" ${!canRepl?'disabled':maxRef?'':'checked'}> <b>Send a replacement</b> <small class="muted">${canRepl ? 'free order, packs taken from the batch that expires first' : 'not possible: the money for these packs was already returned'}</small></span></label>
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="reject" ${maxRef || canRepl ? '' : 'checked'}> <b>Reject</b></span>${inp('', 'name="rej" placeholder="Reason told to the customer" style="max-width:260px"')}</label>
+      ${r.reason==='Missing item' ? `<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="found"><span>The pack is still in our shop (it was not packed). Add it back to stock.</span></label>` : ''}
+      <div class="hint">${r.reason==='Wrong item sent' ? 'A different pack left the shop: correct the stock of the pack that was sent under Inventory (Count correction). ' : 'Damaged food is not sent back, so nothing goes back into stock. '}The customer is emailed the decision.</div></div>`
     : `<div class="note ${r.st==='Rejected'?'':'green'}">${ic(r.st==='Rejected'?'x':'check')}<span>${r.res==='refund' ? `Refunded ${rs2(r.amount)} on ${fmtDT(r.refund.d)} · <span class="code">${r.refund.id}</span>` : r.res==='replace' ? `Replacement order <a class="lnk" href="#/orders/${r.repl}">#${r.repl}</a>` : `Rejected: ${esc(r.why)}`}</span></div>`}</div>`;
   const m = modal(`Claim ${r.id}`, body, open ? m => {
     const res = (m.querySelector('[name=res]:checked')||{}).value;
@@ -1124,6 +1138,8 @@ function reviewClaim(id){
     else if(res==='reject'){ const w = m.querySelector('[name=rej]').value.trim(); if(!w){ toast('Type the reason for rejecting, it is sent to the customer'); return false; }
       Object.assign(r, {st:'Rejected', why:w}); toast('Claim rejected; the customer is emailed the reason'); }
     else { toast('Choose a decision'); return false; }
+    const found = m.querySelector('[name=found]');
+    if(found && found.checked && res!=='reject') r.items.forEach(x => { const s = sizeOf(x); if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+x.qty, reason:`Claim ${r.id}: pack was not packed, back to stock`}); stockIn(x.pid, s, x.qty, (o.items.find(y => y.sku===x.sku)||{}).alloc); } });
     refreshShell(); } : null, 'Confirm decision');
   m.querySelector('.box').style.maxWidth = '640px';
 }
@@ -1163,6 +1179,7 @@ function cartRemind(id){
   if(cartState(c)!=='Open') return toast('This cart is no longer open');
   if(cu.blocked) return toast('This customer is blocked');
   if(c.sent.length >= 2) return toast('Already reminded twice. More would feel like spam.');
+  if(!S.tpl.find(t => t.k==='cart').email) return toast('The “Abandoned cart reminder” email is turned off under Notifications & emails');
   if(last && now() - last.d < 36e5) return toast('A reminder went less than an hour ago');
   const ok = c.items.filter(inStockLine); if(!ok.length) return toast('Every item in this cart is sold out, so a reminder would not help');
   const t = S.tpl.find(x => x.k==='cart'), cp = S.coupons.find(x => x.code===S.recover.coupon && couponState(x)==='Active');
@@ -1177,6 +1194,9 @@ function payLink(txn){
   if(cu.blocked) return toast('This customer is blocked');
   if(f.links.length >= 2) return toast('Two links were already sent for this payment');
   if(now() - f.date > 7*864e5) return toast('This attempt is more than 7 days old; the cart has expired');
+  const paidAfter = S.orders.find(o => o.cust===f.cust && !o.repl && o.date > f.date && o.pay!=='Refunded');
+  if(paidAfter) return toast(`${cu.name} already paid for order #${paidAfter.id} after this attempt. A link could make them pay twice.`);
+  if(!S.tpl.find(t => t.k==='paylink').email) return toast('The “Payment link” email is turned off under Notifications & emails');
   modal('Send payment link', `<p>${esc(cu.name)} tried to pay <b>${rs2(f.amount)}</b> on ${fmtDT(f.date)} (${esc(f.note)}). A ${S.pay.provider} payment link for the same cart is sent; it works for 24 hours.</p>
     <p class="hint" style="margin-top:8px">When it is paid, the order is created and stock is taken then. If an item has sold out by then, the payment is refunded automatically.</p>
     <div style="margin-top:12px">${field('Send by', sel(['Email', ...(S.notify.waOn ? ['WhatsApp'] : [])], 'Email', 'name="ch"'))}</div>`, m => {
@@ -1191,12 +1211,12 @@ Object.assign(SAMPLE, {'{cart_items}':'Ragi Flour 500g × 2', '{cart_total}':'�
 /* fields that only have a value in some messages */
 const ORDER_T = ['placed','paid','shipped','delivered','cancelled','refunded','newOrder'];
 const VAR_ONLY = {'{order_id}':ORDER_T, '{order_total}':ORDER_T, '{courier}':['shipped','delivered'], '{tracking_number}':['shipped','delivered'], '{track_link}':['shipped','delivered'],
-  '{amount}':['failed','paylink'], '{payment_id}':['failed','paylink'], '{payment_link}':['paylink'], '{cart_items}':['cart'], '{cart_total}':['cart'], '{cart_link}':['cart'],
+  '{customer_name}':['placed','paid','failed','shipped','delivered','cancelled','refunded','welcome','reset','cart','paylink','newOrder'], '{amount}':['failed','paylink','refunded'], '{payment_id}':['failed','paylink'], '{payment_link}':['paylink'], '{cart_items}':['cart'], '{cart_total}':['cart'], '{cart_link}':['cart'],
   '{product_name}':['lowStock'], '{pack_size}':['lowStock'], '{stock}':['lowStock'], '{reset_link}':['reset']};
 
 /* ---- gateway settlements: T+2 working days, fee 2% + 18% GST on the fee (sample) ---- */
 function settlements(){
-  const T2 = d => { let x = addDays(d, 2); if(x.getDay()===0) x = addDays(x, 1); return ymd(x); }, g = {}, at = k => g[k] || (g[k] = {d:k, pays:[], refunds:[]});
+  const T2 = d => { let x = d, n = 0; while(n < 2){ x = addDays(x, 1); if(x.getDay()!==0) n++; } return ymd(x); }, g = {}   /* 2 working days (Sundays skipped; bank holidays not in the sample) */, at = k => g[k] || (g[k] = {d:k, pays:[], refunds:[]});
   S.orders.filter(o => !o.repl).forEach(o => at(T2(o.date)).pays.push(o));
   S.orders.filter(o => o.refund).forEach(o => at(T2(o.refund.d)).refunds.push({id:o.refund.id, order:o.id, amount:o.refund.amount}));
   S.returns.filter(r => r.refund).forEach(r => at(T2(r.refund.d)).refunds.push({id:r.refund.id, order:r.order, amount:r.amount}));
@@ -1208,8 +1228,8 @@ function settleCard(){
   return `<div class="card" style="margin-top:18px"><div class="hd"><h3>Settlements to your bank ${P2}</h3><span class="muted small">from the ${S.pay.provider} settlement report · sample fee 2% + 18% GST</span></div>
     <div class="bd" style="padding-bottom:0"><div class="grid g3"><div><small class="muted">Paid to bank in Dec</small><br><b>${rs2(done.reduce((a,x) => a + x.net, 0))}</b></div><div><small class="muted">Gateway fees in Dec (with GST)</small><br><b>${rs2(done.reduce((a,x) => a + x.fee + x.gst, 0))}</b></div><div><small class="muted">Next settlement</small><br><b>${next[0] ? `${rs2(next[0].net)} on ${fmtD(dOnly(next[0].d))}` : '—'}</b></div></div></div>
     <div class="tw" style="margin-top:12px"><table class="t"><thead><tr><th>Date</th><th>UTR (bank reference)</th><th class="r">Payments</th><th class="r">Gross</th><th class="r">Fee + GST</th><th class="r">Refunds</th><th class="r">Net to bank</th><th>Check</th></tr></thead><tbody>
-    ${all.slice(0,10).map(x => `<tr class="click" data-stl="${x.d}"><td>${fmtD(dOnly(x.d))}</td><td>${x.utr ? `<span class="code">${x.utr}</span>` : pill('Upcoming','blue')}</td><td class="r">${x.pays.length}</td><td class="r num">${rs2(x.gross)}</td><td class="r num">− ${rs2(x.fee + x.gst)}</td><td class="r num">${x.ref ? '− ' + rs2(x.ref) : '—'}</td><td class="r num"><b>${rs2(x.net)}</b></td><td><small style="color:var(--g7)">${ic('check')} ${x.pays.length} order${x.pays.length===1?'':'s'} matched</small></td></tr>`).join('')}
-    </tbody></table></div><div class="bd"><div class="hint">Each settlement is matched with the orders it pays for. A payment with no order, or an order with no payment, is shown in red here.</div></div></div>`;
+    ${all.slice(0,10).map(x => `<tr class="click" data-stl="${x.d}"><td>${fmtD(dOnly(x.d))}</td><td>${x.utr ? `<span class="code">${x.utr}</span>` : pill('Upcoming','blue')}</td><td class="r">${x.pays.length}</td><td class="r num">${rs2(x.gross)}</td><td class="r num">− ${rs2(x.fee + x.gst)}</td><td class="r num">${x.ref ? '− ' + rs2(x.ref) : '—'}</td><td class="r num"><b>${rs2(x.net)}</b></td><td>${(() => { const bad = x.pays.filter(o => o.pay==='Paid' && !o.inv); return bad.length ? `<small style="color:var(--red)">${bad.length} without invoice</small>` : `<small style="color:var(--g7)">${ic('check')} ${x.pays.length} order${x.pays.length===1?'':'s'}</small>`; })()}</td></tr>`).join('')}
+    </tbody></table></div><div class="bd"><div class="hint">Open a settlement to see the orders and refunds in it, and tick it off against the UTR on your bank statement. The live panel imports the gateway's settlement report and flags any payment it cannot link to an order.</div></div></div>`;
 }
 function stlDetail(d){
   const x = settlements().find(s => s.d===d); if(!x) return;
@@ -1223,20 +1243,26 @@ function stlDetail(d){
 
 /* ---- GST report (HSN-wise and state-wise) ---- */
 function gstReport(list, label){
+  /* invoices issued in the period (by order date), less credit notes issued in the period (full refunds and claim refunds, by refund date);
+     an amount is shared over the lines by their value; prices include GST, so the taxable value is taken out of it */
   const rows = [];
-  list.forEach(o => { const st = pinState(o.pin), base = o.sub || 1;
-    o.items.forEach(x => { const val = x.price*x.qty, amt = val - o.disc*val/base + o.ship*val/base, r = S.tax.rates.find(q => q.cat===pv(x.pid).cat) || {hsn:'', rate:0};
-      const taxable = S.tax.inclusive ? amt/(1 + r.rate/100) : amt, tax = taxable*r.rate/100;
-      rows.push({o:o.id, st, intra:st===S.tax.state, hsn:r.hsn || '—', rate:r.rate, cat:pv(x.pid).cat, qty:x.qty, taxable, tax}); }); });
-  const group = key => { const m = {}; rows.forEach(r => { const k = key(r), a = m[k] || (m[k] = {k, r, cats:new Set(), orders:new Set(), qty:0, taxable:0, cgst:0, igst:0}); a.cats.add(r.cat); a.orders.add(r.o); a.qty += r.qty; a.taxable += r.taxable; if(r.intra) a.cgst += r.tax/2; else a.igst += r.tax; }); return Object.values(m).sort((a,b) => b.taxable - a.taxable); };
+  const add = (o, items, amt, sign) => { const st = pinState(o.pin), base = items.reduce((a,x) => a + x.price*x.qty, 0) || 1;
+    items.forEach(x => { const share = amt * x.price*x.qty/base, r = S.tax.rates.find(q => q.cat===pv(x.pid).cat) || {hsn:'', rate:0};
+      const taxable = S.tax.inclusive ? share/(1 + r.rate/100) : share, tax = taxable*r.rate/100;
+      rows.push({o: sign>0 ? o.id : '', st, intra:st===S.tax.state, hsn:r.hsn || '—', rate:r.rate, cat:pv(x.pid).cat, qty:sign*x.qty, taxable:sign*taxable, tax:sign*tax}); }); };
+  list.forEach(o => add(o, o.items, o.total, 1));
+  const notes = [...S.orders.filter(o => o.refund && !o.repl && inPeriod(o.refund.d)).map(o => [o, o.items, o.refund.amount]),
+    ...S.returns.filter(r => r.refund && inPeriod(r.refund.d)).map(r => [S.orders.find(o => o.id===r.order), r.items, r.amount])].filter(n => n[0]);
+  notes.forEach(([o, items, amt]) => add(o, items, amt, -1));
+  const group = key => { const m = {}; rows.forEach(r => { const k = key(r), a = m[k] || (m[k] = {k, r, cats:new Set(), orders:new Set(), qty:0, taxable:0, cgst:0, igst:0}); a.cats.add(r.cat); if(r.o) a.orders.add(r.o); a.qty += r.qty; a.taxable += r.taxable; if(r.intra) a.cgst += r.tax/2; else a.igst += r.tax; }); return Object.values(m).sort((a,b) => b.taxable - a.taxable); };
   const hs = group(r => r.hsn + '|' + r.rate), sts = group(r => r.st), T = k => hs.reduce((a,h) => a + h[k], 0);
-  const cn = S.returns.filter(r => r.refund && inPeriod(r.refund.d)).reduce((a,r) => a + r.amount, 0);
-  return `<div class="card" style="margin-top:18px"><div class="hd"><h3>GST summary by HSN ${P2}</h3><span class="muted small">paid orders, ${label} · for GSTR-1</span></div>
+  const cnN = notes.length, cn = notes.reduce((a,n) => a + n[2], 0), rs2 = v => rs2_(Math.abs(v) < 0.005 ? 0 : v);
+  return `<div class="card" style="margin-top:18px"><div class="hd"><h3>GST summary by HSN ${P2}</h3><span class="muted small">invoices ${label}, less credit notes · for GSTR-1</span></div>
     ${S.tax.registered ? '' : `<div class="bd" style="padding-bottom:0"><div class="note gold">${ic('info')}<span>You are not GST registered yet, so invoices are bills of supply and no GST is collected. These figures show what GST would be once you register (<a class="lnk" href="#/tax">Tax &amp; GST</a>).</span></div></div>`}
     <div class="tw"><table class="t"><thead><tr><th>HSN</th><th>Category</th><th class="r">GST</th><th class="r">Qty</th><th class="r">Taxable value</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th></tr></thead><tbody>
     ${hs.map(h => `<tr><td><b>${esc(h.r.hsn)}</b></td><td class="small">${[...h.cats].map(c => esc(catName(c))).join(', ')}</td><td class="r">${h.r.rate}%</td><td class="r">${h.qty}</td><td class="r num">${rs2(h.taxable)}</td><td class="r num">${rs2(h.cgst)}</td><td class="r num">${rs2(h.cgst)}</td><td class="r num">${rs2(h.igst)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No paid orders in this period.</td></tr>'}
     ${hs.length ? `<tr><td colspan="3"><b>Total</b></td><td class="r"><b>${T('qty')}</b></td><td class="r num"><b>${rs2(T('taxable'))}</b></td><td class="r num"><b>${rs2(T('cgst'))}</b></td><td class="r num"><b>${rs2(T('cgst'))}</b></td><td class="r num"><b>${rs2(T('igst'))}</b></td></tr>` : ''}</tbody></table></div>
-    <div class="bd"><div class="hint">Shipping on an order is shared over its items at their GST rate; coupon discounts lower the taxable value. ${cn ? `Credit notes for claim refunds in this period: ${rs2(cn)} (report them in GSTR-1).` : ''} Please confirm with your accountant before filing.</div></div></div>
+    <div class="bd"><div class="hint">Shipping on an order is shared over its items at their GST rate; coupon discounts lower the taxable value. ${cnN ? `Includes ${cnN} credit note${cnN===1?'':'s'} for refunds in this period (${rs2(cn)}), taken off by refund date even when the invoice is from an earlier month.` : ''} Uses today's GST rate of each category. Please confirm with your accountant before filing.</div></div></div>
   <div class="card" style="margin-top:18px"><div class="hd"><h3>Sales by state ${P2}</h3><span class="muted small">place of supply = state of the delivery PIN code · your state: ${esc(S.tax.state)}</span></div>
     <div class="tw"><table class="t"><thead><tr><th>State</th><th class="r">Orders</th><th class="r">Taxable value</th><th class="r">GST</th><th>Tax type</th></tr></thead><tbody>
     ${sts.map(s => `<tr><td><b>${esc(s.k)}</b></td><td class="r">${s.orders.size}</td><td class="r num">${rs2(s.taxable)}</td><td class="r num">${rs2(s.cgst*2 + s.igst)}</td><td class="small">${s.k===S.tax.state ? 'Same state: CGST + SGST' : 'Other state: IGST'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No paid orders in this period.</td></tr>'}
@@ -1265,8 +1291,11 @@ function csvCheck(text){
     const hit = S.products.find(p => p.sizes.some(s => s.sku===x.sku));
     if(hit){ const s = hit.sizes.find(s => s.sku===x.sku);
       if(x.name && x.name.toLowerCase()!==hit.name.toLowerCase()) return e(`SKU ${x.sku} belongs to ${hit.name}`);
-      if(s.price===x.price && s.mrp===x.mrp) return {...x, act:'No change', msg:'same price', p:hit, s};
-      return {...x, act:'Update price', p:hit, s, msg:`${rs(s.price)} → ${rs(x.price)}` + (s.mrp!==x.mrp ? `, MRP ${rs(s.mrp)} → ${rs(x.mrp)}` : '') + (g('stock')!=='' && x.stock!==s.stock ? ' · stock column ignored (use Receive stock)' : '')}; }
+      const c0 = S.cats.find(c => c.id===x.cat.toLowerCase() || c.name.toLowerCase()===x.cat.toLowerCase());
+      const ign = [x.w && x.w.toLowerCase()!==s.w.toLowerCase() ? 'pack' : '', x.g && x.g!==s.g ? 'weight' : '', x.cat && (!c0 || c0.id!==hit.cat) ? 'category' : '', g('stock')!=='' && x.stock!==s.stock ? 'stock' : ''].filter(Boolean);
+      const note = ign.length ? ` · ${ign.join(', ')} not changed by import (edit the product${ign.includes('stock') ? '; stock: use Receive stock' : ''})` : '';
+      if(s.price===x.price && s.mrp===x.mrp) return {...x, act:'No change', msg:'same price' + note, p:hit, s};
+      return {...x, act:'Update price', p:hit, s, msg:`${rs(s.price)} → ${rs(x.price)}` + (s.mrp!==x.mrp ? `, MRP ${rs(s.mrp)} → ${rs(x.mrp)}` : '') + note}; }
     if(!x.name) return e('Product name is empty');
     const c = S.cats.find(c => c.id===x.cat.toLowerCase() || c.name.toLowerCase()===x.cat.toLowerCase()); if(!c) return e(`Category “${x.cat}” not found`);
     if(!x.w) return e('Pack size is empty'); if(!(x.g > 0)) return e('weight_g must be more than 0');
@@ -1274,10 +1303,12 @@ function csvCheck(text){
     if(!/^[A-Z0-9-]{3,40}$/.test(x.sku)) return e('SKU: letters, numbers and dashes only');
     const key = x.name.toLowerCase() + '|' + x.w.toLowerCase(); if(packs.has(key)) return e(`${x.name} ${x.w} is in the file twice`); packs.add(key);
     const p = S.products.find(p => p.name.toLowerCase()===x.name.toLowerCase());
-    if(p){ if(p.sizes.some(s => s.w.toLowerCase()===x.w.toLowerCase())) return e(`${p.name} already has a ${x.w} pack (another SKU)`);
+    if(p){ if(p.status==='Archived') return e(`${p.name} is archived. Restore it first, then import.`);
+      if(p.sizes.some(s => s.w.toLowerCase()===x.w.toLowerCase())) return e(`${p.name} already has a ${x.w} pack (another SKU)`);
       if(p.cat!==c.id) return e(`${p.name} is in ${catName(p.cat)}, not ${c.name}`); return {...x, act:'New pack size', p, c, msg:`added to ${p.name}`}; }
     if(newP[x.name.toLowerCase()] && newP[x.name.toLowerCase()]!==c.id) return e(`${x.name} has two different categories in the file`);
-    if(!newP[x.name.toLowerCase()] && S.products.some(p => (p.slug || slug(p.name))===slug(x.name))) return e('A product with almost the same name already exists');
+    if(!slug(x.name)) return e('Add an English name too (e.g. “Thinai Murukku / தினை முறுக்கு”): the web address needs English letters');
+    if(!newP[x.name.toLowerCase()] && (S.products.some(p => (p.slug || slug(p.name))===slug(x.name)) || Object.keys(newP).some(n => slug(n)===slug(x.name)))) return e('Another product has almost the same name (same web address)');
     newP[x.name.toLowerCase()] = c.id; return {...x, act:'New product (Draft)', c, msg:`in ${c.name}, saved as Draft`}; })};
 }
 function csvApply(res){ const made = {}; let up = 0, np = 0, ns = 0;
@@ -1373,7 +1404,8 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-fcat]')){ fcat = el.dataset.fcat; rerender(); }
   else if(el = t.closest('[data-rev]')){ const [i,s] = el.dataset.rev.split('|'); S.reviews[i].st = s; toast(s==='Approved'?'Review approved – now on the website':'Review hidden'); rerender(); }
   else if(el = t.closest('[data-rmimg]')){ const p = formProd(); if(p){ p.images.splice(+el.dataset.rmimg,1); keepForm(); } }
-  else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); const sk = p.sizes[+el.dataset.rmsize].sku; if(S.orders.some(o => o.items.some(x => x.pid===p.id && x.sku===sk))) return toast(`${p.sizes[+el.dataset.rmsize].w} is in past orders, so it cannot be removed. Set its stock to 0 to stop selling it.`); p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
+  else if(el = t.closest('[data-rmsize]')){ const p = formProd(); if(p){ if(p.sizes.length<2) return toast('A product needs at least one pack size'); const sk = p.sizes[+el.dataset.rmsize].sku; if(S.orders.some(o => o.items.some(x => x.pid===p.id && x.sku===sk))) return toast(`${p.sizes[+el.dataset.rmsize].w} is in past orders, so it cannot be removed. Set its stock to 0 to stop selling it.`); const os = p.sizes[+el.dataset.rmsize].orig, live = os && (prod(p.id)||{sizes:[]}).sizes.find(x => x.sku===os); if(live && live.stock > 0) return toast(`${live.w} still has ${live.stock} pack${live.stock===1?'':'s'} in stock. Write them off under Batches & expiry first, or keep the size.`);
+    p.sizes.splice(+el.dataset.rmsize,1); keepForm(); } }
   else if(el = t.closest('[data-catmove]')){ const c = S.cats.find(x=>x.id===el.dataset.catmove), d = +el.dataset.d; const o = S.cats.find(x=>x.order===c.order+d); if(o){ o.order -= d; c.order += d; rerender(); } }
   else if(el = t.closest('[data-catedit]')){ const c = S.cats.find(x=>x.id===el.dataset.catedit); modal('Edit category', catForm(c), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } if(S.cats.some(x => x!==c && x.name.toLowerCase()===n.toLowerCase())){ toast(`A category called ${n} already exists`); return false; } c.name = n; c.tag = m.querySelector('[name=tag]').value; c.desc = m.querySelector('[name=desc]').value; toast('Category saved'); rerender(); }); }
   else if(el = t.closest('[data-catdel]')){ const c = S.cats.find(x=>x.id===el.dataset.catdel), n = S.products.filter(p=>p.cat===c.id).length;
@@ -1566,18 +1598,21 @@ function act(a, el){
     case 'cancelorder': case 'refundorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const refund = a==='refundorder';
       const si = FLOW.indexOf(o.status);
       if(o.repl && refund) return toast('This is a free replacement: there is nothing to refund.');
-      if(refund && netOf(o) <= 0) return toast('Nothing is left to refund on this order');
+      const openC = S.returns.find(r => r.order===o.id && r.st==='Requested'); if(openC) return toast(`Claim ${openC.id} on this order is waiting. Decide it first under Returns & claims.`);
+      if(refund && refundable(o) <= 0) return toast('Nothing is left to refund on this order');
       if(!refund && si > 1) return toast('Shipped orders cannot be cancelled. Use Refund.');
       if(refund && si < 2) return toast('Not shipped yet. Use Cancel order.');
-      const list = o.items.map(x=>`${esc(pv(x.pid).name)} ${x.w} +${x.qty}`).join(', ');
-      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(netOf(o))} will be refunded to the customer's ${o.method} through ${S.pay.provider}.${claimRefund(o) ? ` (${rs2(claimRefund(o))} was already refunded for a claim.)` : ''}`:o.repl?'The free replacement will be cancelled.':`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}${o.shipment ? ` The Shiprocket shipment (AWB ${o.shipment.awb}) is cancelled too.` : ''}</p>` +
+      const backQ = x => x.qty - claimedQty(o, x.sku), list = o.items.filter(x => backQ(x) > 0).map(x=>`${esc(pv(x.pid).name)} ${x.w} +${backQ(x)}`).join(', ') || 'nothing (all packs were claimed)';
+      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(refundable(o))} will be refunded to the customer's ${o.method} through ${S.pay.provider}.${claimRefund(o) || replValue(o) ? ` (Already settled through claims: ${rs2(claimRefund(o) + replValue(o))}.)` : ''}`:o.repl?'The free replacement will be cancelled.':`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}${!refund && o.shipment ? ` The Shiprocket shipment (AWB ${o.shipment.awb}) is cancelled too.` : ''}</p>` +
         (refund ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="restock"><span>The items came back to us. Add them back to stock: ${list}.</span></label>`
                 : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`),
         m => { const back = !refund || m.querySelector('#restock').checked;
-          const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x); if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+x.qty, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); stockIn(x.pid, s, x.qty, x.alloc); } else missed.push(`${pv(x.pid).name} ${x.w}`); });
-          const amt = netOf(o); Object.assign(o, {status:refund?'Refunded':'Cancelled', restocked:back});
+          const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x), q = backQ(x); if(q <= 0) return; if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+q, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); stockIn(x.pid, s, q, x.alloc); } else missed.push(`${pv(x.pid).name} ${x.w}`); });
+          const amt = refundable(o); Object.assign(o, {status:refund?'Refunded':'Cancelled', restocked:back});
           if(o.repl) o.hist[o.status] = now(); else { Object.assign(o, {pay:'Refunded', refund:{id:'rfnd_'+Date.now().toString(36).toUpperCase(), d:now(), amount:amt}}); o.hist[o.status] = o.refund.d; }
-          if(o.shipment){ o.notes.push({t:`Shiprocket shipment cancelled (AWB ${o.shipment.awb}).`, d:now()}); o.shipment = null; }
+          if(!refund && o.shipment){ o.notes.push({t:`Shiprocket shipment cancelled (AWB ${o.shipment.awb}).`, d:now()}); o.shipment = null; }
+          if(!refund){ o.courier = ''; o.tracking = ''; }
+          if(o.repl){ const r = S.returns.find(x => x.id===o.claim); if(r){ Object.assign(r, {st:'Requested', res:'', repl:''}); r.note = (r.note ? r.note + ' ' : '') + `(Replacement #${o.id} was cancelled; decide again.)`; } }
           toast(`Order ${o.status.toLowerCase()}` + (!back ? '' : missed.length ? ` – stock added back, except ${missed.join(', ')} (no longer on sale)` : ' – stock added back')); refreshShell(); }, refund?'Refund':'Cancel order'); break; }
     case 'addcat': modal('Add category', catForm({id:'', name:'', tag:'', desc:'', img:'img/cat-herbal-700.webp'}), m => { const n = m.querySelector('[name=name]').value.trim(); if(!n){ toast('Enter a name'); return false; } const id = slug(m.querySelector('[name=id]').value || n); if(!id){ toast('Type the web address in English letters, e.g. millets'); return false; }
       if(S.cats.some(c => c.name.toLowerCase()===n.toLowerCase())){ toast(`A category called ${n} already exists`); return false; } if(S.cats.some(c => c.id===id)){ toast(`The address ${id} is already used by another category`); return false; }
@@ -1762,7 +1797,7 @@ function scheduleDemoOrder(){ clearTimeout(demoTimer); demoTimer = setTimeout(()
   const p = S.products[4], s = p.sizes[0];
   const c2 = cust('C1002'), o = {id:'MG10249', cust:'C1002', addr:c2.addr.replace(/ - \d{6}$/, ''), pin:c2.pin, phone:c2.phone, shipName:c2.name, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:now(), hist:{Pending:now()},
     status:'Pending', pay:'Paid', method:'UPI', txn:'pay_DEMO10249', courier:'', tracking:'', cnote:'', notes:[]};
-  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); o.items[0].alloc = stockOut(p.id, s, 2).alloc; newOrderAlert(o); } }, 30000); }
+  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); S.stockLog.unshift({d:now(), pid:p.id, w:s.w, from:s.stock, to:s.stock-2, reason:`Order #${o.id} paid`}); o.items[0].alloc = stockOut(p.id, s, 2).alloc; newOrderAlert(o); } }, 30000); }
 
 /* unsaved changes: typing in an edit form marks the page; leaving it asks first */
 let dirty = false, lastHash = location.hash, skipGuard = false;
