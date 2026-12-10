@@ -70,7 +70,7 @@ const S = {};
 S.cats = MG.CATS.map((c,i) => ({id:c.id, name:c.name, tag:c.tag, img:catImg(c.id), show:true, order:i+1,
   desc:`${c.name} from Magithi, made in small batches with no added chemicals.`}));
 S.products = MG.PRODUCTS.map((p,i) => ({
-  id:p.id, name:p.name, cat:p.cat, status: i%17===5 ? 'Draft' : 'Published', badge:p.badge, featured: i%9===0,
+  id:p.id, freeShip:!!p.freeShip, name:p.name, cat:p.cat, status: i%17===5 ? 'Draft' : 'Published', badge:p.badge, featured: i%9===0,
   short:`Traditional ${p.name.toLowerCase()} made in small batches, with no added colour or preservatives.`,
   desc:`${p.name} from Magithi is prepared the traditional way from carefully selected ingredients. Sun-dried, cleaned by hand and packed fresh.`,
   ingredients: p.name, images:[catImg(p.cat)],
@@ -98,14 +98,15 @@ const NAMES = [['Priya Ramesh','Chennai','600040'],['Karthik Sundaram','Coimbato
 S.customers = NAMES.map(([n,city,pin],i) => ({id:'C'+(1001+i), name:n, email:n.toLowerCase().replace(/\s+/g,'.')+'@example.com', phone:'98'+String(40123456+i*104729).slice(0,8),
   city, pin, joined:`2026-${i>7?'11':'10'}-${String(2+(i*3)%18).padStart(2,'0')}`, blocked:false,
   addr:`${12+i}, ${['Gandhi Street','Anna Nagar 2nd Main Road','Bharathi Road','Kamarajar Salai'][i%4]}, ${city} - ${pin}`}));
-const STATUSES = ['Pending','Packed','Shipped','Delivered','Cancelled','Refunded'];
+const STATUSES = ['To verify','Pending','Packed','Shipped','Delivered','Cancelled','Refunded'];
 const COURIERS = ['DTDC','Professional Couriers','ST Courier','India Post','Delhivery','Xpressbees','Ekart'];
-const METHODS = ['UPI','UPI','Card','Net banking','UPI'];
+/* every payment is a UPI QR payment to the shop's own UPI ID; txn = the 12-digit UPI reference (UTR) */
+const uref = n => String(400000000000 + (n*7919113*13)%99999999999);
 /* FIRST5 is used only on a customer's first (oldest) order, and not by everyone */
 const oldestOf = {}; for(let i=0;i<26;i++) oldestOf[S.customers[(i*5)%S.customers.length].id] = i;
 S.orders = Array.from({length:26}, (_,i) => {
   const c = S.customers[(i*5)%S.customers.length];
-  const st = ['Pending','Pending','Packed','Shipped','Delivered','Delivered','Shipped','Delivered','Packed','Cancelled','Delivered','Refunded','Delivered'][i%13];
+  const st = i<2 ? 'To verify' : ['Pending','Pending','Packed','Shipped','Delivered','Delivered','Shipped','Delivered','Packed','Cancelled','Delivered','Refunded','Delivered'][i%13];
   const items = [0,1,2].slice(0, 1+(i%3)).map(k => { const p = S.products[(i*7+k*11)%S.products.length]; const s = (i+k)%p.sizes.length; return {pid:p.id, sku:p.sizes[s].sku, w:p.sizes[s].w, price:p.sizes[s].price, qty:1+((i+k)%2)}; });
   const sub = items.reduce((a,x) => a + x.price*x.qty, 0);
   const ship = 0;   /* worked out from the weight slabs once S.ship exists (below) */
@@ -113,20 +114,21 @@ S.orders = Array.from({length:26}, (_,i) => {
   const date = new Date(2026, 11, day, 9 + (i*5)%11, (i*17)%60);
   const disc = oldestOf[c.id]===i && i%3!==1 ? Math.round(sub*0.05) : 0;
   return {id:'MG' + (10248 - i), cust:c.id, items, sub, ship, disc, coupon: disc ? 'FIRST5' : '', addr:c.addr, date, status:st,
-    /* every order was paid online; a cancelled order is refunded in full */
-    pay: ['Cancelled','Refunded'].includes(st) ? 'Refunded' : 'Paid', method: METHODS[i%5], txn:'pay_' + (0x4f2a91 + i*7919).toString(36).toUpperCase() + 'Qx' + (i%10),
+    /* 'To verify' = the customer sent a UPI reference, you have not checked it yet; a cancelled order is refunded in full */
+    pay: st==='To verify' ? 'To verify' : ['Cancelled','Refunded'].includes(st) ? 'Refunded' : 'Paid', method:'UPI QR', txn:uref(i+1),
     courier: ['Shipped','Delivered'].includes(st) ? COURIERS[i%5] : '', tracking: ['Shipped','Delivered'].includes(st) ? String(7012345600 + i*977) : '',
     /* note the customer typed at checkout, and the shop's own internal notes */
     cnote: i%5===1 ? ['Please deliver after 5 PM.','This is a gift, please do not put the price slip inside.','Call me before delivery, the gate is locked.'][i%3] : '',
     notes: i===3 ? [{t:'Customer asked on WhatsApp to add one more Ragi Flour; told them to place a new order.', d:new Date(2026,11,6,11,20)}] : []};
 });
-S.failed = [{txn:'pay_N8KQ2XFAIL1', cust:'C1004', amount:415, method:'UPI', date:new Date(2026,11,7,10,12), note:'Customer cancelled on UPI app'},
-            {txn:'pay_N8JX7YFAIL2', cust:'C1009', amount:930, method:'Card', date:new Date(2026,11,6,19,40), note:'Bank declined'}];
+/* UPI references you rejected (no such credit in the bank app). Those orders wait for the customer to send the right one. */
+S.rejected = [{txn:'402398817265', ord:'MG10250', cust:'C1004', amount:415, date:new Date(2026,11,7,10,12), note:'No payment with this reference in the bank app'},
+              {txn:'402377150923', ord:'MG10251', cust:'C1009', amount:930, date:new Date(2026,11,6,19,40), note:'Amount received was different (₹390); ₹390 sent back by UPI'}];
 const cust = id => S.customers.find(c => c.id===id) || {};
 const TODAY = new Date(2026, 11, 7);
 const sameDay = (a,b) => a.toDateString()===b.toDateString();
 const inMonth = d => d.getFullYear()===TODAY.getFullYear() && d.getMonth()===TODAY.getMonth();
-const live = o => !o.repl && !['Cancelled','Refunded'].includes(o.status);   /* counts as a sale (a free replacement is not a sale) */
+const live = o => !o.repl && !['Cancelled','Refunded','To verify'].includes(o.status);   /* counts as a sale (a free replacement is not a sale) */
 const FLOW = ['Pending','Packed','Shipped','Delivered'];
 /* "now" inside the prototype: today's date with the real clock time */
 const CLOCK0 = new Date(2026, 11, 7, 20, 0), LOADED = Date.now();
@@ -136,18 +138,19 @@ const sizeOf = x => { const p = prod(x.pid); return p ? (p.sizes.find(s => s.sku
 /* sample history: when each step happened, and the refund record for cancelled / refunded orders */
 const later = (d, days, h) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()+days, h, 15); const y = x > CLOCK0 ? new Date(+CLOCK0 - 60e3) : x; return y < d ? new Date(+d + 20*60e3) : y; };
 S.orders.forEach((o,i) => {
+  if(o.status==='To verify'){ o.hist = {}; o.sent = new Date(+o.date + 4*60e3); return; }   /* not placed yet: the payment is being checked */
   const steps = o.status==='Refunded' ? 3 : o.status==='Cancelled' ? 1 : FLOW.indexOf(o.status)+1;
   o.hist = {Pending:o.date}; const at = [null, later(o.date,0,16), later(o.date,1,11), later(o.date,3,15)];
   FLOW.slice(1, steps).forEach((st,k) => o.hist[st] = at[k+1]);
   if(o.status==='Cancelled'){ o.hist.Cancelled = later(o.date,0,18); }
   if(o.status==='Refunded'){ o.hist.Refunded = later(o.date,4,12); o.restocked = false; }
-  if(o.pay==='Refunded') o.refund = {id:'rfnd_' + (0x91c3 + i*613).toString(36).toUpperCase() + 'Rz', d:o.hist[o.status], amount:o.total};
+  if(o.pay==='Refunded') o.refund = {id:uref(900+i), d:o.hist[o.status], amount:o.total};
 });
 const ordersOf = cid => S.orders.filter(o => o.cust===cid);
 const dOnly = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };   /* 'YYYY-MM-DD' as a local date, not UTC */
 const fmtD = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
 const fmtDT = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
-const stCls = s => ({Pending:'gold', Packed:'blue', Shipped:'blue', Delivered:'green', Cancelled:'grey', Refunded:'red', Paid:'green', Captured:'green', Failed:'red',
+const stCls = s => ({'To verify':'gold', Verified:'green', Rejected:'red', Pending:'gold', Packed:'blue', Shipped:'blue', Delivered:'green', Cancelled:'grey', Refunded:'red', Paid:'green', Captured:'green', Failed:'red',
   Published:'green', Draft:'grey', Archived:'grey', Active:'green', Expired:'grey', Scheduled:'blue', Approved:'green', Hidden:'grey', 'In stock':'green', 'Low stock':'gold', 'Sold out':'red', 'Partly refunded':'gold', 'No charge':'grey'})[s] || 'grey';
 
 S.coupons = [
@@ -222,16 +225,18 @@ S.orders.forEach(priceOrder);
 S.orders.forEach(o => { if(o.refund) o.refund.amount = o.total; });
 /* invoice numbers are given once, in date order, when the payment is captured; they never change */
 S.invNext = 1;
-[...S.orders].sort((a,b) => a.date-b.date).forEach(o => o.inv = S.invNext++);
+[...S.orders].filter(o => o.status!=='To verify').sort((a,b) => a.date-b.date).forEach(o => o.inv = S.invNext++);   /* given when the payment is verified */
 S.tax = {registered:false, gstin:'', legal:'', state:'Tamil Nadu', inclusive:true, prefix:'MG/26-27/',
   rates:MG.CATS.map(c => ({cat:c.id, hsn:({'healthy-foods':'1008','health-mix':'1904','herbal':'1211','snacks':'2106','breakfast':'2106','cooking':'0910'})[c.id], rate:5}))};
-S.pay = {provider:'Razorpay', mode:'Test', keyId:'', upi:true, cards:true, nb:true, wallets:false};
+/* UPI ID and payee name come from the server's environment (read-only here); the timings are settings */
+S.pay = {upiId:'magithi@okaxis', payee:'Magithi Foods', payMin:30, alertH:12, holdH:24, tries:3, lateH:48};
 S.notify = {fromName:'Magithi', fromEmail:'orders@magithi.in', replyTo:'hello@magithi.in', adminEmail:'admin@magithi.in', waOn:false, waProvider:''};
 const T = (k, name, who, subject, body, ch) => ({k, name, who, subject, body, email:ch[0], wa:ch[1], admin:ch[2]});
 S.tpl = [
   T('placed','Order placed','Customer','Thank you for your order {order_id}','Hi {customer_name},\n\nThank you for shopping with Magithi. We have received your order {order_id} for {order_total}.\n\nWe will let you know when it is packed and shipped.\n\nTeam Magithi',[1,1,0]),
   T('paid','Payment received','Customer','Payment received for {order_id}','Hi {customer_name},\n\nWe have received your payment of {order_total} for order {order_id}.\n\nTeam Magithi',[1,0,0]),
-  T('failed','Payment failed','Customer','Your payment of {amount} did not go through','Hi {customer_name},\n\nYour payment of {amount} (payment ID {payment_id}) was not completed, so no money was taken and no order was placed. Your cart is saved, so you can try again.\n\nTeam Magithi',[1,0,0]),
+  T('utrReceived','Payment details received','Customer','We are checking your payment for {order_id}','Hi {customer_name},\n\nThank you. We have received your UPI reference {utr} for {order_total} (order {order_id}).\nWe will check it with our bank and confirm your order, usually within a few working hours. Your items are kept for you meanwhile.\n\nTeam Magithi',[1,0,0]),
+  T('payRejected','Payment not found','Customer','We could not find your payment for {order_id}','Hi {customer_name},\n\nWe could not find a payment of {order_total} with UPI reference {utr} for order {order_id}.\nPlease check the 12-digit UPI reference in your UPI app and send it again from your order page, or reply to this email.\nIf money left your account, it is safe: we will match it or send it back.\n\nTeam Magithi',[1,0,0]),
   T('shipped','Order shipped','Customer','Your order {order_id} is on its way','Hi {customer_name},\n\nYour order {order_id} has been shipped with {courier}.\nTracking number: {tracking_number}\n\nTeam Magithi',[1,1,0]),
   T('delivered','Order delivered','Customer','Your order {order_id} has been delivered','Hi {customer_name},\n\nYour order {order_id} has been delivered. We hope you enjoy it. You can leave a review on the product page.\n\nTeam Magithi',[1,0,0]),
   T('cancelled','Order cancelled','Customer','Your order {order_id} has been cancelled','Hi {customer_name},\n\nYour order {order_id} has been cancelled. If you paid online, the refund of {order_total} is processed to the same payment method.\n\nTeam Magithi',[1,1,0]),
@@ -239,7 +244,8 @@ S.tpl = [
   T('welcome','Welcome (new account)','Customer','Welcome to Magithi','Hi {customer_name},\n\nWelcome to Magithi. Use code {welcome_coupon} for 5% off your first order.\n\nTeam Magithi',[1,0,0]),
   T('reset','Password reset','Customer','Reset your Magithi password','Hi {customer_name},\n\nClick the link below to reset your password. The link is valid for 30 minutes.\n{reset_link}\n\nTeam Magithi',[1,0,0]),
   T('newOrder','New order alert','Admin','New order {order_id} – {order_total}','New order {order_id} from {customer_name} for {order_total}.\nOpen the admin panel to pack it.',[0,0,1]),
-  T('lowStock','Low stock alert','Admin','Low stock: {product_name}','{product_name} ({pack_size}) has only {stock} left.',[0,0,1])];
+  T('lowStock','Low stock alert','Admin','Low stock: {product_name}','{product_name} ({pack_size}) has only {stock} left.',[0,0,1]),
+  T('verifyPay','Payment to verify','Admin','Check payment {order_total} for {order_id}','{customer_name} says they paid {order_total} for order {order_id}.\nUPI reference: {utr}\n\nOpen your bank / UPI business app, find this credit, check the amount, then Verify or Reject it in Admin → Payments to verify.',[0,0,1])];
 S.seo = {title:'Magithi – Organic & Traditional South Indian Foods', desc:'Buy millets, health mix, herbal powders, cold-pressed oils and traditional snacks online. Free shipping above {free_shipping} across India.',
   pages:[['Home','/','Magithi – Organic & Traditional Foods Online'],['Shop All','/shop','Shop Organic & Traditional Foods | Magithi'],['Blog','/blog','Recipes & Healthy Living Tips | Magithi Blog'],['FAQ','/faq','Frequently Asked Questions | Magithi']],
   ga:'', gsc:'', pixel:'', sitemap:true, schema:true};
@@ -251,17 +257,17 @@ S.alerts = {sound:true, browser:false};
 const NAV = [
   ['Overview', [['dashboard','Dashboard','dash'],['reports','Reports','chart',1]]],
   ['Catalog', [['products','Products','box'],['categories','Categories','grid'],['inventory','Inventory','layers'],['batches','Batches & expiry','clock',1]]],
-  ['Sales', [['orders','Orders','cart'],['customers','Customers','users'],['payments','Payments','card'],['carts','Abandoned carts','cart',1],['returns','Returns & claims','refresh',1],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1]]],
+  ['Sales', [['orders','Orders','cart'],['verify','Payments to verify','wallet'],['customers','Customers','users'],['payments','Payments','card'],['carts','Abandoned carts','cart',1],['returns','Returns & claims','refresh',1],['invoices','Invoices','file',1],['coupons','Coupons','tag',1],['reviews','Reviews','star',1],['combo','Combo offers','percent']]],
   ['Website content', [['homepage','Home page','layout',1],['banners','Homepage banners','image',1],['blog','Blog','pen',1],['faq','FAQ','help',1],['pages','Pages','doc',1],['headerfooter','Header & Footer','layout',1]]],
-  ['Settings', [['shipping','Shipping','truck'],['tax','Tax & GST','percent',1],['gateway','Payment gateway','wallet'],['notifications','Notifications & emails','bell',1],['seo','SEO','globe'],['store','Store details','store'],['account','Admin account','lock']]]
+  ['Settings', [['shipping','Shipping','truck'],['tax','Tax & GST','percent',1],['gateway','UPI payment','wallet'],['notifications','Notifications & emails','bell',1],['seo','SEO','globe'],['store','Store details','store'],['account','Admin account','lock']]]
 ];
 let authed = false;
 function shell(route){
-  const pending = S.orders.filter(o => o.status==='Pending').length;
+  const pending = S.orders.filter(o => o.status==='Pending').length, toVerify = S.orders.filter(o => o.status==='To verify').length;
   return `<div class="app">
   <aside class="side" id="side">
     <div class="brand"><img src="logo.webp" alt="Magithi"><div><b>Magithi</b><small>Admin panel</small></div></div>
-    ${NAV.map(([g,items]) => `<h6>${g}</h6>` + items.map(([k,l,icn,p2]) => `<a href="#/${k}" class="${route===k?'on':''}">${ic(icn)}<span>${l}</span>${p2?P2:''}${k==='orders'&&pending?`<span class="p2" style="margin-left:auto;background:var(--g1);color:var(--g8);border-color:var(--g1)">${pending}</span>`:''}</a>`).join('')).join('')}
+    ${NAV.map(([g,items]) => `<h6>${g}</h6>` + items.map(([k,l,icn,p2]) => `<a href="#/${k}" class="${route===k?'on':''}">${ic(icn)}<span>${l}</span>${p2?P2:''}${k==='orders'&&pending?`<span class="p2" style="margin-left:auto;background:var(--g1);color:var(--g8);border-color:var(--g1)">${pending}</span>`:''}${k==='verify'&&toVerify?vbadge(toVerify):''}</a>`).join('')).join('')}
     <h6>Store</h6><a href="home.html" target="_blank">${ic('ext')}<span>View website</span></a>
   </aside>
   <div class="main">
@@ -269,13 +275,14 @@ function shell(route){
       <button class="ib burger" id="burger" aria-label="Menu">${ic('menu')}</button>
       <label class="search">${ic('search')}<input id="gsearch" placeholder="Search orders, products, customers"></label>
       <span class="sp"></span>
-      <a class="ib" href="#/orders" title="${pending} orders waiting">${ic('bell')}${pending?'<span class="dot"></span>':''}</a>
+      <a class="ib" href="#/${toVerify?'verify':'orders'}" title="${toVerify} payments to verify · ${pending} orders to pack">${ic('bell')}${pending||toVerify?'<span class="dot"></span>':''}</a>
       <div class="me"><span class="av">M</span><div><b>${esc(S.admin.name)}</b><small>${esc(S.admin.email)}</small></div></div>
       <button class="ib" id="logout" title="Log out">${ic('logout')}</button>
     </header>
     <main class="page" id="page"></main>
   </div></div>`;
 }
+const vbadge = n => `<span class="p2" style="margin-left:auto;background:#fdf3dc;color:#8a5a00;border-color:#f5dfa8">${n}</span>`;
 const head = (title, sub='', acts='', crumb='') => `${crumb?`<div class="crumb">${crumb}</div>`:''}<div class="ph"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="acts">${acts}</div></div>`;
 const savebar = (msg='Prototype: changes stay until you reload the page.', extra='') => `<div class="savebar"><span class="msg">${msg}</span>${extra}<button class="btn btn-o" data-act="back">Cancel</button><button class="btn btn-g" data-act="save">${ic('check')}Save changes</button></div>`;
 function toast(m){ const t = $('#toast'); t.innerHTML = ic('check') + esc(m); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -303,7 +310,7 @@ const V = {};
 V.dashboard = () => {
   const today = S.orders.filter(o => sameDay(o.date, TODAY) && live(o));
   const sales = today.reduce((a,o) => a+netOf(o), 0);
-  const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed');
+  const pend = S.orders.filter(o => o.status==='Pending'), pack = S.orders.filter(o => o.status==='Packed'), ver = S.orders.filter(o => o.status==='To verify');
   const month = S.orders.filter(o => inMonth(o.date));
   const low = []; S.products.forEach(p => p.status!=='Archived' && p.sizes.forEach(s => { if(sellable(p.id, s)<=S.lowAt) low.push([p,s]); }));
   /* real totals only: a day with no paid orders shows 0 */
@@ -325,9 +332,10 @@ V.dashboard = () => {
     </div>
     <div class="stack">
       <div class="card"><div class="hd"><h3>Needs attention</h3></div><div class="bd" style="display:grid;gap:10px">
+        ${ver.length ? `<a class="note gold" href="#/verify">${ic('wallet')}<span><b>${ver.length} UPI payment${ver.length>1?'s':''}</b> to check in your bank app before packing.</span></a>` : ''}
         <a class="note gold" href="#/orders">${ic('cart')}<span><b>${pend.length} orders</b> are waiting to be packed.</span></a>
         <a class="note gold" href="#/reviews">${ic('star')}<span><b>${S.reviews.filter(r=>r.st==='Pending').length} reviews</b> waiting for approval. ${P2}</span></a>
-        <a class="note" href="#/payments">${ic('card')}<span><b>${S.failed.length} failed payments</b> today and yesterday.</span></a>${dashP2()}
+        <a class="note" href="#/payments">${ic('card')}<span><b>${S.rejected.length} UPI references rejected</b> recently; those customers were asked to send the right one.</span></a>${dashP2()}
       </div></div>
       <div class="card"><div class="hd"><h3>Low stock</h3><a class="lnk small" href="#/inventory">Inventory</a></div>
         ${low.slice(0,7).map(([p,s]) => `<div class="row"><img class="thumb" src="${pimg(p)}" alt=""><div class="tx"><b>${esc(p.name)}</b><small>${s.w} · ${s.sku}</small></div>${(n => pill(n<=0?'Sold out':n+' left', n<=0?'red':'gold'))(sellable(p.id, s))}</div>`).join('')}
@@ -418,6 +426,7 @@ V.product = id => {
     <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd">
       ${sel(isNew ? ['Published','Draft'] : ['Published','Draft','Archived'], p.status, 'name="status"')}<div class="hint">Draft and Archived products are hidden from the website. Archived products stay in past orders and reports.</div>
       ${swRow('Show on homepage', 'Bestsellers / featured section', p.featured, 'name="featured"')}
+      ${swRow('Free shipping', 'Shows the Free Shipping tag. An order that contains this product ships free.', p.freeShip, 'name="freeShip"')}
     </div></div>
     <div class="card"><div class="hd"><h3>Organise</h3></div><div class="bd f">
       ${field('Category', sel(S.cats.map(c=>[c.id,c.name]), p.cat, 'name="cat"'))}
@@ -484,7 +493,7 @@ V.orders = () => {
   const list = base.filter(o => of.tab==='All' || o.status===of.tab);
   [...of.sel].forEach(id => { if(!list.some(o => o.id===id)) of.sel.delete(id); });   /* keep the selection to what is visible */
   const n = of.sel.size;
-  return head('Orders', 'Online payments only (UPI, cards, net banking). Cash on delivery is off.', `<button class="btn btn-o" data-act="soon" data-msg="Orders CSV export">${ic('download')}Export</button>`) +
+  return head('Orders', 'UPI QR payments only, straight to your bank. An order is packed only after you verify its payment; it then moves to Pending.', `<button class="btn btn-o" data-act="soon" data-msg="Orders CSV export">${ic('download')}Export</button>`) +
   `<div class="card"><div class="tbar"><div class="tabs">${['All',...STATUSES].map(t => `<button data-otab="${t}" class="${of.tab===t?'on':''}">${t}<span>${cnt(t)}</span></button>`).join('')}</div></div>
   <div class="tbar">${sel([['all','All dates'],['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['month','This month'],['custom','Custom range']], of.range, 'id="orange" style="width:auto"')}
     ${of.range==='custom' ? `<input class="in" type="date" id="ofrom" value="${of.from}" style="width:auto" aria-label="From"><span class="muted">to</span><input class="in" type="date" id="oto" value="${of.to}" style="width:auto" aria-label="To">` : ''}
@@ -504,9 +513,10 @@ V.order = id => {
   const c = cust(o.cust);
   const steps = ['Pending','Packed','Shipped','Delivered'], si = steps.indexOf(o.status);
   const closed = ['Cancelled','Refunded'].includes(o.status);
-  return head(`Order #${o.id} ${pill(o.status, stCls(o.status))} ${pill(o.pay, stCls(o.pay))}`, `Placed ${fmtDT(o.date)} · ${o.method}`,
+  return head(`Order #${o.id} ${pill(o.status, stCls(o.status))} ${o.status==='To verify' ? '' : pill(o.pay, stCls(o.pay))}`, `${o.status==='To verify' ? 'Checked out' : 'Placed'} ${fmtDT(o.date)} · ${o.method}`,
     `<button class="btn btn-o" data-act="oneslip">${ic('printer')}Packing slip</button><button class="btn btn-o" data-act="soon" data-msg="PDF invoice (Phase 2)">${ic('file')}Invoice</button>`, `<a href="#/orders">Orders</a> / #${o.id}`) +
   `<div class="grid g-side"><div class="stack">
+    ${o.status==='To verify' ? verifyCard(o) : ''}
     ${o.repl ? `<div class="note gold">${ic('refresh')}<span>Free replacement for claim <b>${esc(o.claim)}</b> on order <a class="lnk" href="#/orders/${o.repl}">#${o.repl}</a>. No payment and no invoice; the packs come from the batches that expire first.</span></div>` : ''}<div class="card"><div class="hd"><h3>Items</h3></div><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Pack</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead><tbody>
       ${o.items.map(x => { const p = pv(x.pid); return `<tr><td><div class="pr"><img src="${pimg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(x.sku||'')}${sizeOf(x)?'':' · pack size no longer on sale'}</small></div></div></td><td>${x.w}</td><td class="r num">${rs(x.price)}</td><td class="r">${x.qty}</td><td class="r num"><b>${rs(x.price*x.qty)}</b></td></tr>`; }).join('')}
     </tbody></table></div><div class="bd"><div class="tot">
@@ -515,12 +525,12 @@ V.order = id => {
       ${o.disc ? `<div><span class="muted">Coupon ${esc(o.coupon||'')}</span><span class="num">− ${rs2(o.disc)}</span></div>` : ''}
       <div class="g"><span>${o.repl?'Replacement, no charge':'Total paid'}</span><span class="num">${rs2(o.total)}</span></div>${claimRefund(o) ? `<div><span class="muted">Refunded for claims</span><span class="num">− ${rs2(claimRefund(o))}</span></div>` : ''}</div></div></div>
     <div class="card"><div class="hd"><h3>Update order</h3></div><div class="bd f">
-      ${closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
+      ${o.status==='To verify' ? `<div class="note gold">${ic('wallet')}<span>Verify the payment first (above). Packing, shipping and cancelling start after that.</span></div>` : closed ? `<div class="note gold">${ic('info')}<span>This order is ${o.status.toLowerCase()}. ${o.restocked===false ? 'The items were not added back to stock (not returned).' : 'Stock for its items has been added back.'}</span></div>` : `
       <div class="f3">${field('Status', sel(FLOW.slice(si), o.status, 'id="ostatus"'), 'Status only moves forward.')}${field('Courier', sel(['', ...COURIERS, 'Other'], o.courier && !COURIERS.includes(o.courier) ? 'Other' : o.courier, 'id="ocourier"') + `<input class="in" id="oother" placeholder="Courier name" value="${o.courier && !COURIERS.includes(o.courier) ? esc(o.courier) : ''}" style="margin-top:6px;${o.courier && !COURIERS.includes(o.courier) ? '' : 'display:none'}">`)}${field('Tracking number', inp(o.tracking, 'id="otrack" placeholder="AWB / consignment no."'))}</div>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Email the customer about this update ${P2}</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${si<3?`<button class="btn btn-g" data-act="saveorder">${ic('check')}Update order</button>`:''}<span class="sp" style="flex:1"></span>
         ${si<=1 ? `<button class="btn btn-r" data-act="cancelorder">Cancel order</button>` : `<button class="btn btn-r" data-act="refundorder">Refund</button>`}</div>
-      <div class="hint">${si<=1 ? 'Not shipped yet: Cancel refunds the full amount and adds the items back to stock.' : 'Already shipped: Refund sends the money back; add the items to stock only if they come back to you.'} Refunds go to the customer's original payment method through ${S.pay.provider}.</div>`}
+      <div class="hint">${si<=1 ? 'Not shipped yet: Cancel refunds the full amount and adds the items back to stock.' : 'Already shipped: Refund sends the money back; add the items to stock only if they come back to you.'} Refunds are manual: you send the money back by UPI from your bank app, then enter its reference here.</div>`}
     </div></div>
     <div class="card"><div class="hd"><h3>Internal notes</h3><span class="muted small">Only you see these. The customer does not.</span></div><div class="bd f">
       ${o.notes.length ? o.notes.map(n => `<div class="note">${ic('pen')}<span>${esc(n.t)}<br><small class="muted">${fmtDT(n.d)}</small></span></div>`).join('') : '<div class="muted small">No notes yet.</div>'}
@@ -531,12 +541,25 @@ V.order = id => {
    </div><div class="stack">
     ${o.cnote ? `<div class="card"><div class="hd"><h3>Customer note</h3><span class="muted small">Written at checkout</span></div><div class="bd"><div class="note gold">${ic('doc')}<span>${esc(o.cnote)}</span></div></div></div>` : ''}
     <div class="card"><div class="hd"><h3>Customer</h3><a class="lnk small" href="#/customers/${c.id}">View</a></div><div class="bd"><dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>Email</dt><dd>${esc(c.email)}</dd><dt>Deliver to</dt><dd>${esc(o.shipName||c.name)} · ${esc(o.phone||c.phone)}<br>${esc(shipTo(o))}<br><small class="muted">${esc(pinState(o.pin))} · given with this order</small></dd></dl>${['Pending','Packed'].includes(o.status) ? `<button class="btn btn-o btn-s" data-act="editaddr" style="margin-top:10px">${ic('edit')}Edit delivery details</button>` : ''}</div></div>
-    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd"><dl class="kv"><dt>Gateway</dt><dd>${S.pay.provider}</dd><dt>Method</dt><dd>${o.method}</dd><dt>Payment ID</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd>${o.refund?`<dt>Refund ID</dt><dd class="small"><span class="code">${o.refund.id}</span></dd><dt>Refunded on</dt><dd>${fmtDT(o.refund.d)} · ${rs2(o.refund.amount)}</dd>`:''}${S.returns.filter(r => r.order===o.id && r.refund).map(r => `<dt>Claim refund</dt><dd>${rs2(r.amount)} · ${fmtDT(r.refund.d)}<br><span class="code small">${r.refund.id}</span></dd>`).join('')}${o.repl ? '' : `<dt>Verified</dt><dd>Server + webhook ${ic('check')}</dd>`}</dl></div></div>
-    <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">
-      ${[...steps, ...(closed?[o.status]:[])].filter(st => o.hist[st] || !closed).map(st => `<li class="${o.hist[st]?'done':''}"><b>${st==='Pending'?(o.repl?'Replacement created':'Order placed & paid'):st}</b><small>${o.hist[st] ? fmtDT(o.hist[st]) + (st==='Shipped'&&o.courier?` · ${esc(o.courier)} · ${esc(o.tracking)}`:'') + (closed&&st===o.status?` · ${o.restocked===false?'not added back to stock':'stock added back'}`:'') : 'Waiting'}</small></li>`).join('')}
+    <div class="card"><div class="hd"><h3>Payment</h3></div><div class="bd">${o.repl ? '<div class="muted small">Free replacement, no payment.</div>' : `<dl class="kv"><dt>Method</dt><dd>UPI QR to ${esc(S.pay.upiId)}</dd><dt>UPI ref (UTR)</dt><dd class="small"><span class="code">${o.txn}</span></dd><dt>Status</dt><dd>${pill(o.pay, stCls(o.pay))}</dd><dt>Verified</dt><dd>${o.status==='To verify' ? '<span class="muted">Not yet</span>' : `By you in your bank app ${ic('check')}`}</dd>${o.refund?`<dt>Refund UPI ref</dt><dd class="small"><span class="code">${o.refund.id}</span></dd><dt>Refunded on</dt><dd>${fmtDT(o.refund.d)} · ${rs2(o.refund.amount)}</dd>`:''}${S.returns.filter(r => r.order===o.id && r.refund).map(r => `<dt>Claim refund</dt><dd>${rs2(r.amount)} · ${fmtDT(r.refund.d)}<br><span class="code small">${r.refund.id}</span></dd>`).join('')}</dl>`}</div></div>
+    <div class="card"><div class="hd"><h3>Timeline</h3></div><div class="bd"><ul class="tl">${o.sent ? `<li class="done"><b>UPI reference received</b><small>${fmtDT(o.sent)}</small></li>` : ''}
+      ${[...steps, ...(closed?[o.status]:[])].filter(st => o.hist[st] || !closed).map(st => `<li class="${o.hist[st]?'done':''}"><b>${st==='Pending'?(o.repl?'Replacement created':'Payment verified, order placed'):st}</b><small>${o.hist[st] ? fmtDT(o.hist[st]) + (st==='Shipped'&&o.courier?` · ${esc(o.courier)} · ${esc(o.tracking)}`:'') + (closed&&st===o.status?` · ${o.restocked===false?'not added back to stock':'stock added back'}`:'') : 'Waiting'}</small></li>`).join('')}
     </ul></div></div>
    </div></div>`;
 };
+
+/* --- UPI payment check: the admin confirms the money in their own bank app --- */
+const verifyCard = o => `<div class="card" style="border-color:#f5dfa8"><div class="hd"><h3>Check this payment</h3><span class="muted small">UPI reference received ${fmtDT(o.sent)}</span></div><div class="bd f">
+    <dl class="kv"><dt>Amount</dt><dd><b>${rs2(o.total)}</b></dd><dt>UPI ref (UTR)</dt><dd><span class="code">${o.txn}</span></dd><dt>Paid to</dt><dd>${esc(S.pay.upiId)}</dd><dt>Payment note</dt><dd>${o.id}</dd></dl>
+    <ol class="small" style="margin:0 0 0 18px;display:grid;gap:4px"><li>Open your <b>own</b> bank or UPI business app. Never trust a screenshot or a forwarded SMS: they can be faked.</li><li>Find the credit with UPI reference <b>${o.txn}</b>.</li><li>Check the amount is exactly <b>${rs2(o.total)}</b> and, if your bank app shows the payment note, that it says <b>${o.id}</b>.</li></ol>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" data-act="verifypay" data-id="${o.id}">${ic('check')}Money received, verify</button><button class="btn btn-r" data-act="rejectpay" data-id="${o.id}">${ic('x')}Not found / wrong amount</button></div>
+    <div class="hint">Verify confirms the order (it moves to Pending), takes the stock and emails the customer. Reject asks the customer to send the right reference (${S.pay.tries} tries in all). The items stay kept for up to ${S.pay.holdH} hours while you check.</div></div></div>`;
+V.verify = () => { const list = S.orders.filter(o => o.status==='To verify');
+  return head('Payments to verify', 'Customers paid by UPI QR and sent their 12-digit UPI reference. Check each one in your bank app, then verify or reject it.') +
+  `<div class="note gold" style="margin-bottom:16px">${ic('shield')}<span>Only trust your <b>own</b> bank or UPI business app. Screenshots and forwarded SMS can be faked. The amount must match exactly, and one UPI reference can pay only one order.</span></div>
+  <div class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Order</th><th>Customer</th><th>UPI ref (UTR)</th><th class="r">Amount</th><th>Sent</th><th></th></tr></thead><tbody>
+  ${list.map(o => `<tr><td><a class="lnk" href="#/orders/${o.id}"><b>#${o.id}</b></a></td><td>${esc(cust(o.cust).name)}<br><small class="muted">${esc(cust(o.cust).phone)}</small></td><td><span class="code">${o.txn}</span></td><td class="r num"><b>${rs2(o.total)}</b></td><td class="muted">${fmtDT(o.sent)}${now() - o.sent > S.pay.alertH*36e5 ? `<br><small style="color:var(--red)">waiting over ${S.pay.alertH} h</small>` : ''}</td><td class="r" style="white-space:nowrap"><button class="btn btn-g btn-s" data-act="verifypay" data-id="${o.id}">${ic('check')}Verify</button> <button class="btn btn-o btn-s" data-act="rejectpay" data-id="${o.id}">Reject</button></td></tr>`).join('')}
+  </tbody></table></div>` : '<div class="empty">No payments waiting. A new one appears here as soon as a customer sends a UPI reference.</div>'}</div>`; };
 
 /* --- search across orders, products and customers --- */
 V.search = q => {
@@ -558,7 +581,7 @@ V.customers = () => {
   `<div class="card"><div class="tbar"><label class="search">${ic('search')}<input id="cq" placeholder="Name, email, phone or city" value="${esc(cq)}"></label></div>
   <div class="tw"><table class="t"><thead><tr><th>Customer</th><th>Phone</th><th>City</th><th class="r">Orders</th><th class="r">Spent</th><th>Joined</th><th>Status</th></tr></thead><tbody>
   ${list.map(c => { const os = ordersOf(c.id); return `<tr class="click" data-go="#/customers/${c.id}"><td><b>${esc(c.name)}</b><br><small class="muted">${esc(c.email)}</small></td><td>${esc(c.phone)}</td><td>${esc(c.city)}</td>
-    <td class="r">${os.length}</td><td class="r num">${rs(os.filter(o => !o.repl && o.pay!=='Refunded').reduce((a,o)=>a+netOf(o),0))}</td><td class="muted">${fmtD(dOnly(c.joined))}</td><td>${pill(c.blocked?'Blocked':'Active', c.blocked?'red':'green')}</td></tr>`; }).join('')}
+    <td class="r">${os.length}</td><td class="r num">${rs(os.filter(o => !o.repl && !['Refunded','To verify'].includes(o.pay)).reduce((a,o)=>a+netOf(o),0))}</td><td class="muted">${fmtD(dOnly(c.joined))}</td><td>${pill(c.blocked?'Blocked':'Active', c.blocked?'red':'green')}</td></tr>`; }).join('')}
   </tbody></table></div></div>`;
 };
 V.customer = id => {
@@ -574,20 +597,21 @@ V.customer = id => {
 
 /* --- payments --- */
 V.payments = () => {
-  /* each order has its captured payment; a refund is its own row with its own ID and date */
-  const paid = S.orders.filter(o => !o.repl && inMonth(o.date)), refd = [...S.orders.filter(o => o.refund && inMonth(o.refund.d)).map(o => o.refund), ...S.returns.filter(r => r.refund && inMonth(r.refund.d)).map(r => ({amount:r.amount}))];
-  const net = paid.reduce((a,o)=>a+o.total,0) - refd.reduce((a,r)=>a+r.amount,0);
-  const rows = [...S.orders.filter(o => !o.repl).map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, method:o.method, date:o.date, st:'Captured'})),
-    ...S.orders.filter(o => o.refund).map(o => ({txn:o.refund.id, order:o.id, cust:o.cust, amount:-o.refund.amount, method:o.method, date:o.refund.d, st:'Refunded', note:`Refund of ${o.txn}`})),
-    ...S.returns.filter(r => r.refund).map(r => { const o = S.orders.find(x => x.id===r.order); return {txn:r.refund.id, order:r.order, cust:o.cust, amount:-r.amount, method:o.method, date:r.refund.d, st:'Refunded', note:`Claim ${r.id}: part refund of ${o.txn}`}; }),
-    ...S.failed.map(f => ({...f, order:'—', st:'Failed'}))].sort((a,b) => b.date-a.date);
-  return head('Payments', `${S.pay.provider} · ${S.pay.mode} mode · every payment is verified on the server and by webhook`) +
-  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Collected in Dec <span class="muted">(by payment date)</span></small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments · net ${rs(net)} after refunds</span></div>
-    <div class="card kpi"><small>Refunded in Dec <span class="muted">(by refund date)</span></small><b>${rs(refd.reduce((a,r)=>a+r.amount,0))}</b><span class="d dn">${refd.length} refunds, including claim part refunds</span></div>
-    <div class="card kpi"><small>Failed attempts</small><b>${S.failed.length}</b><span class="d dn">no money taken, no order created · send a payment link from the row</span></div></div>
-  <div class="card"><div class="tw"><table class="t"><thead><tr><th>Payment ID</th><th>Order</th><th>Customer</th><th>Method</th><th>Date</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
-  ${rows.map(r => `<tr ${r.order!=='—'?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>${r.order==='—'?'—':'#'+r.order}</td><td>${esc(cust(r.cust).name)}</td><td>${r.method}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${r.amount<0 ? '− '+rs(-r.amount) : rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}${r.st==='Failed' ? failCell(r) : ''}</td></tr>`).join('')}
-  </tbody></table></div></div>` + settleCard();
+  /* each verified order has its UPI payment; a refund is its own row with the UPI reference of the money you sent back */
+  const paid = S.orders.filter(o => !o.repl && o.status!=='To verify' && inMonth(o.date)), refd = [...S.orders.filter(o => o.refund && inMonth(o.refund.d)).map(o => o.refund), ...S.returns.filter(r => r.refund && inMonth(r.refund.d)).map(r => ({amount:r.amount}))];
+  const net = paid.reduce((a,o)=>a+o.total,0) - refd.reduce((a,r)=>a+r.amount,0), ver = S.orders.filter(o => o.status==='To verify');
+  const rows = [...S.orders.filter(o => !o.repl).map(o => ({txn:o.txn, order:o.id, cust:o.cust, amount:o.total, date:o.sent||o.date, st:o.status==='To verify'?'To verify':'Verified'})),
+    ...S.orders.filter(o => o.refund).map(o => ({txn:o.refund.id, order:o.id, cust:o.cust, amount:-o.refund.amount, date:o.refund.d, st:'Refunded', note:`Sent back by UPI · paid with ${o.txn}`})),
+    ...S.returns.filter(r => r.refund).map(r => { const o = S.orders.find(x => x.id===r.order); return {txn:r.refund.id, order:r.order, cust:o.cust, amount:-r.amount, date:r.refund.d, st:'Refunded', note:`Claim ${r.id}: part refund by UPI`}; }),
+    ...S.rejected.map(f => ({...f, order:f.ord, st:'Rejected', gone:true}))].sort((a,b) => b.date-a.date);
+  return head('Payments', `UPI QR to ${esc(S.pay.upiId)} · the money goes straight to your bank · you verify each payment in your bank app`) +
+  `<div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><small>Verified in Dec <span class="muted">(by order date)</span></small><b>${rs(paid.reduce((a,o)=>a+o.total,0))}</b><span class="d">${paid.length} payments · net ${rs(net)} after refunds · no gateway fees</span></div>
+    <div class="card kpi"><small>Refunded in Dec <span class="muted">(by refund date)</span></small><b>${rs(refd.reduce((a,r)=>a+r.amount,0))}</b><span class="d dn">${refd.length} refunds sent by you by UPI, including claim part refunds</span></div>
+    <a class="card kpi" href="#/verify"><small>To verify now</small><b>${ver.length}</b><span class="d dn">${rs(ver.reduce((a,o)=>a+o.total,0))} waiting for your bank check</span></a></div>
+  <div class="card"><div class="tw"><table class="t"><thead><tr><th>UPI ref (UTR)</th><th>Order</th><th>Customer</th><th>Date</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(r => `<tr ${!r.gone?`class="click" data-go="#/orders/${r.order}"`:''}><td><span class="code">${r.txn}</span></td><td>#${r.order}${r.gone?'<br><small class="muted">waiting for the customer</small>':''}</td><td>${esc(cust(r.cust).name)}</td><td class="muted">${fmtDT(r.date)}</td><td class="r num"><b>${r.amount<0 ? '− '+rs(-r.amount) : rs(r.amount)}</b></td><td>${pill(r.st, stCls(r.st))}${r.note?`<br><small class="muted">${esc(r.note)}</small>`:''}${r.st==='Rejected' ? `<br><button class="btn btn-o btn-s" data-act="recheck" data-utr="${r.txn}" style="margin-top:6px">${ic('refresh')}Money arrived later? Check again</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:18px"><div class="bd"><div class="hint">Match each credit in your bank statement by its UPI reference. Refunds are sent by you from your bank app; enter the UPI reference of the refund on the order so the customer gets it by email.</div></div></div>`;
 };
 
 /* --- invoices (P2) --- */
@@ -596,6 +620,27 @@ V.invoices = () => head(`Invoices ${P2}`, 'A PDF invoice is created for every pa
   ${S.orders.filter(o=>o.inv).sort((a,b)=>b.inv-a.inv).map(o => `<tr><td><b>${S.tax.prefix}${String(o.inv).padStart(4,'0')}</b>${o.pay==='Refunded'?'<br><small class="muted">Refunded: credit note issued</small>':claimRefund(o)?'<br><small class="muted">Part refund for a claim: credit note issued</small>':''}</td><td><a class="lnk" href="#/orders/${o.id}">#${o.id}</a></td><td>${esc(cust(o.cust).name)}</td><td class="muted">${fmtD(o.date)}</td><td class="r num">${rs2(o.total)}</td>
     <td class="r"><button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice PDF download">${ic('download')}PDF</button> <button class="btn btn-o btn-s" data-act="soon" data-msg="Invoice emailed (prototype)">${ic('mail')}Email</button></td></tr>`).join('')}
   </tbody></table></div></div>`;
+
+/* --- combo offers: the website reads these --- */
+let ofD = null;
+const OF = () => ofD || (ofD = JSON.parse(JSON.stringify(MG.OFFERS)));
+V.combo = () => head('Combo offers', 'Discounts on the Combo Offers page. One discount applies per order: the biggest one.', `<a class="btn btn-o" href="combo.html" target="_blank">${ic('eye')}View on website</a>`) +
+  `<form id="ofform" class="stack">
+   <div class="card"><div class="hd"><h3>Combo discount levels</h3><button type="button" class="btn btn-o btn-s" data-addtier>${ic('plus')}Add level</button></div>
+    <div class="tw"><table class="t var"><thead><tr><th>Items in the combo</th><th>Discount (₹)</th><th></th></tr></thead><tbody>
+    ${OF().tiers.map((t,i) => `<tr><td><input class="in" type="number" min="2" value="${t[0]}" data-tier="${i}|0" style="width:120px"></td><td><input class="in" type="number" min="1" value="${t[1]}" data-tier="${i}|1" style="width:120px"></td><td><button type="button" class="btn btn-r btn-s" data-rmtier="${i}" title="Remove">${ic('trash')}</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">No levels: the combo offer is switched off.</td></tr>'}
+    </tbody></table></div><div class="bd f"><div class="hint">Remove all levels to switch the combo offer off.</div></div></div>
+   <div class="card"><div class="hd"><h3>Cart reward</h3></div><div class="bd f"><div class="f2">${field('When the cart reaches (₹)', inp(OF().rewardMin,'type="number" min="0" data-of="rewardMin"'))}${field('Customer saves (₹)', inp(OF().rewardOff,'type="number" min="0" data-of="rewardOff"'), 'Enter 0 to switch it off.')}</div></div></div>
+  </form>` + savebar('Prototype: saved in this browser; the website prototype reads it.');
+document.addEventListener('click', e => {
+  const add = e.target.closest('[data-addtier]'), rm = e.target.closest('[data-rmtier]'); if(!add && !rm) return;
+  if(add){ const t = OF().tiers, l = t[t.length-1]; t.push(l ? [l[0]+1, l[1]+50] : [3,100]); } else OF().tiers.splice(+rm.dataset.rmtier, 1);
+  dirty = true; rerender();
+});
+document.addEventListener('input', e => { const d = e.target.dataset||{};
+  if(d.tier){ const [i,k] = d.tier.split('|'); OF().tiers[i][k] = +e.target.value; }
+  if(d.of) OF()[d.of] = +e.target.value;
+});
 
 /* --- coupons (P2) --- */
 const couponState = c => !c.active ? 'Off' : c.from > ymd(TODAY) ? 'Scheduled' : c.to && c.to < ymd(TODAY) ? 'Expired' : 'Active';
@@ -799,18 +844,16 @@ function invPrev(x){
 }
 
 /* --- gateway --- */
-V.gateway = () => head('Payment gateway', 'One Indian gateway. Keys come from your Razorpay or Cashfree dashboard.') +
-  `<form id="gwform" class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Gateway</h3></div><div class="bd f">
-    <div class="f2">${field('Provider', sel(['Razorpay','Cashfree'], S.pay.provider, 'name="provider"'))}${field('Mode', sel(['Test','Live'], S.pay.mode, 'name="mode"'), 'Use Test until the store is checked, then switch to Live.')}</div>
-    <div class="f2">${field('Key ID', inp(S.pay.keyId,'name="keyId" placeholder="rzp_live_…" autocomplete="off"'))}${field('Key secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}</div>
-    ${field('Webhook URL <em>(copy into the gateway dashboard)</em>', inp('https://magithi.in/api/payments/webhook','readonly'))}
-    ${field('Webhook secret', '<input class="in" type="password" placeholder="Stored encrypted on the server" autocomplete="new-password">')}
-  </div></div>
+V.gateway = () => head('UPI payment', 'Customers pay by scanning a UPI QR code. The money goes straight to your bank account, and you verify each payment.') +
+  `<form id="gwform" class="grid g-side"><div class="stack"><div class="card"><div class="hd"><h3>Your UPI ID</h3></div><div class="bd f">
+    <div class="f2">${field('UPI ID', inp(S.pay.upiId,'readonly'))}${field('Name shown in UPI apps', inp(S.pay.payee,'readonly'))}</div>
+    <div class="note gold">${ic('lock')}<span>For safety these cannot be changed here. If someone got into this admin login, they could otherwise put in their own UPI ID and take your customers' money. To change them, ask your developer (it is a server setting).</span></div>
+    <div class="hint">Use a business / merchant UPI ID from your bank, not a personal one.</div></div></div>
+  <div class="card"><div class="hd"><h3>Timings</h3></div><div class="bd f"><div class="f3">${field('Keep items while paying', `<input class="in" type="number" name="payMin" min="10" max="120" value="${S.pay.payMin}">`, 'minutes')}${field('Remind me about unchecked payments after', `<input class="in" type="number" name="alertH" min="1" max="48" value="${S.pay.alertH}">`, 'hours')}${field('Tries to send a UPI reference', `<input class="in" type="number" name="tries" min="1" max="5" value="${S.pay.tries}">`, 'per order')}</div></div></div>
   <div class="card"><div class="hd"><h3>Payment methods</h3></div><div class="bd">
-    ${swRow('UPI','Google Pay, PhonePe, Paytm and others',S.pay.upi,'name="upi"')}${swRow('Debit / credit cards','',S.pay.cards,'name="cards"')}${swRow('Net banking','',S.pay.nb,'name="nb"')}${swRow('Wallets','',S.pay.wallets,'name="wallets"')}
-    ${swRow('Cash on delivery','Off by agreement: online payment only',false,'disabled')}
+    ${swRow('UPI QR','GPay, PhonePe, Paytm, BHIM and every bank UPI app',true,'disabled')}${swRow('Cards, net banking, wallets','Need a payment gateway (Razorpay or Cashfree). Can be added later.',false,'disabled')}${swRow('Cash on delivery','Off by agreement',false,'disabled')}
   </div></div></div>
-  <div class="card"><div class="hd"><h3>Status</h3></div><div class="bd"><div class="note green">${ic('check')}<span>Connected in <b>${S.pay.mode}</b> mode (sample).</span></div><div class="hint" style="margin-top:10px">Every payment is checked on the server and confirmed by webhook, so a page refresh or retry cannot create a duplicate order or charge.</div></div></div></form>` + savebar();
+  <div class="card"><div class="hd"><h3>How it works</h3></div><div class="bd"><ol class="small" style="margin-left:18px;display:grid;gap:6px"><li>The customer scans the QR for the exact amount; the order number is in the payment note.</li><li>They enter the 12-digit UPI reference. The items are kept for them.</li><li>You find the credit in your bank app and press <b>Verify</b> under <a class="lnk" href="#/verify">Payments to verify</a>.</li><li>The order moves to Pending and the customer is emailed.</li></ol><div class="hint" style="margin-top:10px">No gateway fees. Refunds are sent by you from your bank app.</div></div></div></form>` + savebar();
 
 /* --- notifications (P2) --- */
 V.notifications = () => head(`Notifications &amp; emails ${P2}`, 'Choose which messages go out, and edit their text.') +
@@ -820,8 +863,8 @@ V.notifications = () => head(`Notifications &amp; emails ${P2}`, 'Choose which m
   <div class="card"><div class="hd"><h3>Messages</h3></div><div class="tw"><table class="t"><thead><tr><th>Message</th><th>To</th><th>Email</th><th>WhatsApp</th><th>Admin</th><th></th></tr></thead><tbody>
   ${S.tpl.map(t => `<tr><td><b>${t.name}</b><br><small class="muted">${esc(t.subject)}</small></td><td>${t.who}</td><td>${t.who==='Customer'?tg(t.email,`data-tch="${t.k}|email"`):'—'}</td><td>${t.who==='Customer'?tg(t.wa,`data-tch="${t.k}|wa" ${S.notify.waOn?'':'disabled title="Turn on WhatsApp messages first"'}`):'—'}</td><td>${t.who==='Admin'?tg(t.admin,`data-tch="${t.k}|admin"`):'—'}</td><td class="r"><a class="btn btn-o btn-s" href="#/notifications/${t.k}">${ic('edit')}Edit text</a></td></tr>`).join('')}
   </tbody></table></div></div></form>` + savebar();
-const VARS = ['{customer_name}','{order_id}','{order_total}','{amount}','{payment_id}','{free_shipping}','{welcome_coupon}','{courier}','{tracking_number}','{track_link}','{product_name}','{pack_size}','{stock}','{reset_link}'];
-const SAMPLE = {'{amount}':'₹415.00','{payment_id}':'pay_N8KQ2XFAIL1','{customer_name}':'Priya Ramesh','{order_id}':'MG10248','{order_total}':'₹865.00','{courier}':'DTDC','{tracking_number}':'7012345600','{track_link}':'magithi.in/track/MG10248','{product_name}':'Ragi Flour','{pack_size}':'500g','{stock}':'3','{reset_link}':'magithi.in/reset/…'};
+const VARS = ['{customer_name}','{order_id}','{order_total}','{amount}','{utr}','{free_shipping}','{welcome_coupon}','{courier}','{tracking_number}','{track_link}','{product_name}','{pack_size}','{stock}','{reset_link}'];
+const SAMPLE = {'{amount}':'₹415.00','{utr}':'402319876543','{customer_name}':'Priya Ramesh','{order_id}':'MG10248','{order_total}':'₹865.00','{courier}':'DTDC','{tracking_number}':'7012345600','{track_link}':'magithi.in/track/MG10248','{product_name}':'Ragi Flour','{pack_size}':'500g','{stock}':'3','{reset_link}':'magithi.in/reset/…'};
 const fill = s => esc(s).replace(/\{[a-z_]+\}/g, v => { const x = TOKENS.includes(v) ? tok(v) : SAMPLE[v]; return x ? `<b>${esc(x)}</b>` : v; });
 V.template = k => { const t = S.tpl.find(x => x.k===k); if(!t) return head('Template not found');
   return head(`${t.name} ${P2}`, `Sent to the ${t.who.toLowerCase()}`, `<button class="btn btn-o" data-act="soon" data-msg="Test email sent to ${S.admin.email} (prototype)">${ic('mail')}Send test</button>`, `<a href="#/notifications">Notifications &amp; emails</a> / ${t.name}`) +
@@ -1058,7 +1101,7 @@ const RST = {Requested:'gold', Refunded:'green', 'Replacement sent':'green', Rej
   const mid = d => new Date(+d + Math.min(3*36e5, Math.max(6e4, (CLOCK0 - d)/2)));
   const mk = (o, why, note, photos, st, more={}) => { const x = o.items[0]; const r = {id:'RT'+(S.rseq++), order:o.id, items:[{pid:x.pid, sku:x.sku, w:x.w, price:x.price, qty:1}], reason:why, note, photos, d:mid(o.hist.Delivered), st, ...more}; S.returns.push(r); return r; };
   if(del[0]) mk(del[0], 'Damaged in transit', 'The pouch was torn when the parcel arrived and half the powder had spilled.', 2, 'Requested');
-  if(del[1]){ const r = mk(del[1], 'Missing item', 'This item was not in the box.', 1, 'Approved', {res:'refund'}); r.amount = paidVal(del[1], r.items); r.refund = {id:'rfnd_CLM' + del[1].id.slice(2), d:new Date((+r.d + +CLOCK0)/2)}; del[1].pay = 'Partly refunded'; }
+  if(del[1]){ const r = mk(del[1], 'Missing item', 'This item was not in the box.', 1, 'Approved', {res:'refund'}); r.amount = paidVal(del[1], r.items); r.refund = {id:uref(777), d:new Date((+r.d + +CLOCK0)/2)}; del[1].pay = 'Partly refunded'; }
   if(del[2]) mk(del[2], 'Expired or quality issue', 'Tastes different from last time.', 0, 'Rejected', {why:'Within its shelf life and no defect seen; taste preference is not covered.'}); }
 let rt = 'Requested';
 V.returns = () => {
@@ -1114,7 +1157,7 @@ function reviewClaim(id){
     ${r.note ? `<div class="note gold">${ic('doc')}<span>${esc(r.note)}</span></div>` : ''}
     <div><label class="l">Photos (${r.photos})</label><div style="display:flex;gap:8px;flex-wrap:wrap">${Array.from({length:r.photos}, () => `<img class="thumb" style="width:72px;height:72px" src="${pimg(pv(r.items[0].pid))}" alt="">`).join('') || '<span class="muted small">No photos</span>'}</div></div>
     ${open ? `<div><label class="l">Decision</label>
-      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="refund" ${maxRef?'checked':'disabled'}> <b>Refund</b> <small class="muted">to the original ${esc(o.method)} payment, up to ${rs2(maxRef)}</small></span>${inp(maxRef, 'name="amt" type="number" style="width:110px"')}</label>
+      <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="refund" ${maxRef?'checked':'disabled'}> <b>Refund</b> <small class="muted">by UPI to the account that paid, up to ${rs2(maxRef)}</small></span><span style="display:flex;gap:6px">${inp(maxRef, 'name="amt" type="number" style="width:110px"')}${inp('', 'name="rref" inputmode="numeric" maxlength="12" placeholder="UPI ref of refund" style="width:170px"')}</span></label>
       <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="replace" ${!canRepl?'disabled':maxRef?'':'checked'}> <b>Send a replacement</b> <small class="muted">${canRepl ? 'free order, packs taken from the batch that expires first' : 'not possible: the money for these packs was already returned'}</small></span></label>
       <label class="sw" style="cursor:pointer"><span><input type="radio" name="res" value="reject" ${maxRef || canRepl ? '' : 'checked'}> <b>Reject</b></span>${inp('', 'name="rej" placeholder="Reason told to the customer" style="max-width:260px"')}</label>
       ${r.reason==='Missing item' ? `<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="found"><span>The pack is still in our shop (it was not packed). Add it back to stock.</span></label>` : ''}
@@ -1124,9 +1167,10 @@ function reviewClaim(id){
     const res = (m.querySelector('[name=res]:checked')||{}).value;
     if(res==='refund'){ const a = Math.round(+m.querySelector('[name=amt]').value*100)/100;
       if(!(a > 0) || a > maxRef){ toast(`Refund: more than ₹0 and at most ${rs2(maxRef)}`); return false; }
-      Object.assign(r, {st:'Approved', res:'refund', amount:a, refund:{id:'rfnd_' + Date.now().toString(36).toUpperCase(), d:now()}});
+      const rref = m.querySelector('[name=rref]').value.trim(); if(!/^\d{12}$/.test(rref)){ toast('Send the refund by UPI first, then enter its 12-digit UPI reference'); return false; }
+      Object.assign(r, {st:'Approved', res:'refund', amount:a, refund:{id:rref, d:now()}});
       o.pay = netOf(o) <= 0 ? 'Refunded' : 'Partly refunded'; o.notes.push({t:`Claim ${r.id}: refunded ${rs2(a)} (${r.reason.toLowerCase()}).`, d:now()});
-      toast(`${rs2(a)} refunded through ${S.pay.provider}; the customer is emailed`); }
+      toast(`${rs2(a)} refund recorded (UPI ref ${rref}); the customer is emailed`); }
     else if(res==='replace'){
       const short = r.items.find(x => { const s = sizeOf(x); return !s || sellable(x.pid, s) < x.qty; });
       if(short){ const s = sizeOf(short); toast(s ? `Not enough stock of ${pv(short.pid).name} ${short.w}: ${sellable(short.pid, s)} left that has not expired` : `${pv(short.pid).name} ${short.w} is no longer on sale. Refund instead.`); return false; }
@@ -1153,7 +1197,6 @@ S.recover = {on:true, first:1, second:24, ch:'Email', coupon:''};
     {id:'CT2049', cust:'C1004', items:it(3,3), d:new Date(2026,11,6,21,5), sent:[{ch:'Email', d:new Date(2026,11,6,22,5)}]},
     ...(ro ? [{id:'CT2047', cust:ro.cust, items:ro.items.map(({pid,sku,w,qty}) => ({pid,sku,w,qty})), d:new Date(+ro.date - 5*36e5), sent:[{ch:'Email', d:new Date(+ro.date - 4*36e5)}], order:ro.id}] : []),
     {id:'CT2040', cust:'C1008', items:it(5,2), d:new Date(2026,10,28,13,30), sent:[{ch:'Email', d:new Date(2026,10,28,14,30)}]}]; }
-S.failed.forEach(f => f.links = []); S.failed[1].links.push({ch:'Email', d:new Date(2026,11,6,20,10), url:'rzp.io/l/mG7xQ2'});
 const cartState = c => c.order ? 'Recovered' : (now() - c.d) > 7*864e5 ? 'Expired' : 'Open';
 const inStockLine = x => { const s = sizeOf(x); return s && sellable(x.pid, s) > 0; };
 const cartVal = (c, onlyStock) => c.order ? (S.orders.find(o => o.id===c.order)||{total:0}).total : c.items.filter(x => !onlyStock || inStockLine(x)).reduce((a,x) => a + ((sizeOf(x)||{}).price||0)*x.qty, 0);
@@ -1189,57 +1232,16 @@ function cartRemind(id){
     ${ok.length < c.items.length ? '<div class="hint">Sold-out items are left out of the reminder.</div>' : ''}</div>`, m => {
     const ch = m.querySelector('[name=ch]').value; c.sent.push({ch, d:now()}); toast(`Reminder sent to ${cu.name} by ${ch}`); rerender(); }, 'Send');
 }
-function payLink(txn){
-  const f = S.failed.find(x => x.txn===txn), cu = cust(f.cust);
-  if(cu.blocked) return toast('This customer is blocked');
-  if(f.links.length >= 2) return toast('Two links were already sent for this payment');
-  if(now() - f.date > 7*864e5) return toast('This attempt is more than 7 days old; the cart has expired');
-  const paidAfter = S.orders.find(o => o.cust===f.cust && !o.repl && o.date > f.date && o.pay!=='Refunded');
-  if(paidAfter) return toast(`${cu.name} already paid for order #${paidAfter.id} after this attempt. A link could make them pay twice.`);
-  if(!S.tpl.find(t => t.k==='paylink').email) return toast('The “Payment link” email is turned off under Notifications & emails');
-  modal('Send payment link', `<p>${esc(cu.name)} tried to pay <b>${rs2(f.amount)}</b> on ${fmtDT(f.date)} (${esc(f.note)}). A ${S.pay.provider} payment link for the same cart is sent; it works for 24 hours.</p>
-    <p class="hint" style="margin-top:8px">When it is paid, the order is created and stock is taken then. If an item has sold out by then, the payment is refunded automatically.</p>
-    <div style="margin-top:12px">${field('Send by', sel(['Email', ...(S.notify.waOn ? ['WhatsApp'] : [])], 'Email', 'name="ch"'))}</div>`, m => {
-    f.links.push({ch:m.querySelector('[name=ch]').value, d:now(), url:'rzp.io/l/' + Math.random().toString(36).slice(2,8)}); toast(`Payment link sent to ${cu.name}`); rerender(); }, 'Send link');
-}
-/* payment-link and cart-reminder messages */
+/* cart-reminder message */
 S.tpl.splice(S.tpl.findIndex(t => t.who==='Admin'), 0,
-  T('cart','Abandoned cart reminder','Customer','You left something in your cart','Hi {customer_name},\n\nYou left {cart_items} in your cart ({cart_total}). It is saved for you: {cart_link}\n\nTeam Magithi',[1,0,0]),
-  T('paylink','Payment link','Customer','Complete your payment of {amount}','Hi {customer_name},\n\nYour payment of {amount} did not go through. You can pay securely with this link, valid for 24 hours: {payment_link}\n\nTeam Magithi',[1,0,0]));
-VARS.push('{cart_items}','{cart_total}','{cart_link}','{payment_link}');
-Object.assign(SAMPLE, {'{cart_items}':'Ragi Flour 500g × 2', '{cart_total}':'₹540.00', '{cart_link}':'magithi.in/cart/…', '{payment_link}':'rzp.io/l/…'});
+  T('cart','Abandoned cart reminder','Customer','You left something in your cart','Hi {customer_name},\n\nYou left {cart_items} in your cart ({cart_total}). It is saved for you: {cart_link}\n\nTeam Magithi',[1,0,0]));
+VARS.push('{cart_items}','{cart_total}','{cart_link}');
+Object.assign(SAMPLE, {'{cart_items}':'Ragi Flour 500g × 2', '{cart_total}':'₹540.00', '{cart_link}':'magithi.in/cart/…'});
 /* fields that only have a value in some messages */
-const ORDER_T = ['placed','paid','shipped','delivered','cancelled','refunded','newOrder'];
+const ORDER_T = ['placed','paid','utrReceived','payRejected','shipped','delivered','cancelled','refunded','newOrder','verifyPay'];
 const VAR_ONLY = {'{order_id}':ORDER_T, '{order_total}':ORDER_T, '{courier}':['shipped','delivered'], '{tracking_number}':['shipped','delivered'], '{track_link}':['shipped','delivered'],
-  '{customer_name}':['placed','paid','failed','shipped','delivered','cancelled','refunded','welcome','reset','cart','paylink','newOrder'], '{amount}':['failed','paylink','refunded'], '{payment_id}':['failed','paylink'], '{payment_link}':['paylink'], '{cart_items}':['cart'], '{cart_total}':['cart'], '{cart_link}':['cart'],
+  '{customer_name}':['placed','paid','utrReceived','payRejected','shipped','delivered','cancelled','refunded','welcome','reset','cart','newOrder','verifyPay'], '{amount}':['refunded'], '{utr}':['utrReceived','payRejected','verifyPay'], '{cart_items}':['cart'], '{cart_total}':['cart'], '{cart_link}':['cart'],
   '{product_name}':['lowStock'], '{pack_size}':['lowStock'], '{stock}':['lowStock'], '{reset_link}':['reset']};
-
-/* ---- gateway settlements: T+2 working days, fee 2% + 18% GST on the fee (sample) ---- */
-function settlements(){
-  const T2 = d => { let x = d, n = 0; while(n < 2){ x = addDays(x, 1); if(x.getDay()!==0) n++; } return ymd(x); }, g = {}   /* 2 working days (Sundays skipped; bank holidays not in the sample) */, at = k => g[k] || (g[k] = {d:k, pays:[], refunds:[]});
-  S.orders.filter(o => !o.repl).forEach(o => at(T2(o.date)).pays.push(o));
-  S.orders.filter(o => o.refund).forEach(o => at(T2(o.refund.d)).refunds.push({id:o.refund.id, order:o.id, amount:o.refund.amount}));
-  S.returns.filter(r => r.refund).forEach(r => at(T2(r.refund.d)).refunds.push({id:r.refund.id, order:r.order, amount:r.amount}));
-  return Object.values(g).map(x => { const gross = x.pays.reduce((a,o) => a + o.total, 0), fee = Math.round(gross*2)/100, gst = Math.round(fee*18)/100, ref = x.refunds.reduce((a,r) => a + r.amount, 0);
-    return {...x, gross, fee, gst, ref, net:Math.round((gross - fee - gst - ref)*100)/100, done:x.d <= ymd(TODAY), utr: x.d <= ymd(TODAY) ? 'UTIBR5' + x.d.replace(/-/g,'').slice(2) + String(x.pays.length).padStart(3,'0') : ''}; }).sort((a,b) => b.d.localeCompare(a.d));
-}
-function settleCard(){
-  const all = settlements(), done = all.filter(x => x.done && dOnly(x.d).getMonth()===TODAY.getMonth()), next = all.filter(x => !x.done).sort((a,b) => a.d.localeCompare(b.d));
-  return `<div class="card" style="margin-top:18px"><div class="hd"><h3>Settlements to your bank ${P2}</h3><span class="muted small">from the ${S.pay.provider} settlement report · sample fee 2% + 18% GST</span></div>
-    <div class="bd" style="padding-bottom:0"><div class="grid g3"><div><small class="muted">Paid to bank in Dec</small><br><b>${rs2(done.reduce((a,x) => a + x.net, 0))}</b></div><div><small class="muted">Gateway fees in Dec (with GST)</small><br><b>${rs2(done.reduce((a,x) => a + x.fee + x.gst, 0))}</b></div><div><small class="muted">Next settlement</small><br><b>${next[0] ? `${rs2(next[0].net)} on ${fmtD(dOnly(next[0].d))}` : '—'}</b></div></div></div>
-    <div class="tw" style="margin-top:12px"><table class="t"><thead><tr><th>Date</th><th>UTR (bank reference)</th><th class="r">Payments</th><th class="r">Gross</th><th class="r">Fee + GST</th><th class="r">Refunds</th><th class="r">Net to bank</th><th>Check</th></tr></thead><tbody>
-    ${all.slice(0,10).map(x => `<tr class="click" data-stl="${x.d}"><td>${fmtD(dOnly(x.d))}</td><td>${x.utr ? `<span class="code">${x.utr}</span>` : pill('Upcoming','blue')}</td><td class="r">${x.pays.length}</td><td class="r num">${rs2(x.gross)}</td><td class="r num">− ${rs2(x.fee + x.gst)}</td><td class="r num">${x.ref ? '− ' + rs2(x.ref) : '—'}</td><td class="r num"><b>${rs2(x.net)}</b></td><td>${(() => { const bad = x.pays.filter(o => o.pay==='Paid' && !o.inv); return bad.length ? `<small style="color:var(--red)">${bad.length} without invoice</small>` : `<small style="color:var(--g7)">${ic('check')} ${x.pays.length} order${x.pays.length===1?'':'s'}</small>`; })()}</td></tr>`).join('')}
-    </tbody></table></div><div class="bd"><div class="hint">Open a settlement to see the orders and refunds in it, and tick it off against the UTR on your bank statement. The live panel imports the gateway's settlement report and flags any payment it cannot link to an order.</div></div></div>`;
-}
-function stlDetail(d){
-  const x = settlements().find(s => s.d===d); if(!x) return;
-  const m = modal(`Settlement ${fmtD(dOnly(d))}`, `<p class="small">${x.utr ? `UTR <span class="code">${x.utr}</span> · credited to your bank` : 'Upcoming: not paid to the bank yet'}</p>
-    <div class="tw"><table class="t"><thead><tr><th>Order</th><th>Payment ID</th><th class="r">Amount</th><th class="r">Fee + GST</th></tr></thead><tbody>
-    ${x.pays.map(o => { const f = Math.round(o.total*2)/100; return `<tr><td>#${o.id}</td><td><span class="code">${o.txn}</span></td><td class="r num">${rs2(o.total)}</td><td class="r num">− ${rs2(f + Math.round(f*18)/100)}</td></tr>`; }).join('')}
-    ${x.refunds.map(r => `<tr><td>#${r.order}</td><td><span class="code">${r.id}</span> <small class="muted">refund</small></td><td class="r num">− ${rs2(r.amount)}</td><td></td></tr>`).join('')}
-    <tr><td colspan="2"><b>Net to bank</b></td><td class="r num" colspan="2"><b>${rs2(x.net)}</b></td></tr></tbody></table></div><div class="hint">Fee per payment is rounded; the gateway's own total is used for the net.</div>`);
-  m.querySelector('.box').style.maxWidth = '640px';
-}
 
 /* ---- GST report (HSN-wise and state-wise) ---- */
 function gstReport(list, label){
@@ -1345,10 +1347,6 @@ function csvModal(){
 
 /* shipping screen fields write into the draft copy, so redrawing (e.g. Add slab) keeps them */
 const shSync = t => { const [a,b] = t.dataset.sh.split('.'), val = t.type==='checkbox' ? t.checked : t.type==='number' ? +t.value : t.value; if(b) SH()[a][b] = val; else SH()[a] = val; };
-/* failed payment row: payment links sent, and the button */
-const failCell = r => { const f = S.failed.find(x => x.txn===r.txn) || {links:[]}, l = f.links[f.links.length-1];
-  return (l ? `<br><small class="muted">Payment link sent ${fmtDT(l.d)} (${l.ch})</small>` : '') + (f.links.length < 2 ? `<br><button class="btn btn-o btn-s" data-paylink="${r.txn}" style="margin-top:6px">${ic('mail')}${l ? 'Send again' : 'Send payment link'}</button>` : ''); };
-
 /* ---- dashboard items for the new screens ---- */
 function dashP2(){
   const lots = liveLots(), soon = lots.filter(b => b.exp && !isExp(b) && daysLeft(b) <= 30), ex = lots.filter(isExp), exQ = ex.reduce((a,b) => a + b.qty, 0);
@@ -1371,7 +1369,7 @@ function route(){
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [r, id] = [parts[0] || 'dashboard', parts[1] ? decodeURIComponent(parts[1]) : ''];
   const root = $('#root');
-  lastHash = location.hash; dirty = false; shD = hfD = null; invEd = {};
+  lastHash = location.hash; dirty = false; shD = hfD = ofD = null; invEd = {};
   if(!authed){ root.innerHTML = loginView(); return; }
   const detail = {products:'product', orders:'order', customers:'customer', blog:'blogpost', pages:'page', notifications:'template'};
   const fn = id && detail[r] ? V[detail[r]] : V[r];
@@ -1434,8 +1432,6 @@ document.addEventListener('click', e => {
   else if(el = t.closest('[data-wo]')){ writeOff(+el.dataset.wo); }
   else if(el = t.closest('[data-ret]')){ reviewClaim(el.dataset.ret); }
   else if(el = t.closest('[data-cartsend]')){ cartRemind(el.dataset.cartsend); }
-  else if(el = t.closest('[data-paylink]')){ payLink(el.dataset.paylink); }
-  else if(el = t.closest('[data-stl]')){ stlDetail(el.dataset.stl); }
   else if(el = t.closest('[data-var]')){ const b = document.querySelector('#tform [name=body]'); const p = b.selectionStart ?? b.value.length; b.value = b.value.slice(0,p) + el.dataset.var + b.value.slice(p); b.focus(); b.dispatchEvent(new Event('input',{bubbles:true})); }
 });
 document.addEventListener('change', e => {
@@ -1492,6 +1488,7 @@ function formProd(){ const f = $('#pform'); if(!f) return null; if(!draft || dra
 function readProd(f, p){
   ['name','short','desc','ingredients','howto','storage','life','nutrition','fssai','video','seoTitle','seoDesc','status','cat','badge','slug'].forEach(k => { const el = f.querySelector(`[name=${k}]`); if(el) p[k] = el.value; });
   const fe = f.querySelector('[name=featured]'); if(fe) p.featured = fe.checked;
+  const fs = f.querySelector('[name=freeShip]'); if(fs) p.freeShip = fs.checked;
   p.sizes = [...f.querySelectorAll('tr[data-k]')].map(tr => ({w:tr.querySelector('[name=w]').value, g:+tr.querySelector('[name=g]').value, mrp:+tr.querySelector('[name=mrp]').value, price:+tr.querySelector('[name=price]').value, sku:tr.querySelector('[name=sku]').value.trim().toUpperCase(), orig:tr.dataset.orig||'', stock:+tr.querySelector('[name=stock]').value}));
 }
 function keepForm(){ const y = scrollY; $('#page').innerHTML = V.product(draft.id); scrollTo(0,y); }
@@ -1595,6 +1592,30 @@ function act(a, el){
     case 'oneslip': slipsModal([S.orders.find(x=>x.id===location.hash.split('/')[2])]); break;
     case 'addnote': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const v = $('#onote').value.trim(); if(!v) return toast('Type a note first');
       o.notes.push({t:v, d:now()}); toast('Note added'); route(); break; }
+    case 'verifypay': { const o = S.orders.find(x => x.id===(el.dataset.id || location.hash.split('/')[2])); if(!o || o.status!=='To verify') return;
+      modal(`Verify payment for #${o.id}?`, `<p>Order total <b>${rs2(o.total)}</b> · UPI reference <span class="code">${o.txn}</span>.</p>
+        <div style="margin-top:12px">${field('Amount you see credited in your bank app', inp('', 'name="recv" type="number" step="0.01" min="0" placeholder="e.g. ' + o.total + '"'))}</div>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="vok"><span>Yes, I found this reference in my own bank / UPI app (not a screenshot).</span></label>`, m => {
+        const recv = Math.round(+m.querySelector('[name=recv]').value*100)/100;
+        if(!(recv > 0)){ toast('Enter the amount you see in your bank app'); return false; }
+        if(recv !== Math.round(o.total*100)/100){ toast(`${rs2(recv)} is not the order total ${rs2(o.total)}. Use Reject, then send the ${rs2(recv)} back by UPI.`); return false; }
+        if(!m.querySelector('#vok').checked){ toast('Tick the box after checking your bank app'); return false; }
+        Object.assign(o, {status:'Pending', pay:'Paid', recv, hist:{Pending:now()}, inv:S.invNext++});
+        o.items.forEach(x => { const sz = sizeOf(x); if(sz){ S.stockLog.unshift({d:now(), pid:x.pid, w:sz.w, from:sz.stock, to:sz.stock-x.qty, reason:`Order #${o.id} paid (UPI verified)`}); x.alloc = stockOut(x.pid, sz, x.qty).alloc; } });
+        toast(`Payment verified – order #${o.id} is ready to pack; the customer is emailed`); refreshShell(); }, 'Verify'); break; }
+    case 'rejectpay': { const o = S.orders.find(x => x.id===(el.dataset.id || location.hash.split('/')[2])); if(!o || o.status!=='To verify') return;
+      modal(`Reject payment for #${o.id}?`, `<p>${esc(cust(o.cust).name)} sent UPI reference <span class="code">${o.txn}</span> for <b>${rs2(o.total)}</b>.</p>
+        <div style="margin-top:12px">${field('Reason (sent to the customer)', sel(['No payment with this reference in my bank app','The amount received is different'], '', 'name="why"'))}</div>
+        <div class="hint" style="margin-top:8px">The order goes back to waiting for payment and the items are kept again for ${S.pay.payMin} minutes. The customer is emailed and can send the right reference (${S.pay.tries} tries in all; after that the order is cancelled). If a different amount did arrive, send it back by UPI.</div>`, m => {
+        const why = m.querySelector('[name=why]').value; S.rejected.unshift({txn:o.txn, ord:o.id, cust:o.cust, amount:o.total, date:now(), note:why, o});
+        S.orders.splice(S.orders.indexOf(o), 1); toast(`Rejected – ${cust(o.cust).name} is asked to send the right reference. If the money shows up later, use Check again under Payments.`);
+        if(location.hash.startsWith('#/orders/')) location.hash = '#/verify'; refreshShell(); }, 'Reject'); break; }
+    case 'recheck': { const r = S.rejected.find(x => x.txn===el.dataset.utr); if(!r) return;
+      modal('Check this payment again?', `<p>Use this when the money for UPI reference <span class="code">${r.txn}</span> (${rs2(r.amount)}, order #${r.ord}) shows up in your bank app after you rejected it.</p><p class="hint" style="margin-top:8px">It goes back to Payments to verify, and the items are held again if they are still in stock.</p>`, () => {
+        S.rejected.splice(S.rejected.indexOf(r), 1);
+        if(r.o && !S.orders.includes(r.o)){ Object.assign(r.o, {status:'To verify', pay:'To verify', sent:now()}); S.orders.unshift(r.o); location.hash = '#/verify'; }
+        else toast(`Order #${r.ord} is not in this sample. In the live panel it moves back to Payments to verify.`);
+        refreshShell(); }, 'Check again'); break; }
     case 'cancelorder': case 'refundorder': { const o = S.orders.find(x=>x.id===location.hash.split('/')[2]); const refund = a==='refundorder';
       const si = FLOW.indexOf(o.status);
       if(o.repl && refund) return toast('This is a free replacement: there is nothing to refund.');
@@ -1603,13 +1624,16 @@ function act(a, el){
       if(!refund && si > 1) return toast('Shipped orders cannot be cancelled. Use Refund.');
       if(refund && si < 2) return toast('Not shipped yet. Use Cancel order.');
       const backQ = x => x.qty - claimedQty(o, x.sku), list = o.items.filter(x => backQ(x) > 0).map(x=>`${esc(pv(x.pid).name)} ${x.w} +${backQ(x)}`).join(', ') || 'nothing (all packs were claimed)';
-      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`${rs2(refundable(o))} will be refunded to the customer's ${o.method} through ${S.pay.provider}.${claimRefund(o) || replValue(o) ? ` (Already settled through claims: ${rs2(claimRefund(o) + replValue(o))}.)` : ''}`:o.repl?'The free replacement will be cancelled.':`The order will be cancelled and ${rs2(o.total)} refunded to the customer.`}${!refund && o.shipment ? ` The Shiprocket shipment (AWB ${o.shipment.awb}) is cancelled too.` : ''}</p>` +
+      const rrefF = o.repl ? '' : `<div style="margin-top:12px">${field('UPI reference of your refund', inp('', 'name="rref" inputmode="numeric" maxlength="12" placeholder="12 digits, from your bank app"'), `Send the money first from your bank / UPI app to the account that paid (UPI ref ${o.txn}).`)}</div>`;
+      modal(refund?'Refund this order?':'Cancel this order?', `<p>${refund?`Send ${rs2(refundable(o))} back to the customer by UPI.${claimRefund(o) || replValue(o) ? ` (Already settled through claims: ${rs2(claimRefund(o) + replValue(o))}.)` : ''}`:o.repl?'The free replacement will be cancelled.':`The order will be cancelled. Send ${rs2(o.total)} back to the customer by UPI.`}${!refund && o.shipment ? ` The Shiprocket shipment (AWB ${o.shipment.awb}) is cancelled too.` : ''}</p>` +
         (refund ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="restock"><span>The items came back to us. Add them back to stock: ${list}.</span></label>`
-                : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`),
-        m => { const back = !refund || m.querySelector('#restock').checked;
+                : `<p class="hint" style="margin-top:8px">The items go back into stock: ${list}.</p>`) + rrefF,
+        m => { const rref = o.repl ? '' : m.querySelector('[name=rref]').value.trim();
+          if(!o.repl && !/^\d{12}$/.test(rref)){ toast('Enter the 12-digit UPI reference of the money you sent back'); return false; }
+          const back = !refund || m.querySelector('#restock').checked;
           const missed = []; if(back) o.items.forEach(x => { const s = sizeOf(x), q = backQ(x); if(q <= 0) return; if(s){ S.stockLog.unshift({d:now(), pid:x.pid, w:s.w, from:s.stock, to:s.stock+q, reason:`Order #${o.id} ${refund?'refunded, items returned':'cancelled'}`}); stockIn(x.pid, s, q, x.alloc); } else missed.push(`${pv(x.pid).name} ${x.w}`); });
           const amt = refundable(o); Object.assign(o, {status:refund?'Refunded':'Cancelled', restocked:back});
-          if(o.repl) o.hist[o.status] = now(); else { Object.assign(o, {pay:'Refunded', refund:{id:'rfnd_'+Date.now().toString(36).toUpperCase(), d:now(), amount:amt}}); o.hist[o.status] = o.refund.d; }
+          if(o.repl) o.hist[o.status] = now(); else { Object.assign(o, {pay:'Refunded', refund:{id:rref, d:now(), amount:amt}}); o.hist[o.status] = o.refund.d; }
           if(!refund && o.shipment){ o.notes.push({t:`Shiprocket shipment cancelled (AWB ${o.shipment.awb}).`, d:now()}); o.shipment = null; }
           if(!refund){ o.courier = ''; o.tracking = ''; }
           if(o.repl){ const r = S.returns.find(x => x.id===o.claim); if(r){ Object.assign(r, {st:'Requested', res:'', repl:''}); r.note = (r.note ? r.note + ' ' : '') + `(Replacement #${o.id} was cancelled; decide again.)`; } }
@@ -1694,7 +1718,15 @@ function save(page){
     else S.products[S.products.findIndex(x=>x.id===p.id)] = p;
     S.stockLog.forEach(l => { if(l._p===p){ l.pid = p.id; delete l._p; } });
     p.sizes.forEach(s => { if(s._open){ newBatch(p.id, s.sku, 'OPENING', ymd(TODAY), ymd(addDays(TODAY, lifeDays(p))), s.stock); delete s._open; } });
+    localStorage.setItem('mg_freeship', JSON.stringify(S.products.filter(x=>x.freeShip).map(x=>x.id)));
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
+  if(page==='combo'){ const o = OF(), t = o.tiers;
+    if(![o.rewardMin,o.rewardOff].every(n=>Number.isInteger(n) && n>=0)) return fail('Cart reward: enter whole numbers of 0 or more');
+    for(let i=0;i<t.length;i++){ const [n,v] = t[i];
+      if(!Number.isInteger(n) || n<2 || n>10) return fail(`Level ${i+1}: items must be from 2 to 10`);
+      if(!Number.isInteger(v) || v<1) return fail(`Level ${i+1}: enter the rupees off`);
+      if(i && (n<=t[i-1][0] || v<=t[i-1][1])) return fail(`Level ${i+1}: more items and a bigger discount than the level above`); }
+    localStorage.setItem('mg_offers', JSON.stringify(o)); Object.assign(MG.OFFERS, JSON.parse(JSON.stringify(o))); ofD = null; toast('Combo offers saved'); rerender(); return; }
   if(page==='inventory'){ const ch = Object.entries(invEd).map(([key,v]) => { const [id,k] = key.split('|'); return {i:{value:v}, p:prod(id), s:prod(id).sizes[k]}; }).filter(x => x.i.value!=='' && +x.i.value !== x.s.stock);
     if(!ch.length){ invEd = {}; toast('No changes'); return; }
     if(ch.some(x => !Number.isInteger(+x.i.value) || +x.i.value < 0)) return fail('Stock must be 0 or a whole number');
@@ -1731,11 +1763,11 @@ function save(page){
     f.querySelectorAll('[data-tch]').forEach(i => { const [k,ch] = i.dataset.tch.split('|'); S.tpl.find(t=>t.k===k)[ch] = i.checked; });
     if(!S.notify.waOn) S.tpl.forEach(t => t.wa = false);
     toast('Notification settings saved'); rerender(); return; }
-  if(page==='gateway'){ const f = $('#gwform'), v = n => f.querySelector(`[name=${n}]`); const p = {provider:v('provider').value, mode:v('mode').value, keyId:v('keyId').value.trim(), upi:v('upi').checked, cards:v('cards').checked, nb:v('nb').checked, wallets:v('wallets').checked};
-    if(p.mode==='Live' && !p.keyId) return fail('Enter the live Key ID before switching to Live mode');
-    if(p.provider==='Razorpay' && p.keyId && !p.keyId.startsWith(p.mode==='Live'?'rzp_live_':'rzp_test_')) return fail(`A Razorpay ${p.mode} key starts with ${p.mode==='Live'?'rzp_live_':'rzp_test_'}`);
-    if(!(p.upi||p.cards||p.nb||p.wallets)) return fail('Turn on at least one payment method');
-    Object.assign(S.pay, p); toast(`Gateway saved – ${p.provider}, ${p.mode} mode`); rerender(); return; }
+  if(page==='gateway'){ const f = $('#gwform'), v = n => +f.querySelector(`[name=${n}]`).value; const p = {payMin:v('payMin'), alertH:v('alertH'), tries:v('tries')};
+    if(!(p.payMin >= 10 && p.payMin <= 120)) return fail('Keep items for 10 to 120 minutes');
+    if(!(p.alertH >= 1 && p.alertH <= 48)) return fail('Reminder after 1 to 48 hours');
+    if(!(p.tries >= 1 && p.tries <= 5) || p.tries % 1) return fail('Tries: 1 to 5');
+    Object.assign(S.pay, p); toast('UPI payment settings saved'); rerender(); return; }
   if(page==='tax'){ const f = $('#taxform'), v = n => f.querySelector(`[name=${n}]`); const x = {registered:v('registered').checked, gstin:v('gstin').value.trim().toUpperCase(), legal:v('legal').value.trim(), state:v('state').value, inclusive:v('inclusive').checked, prefix:v('prefix').value.trim()};
     if(x.registered && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(x.gstin)) return fail('GSTIN has 15 characters, e.g. 33ABCDE1234F1Z5');
     const code = {'Tamil Nadu':'33','Karnataka':'29','Kerala':'32','Puducherry':'34','Andhra Pradesh':'37','Telangana':'36'}[x.state];
@@ -1783,21 +1815,23 @@ function save(page){
 function beep(){ try{ const A = new (window.AudioContext||window.webkitAudioContext)(); [[880,0],[1175,.18]].forEach(([f,t]) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination);
   g.gain.setValueAtTime(.0001, A.currentTime+t); g.gain.exponentialRampToValueAtTime(.25, A.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime+t+.16); o.start(A.currentTime+t); o.stop(A.currentTime+t+.18); }); }catch(e){} }
 function newOrderAlert(o, test){
-  const msg = `New order #${o.id} · ${rs(o.total)} · ${cust(o.cust).name}`;
+  const msg = `${o.status==='To verify' ? 'Payment to verify' : 'New order'} #${o.id} · ${rs(o.total)} · ${cust(o.cust).name}`;
   if(S.alerts.sound) beep();
   if(S.alerts.browser && 'Notification' in window && Notification.permission==='granted'){ try{ new Notification(test ? 'Test: new order' : 'New order on Magithi', {body:msg, icon:'logo.webp'}); }catch(e){} }
   toast((test ? 'Test – ' : '') + msg);
   if(!test){ const pend = S.orders.filter(x => x.status==='Pending').length; const a = document.querySelector('.side a[href="#/orders"] .p2'); if(a) a.textContent = pend;
-    const bell = document.querySelector('.top a.ib[href="#/orders"]'); if(bell && !bell.querySelector('.dot')) bell.insertAdjacentHTML('beforeend','<span class="dot"></span>');
-    if(['dashboard','orders'].includes(cur()) && !location.hash.split('/')[2]) rerender(); }
+    const nv = S.orders.filter(x => x.status==='To verify').length, va = document.querySelector('.side a[href="#/verify"]');
+    if(va){ const b = va.querySelector('.p2'); if(b) b.textContent = nv; else if(nv) va.insertAdjacentHTML('beforeend', vbadge(nv)); }
+    const bell = document.querySelector('.top a.ib'); if(bell){ if(nv) bell.setAttribute('href', '#/verify'); if(!bell.querySelector('.dot')) bell.insertAdjacentHTML('beforeend','<span class="dot"></span>'); }
+    if(['dashboard','orders','verify','payments'].includes(cur()) && !location.hash.split('/')[2]) rerender(); }
 }
 let demoTimer;
-/* prototype only: one sample order arrives 30 seconds after login, to show the alert */
+/* prototype only: one customer sends a UPI reference 30 seconds after login, to show the alert */
 function scheduleDemoOrder(){ clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(!authed) return;
   const p = S.products[4], s = p.sizes[0];
-  const c2 = cust('C1002'), o = {id:'MG10249', cust:'C1002', addr:c2.addr.replace(/ - \d{6}$/, ''), pin:c2.pin, phone:c2.phone, shipName:c2.name, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:now(), hist:{Pending:now()},
-    status:'Pending', pay:'Paid', method:'UPI', txn:'pay_DEMO10249', courier:'', tracking:'', cnote:'', notes:[]};
-  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ o.inv = S.invNext++; S.orders.unshift(o); S.stockLog.unshift({d:now(), pid:p.id, w:s.w, from:s.stock, to:s.stock-2, reason:`Order #${o.id} paid`}); o.items[0].alloc = stockOut(p.id, s, 2).alloc; newOrderAlert(o); } }, 30000); }
+  const c2 = cust('C1002'), o = {id:'MG10249', cust:'C1002', addr:c2.addr.replace(/ - \d{6}$/, ''), pin:c2.pin, phone:c2.phone, shipName:c2.name, coupon:'', items:[{pid:p.id, sku:s.sku, w:s.w, price:s.price, qty:2}], sub:s.price*2, disc:0, date:now(), hist:{}, sent:now(),
+    status:'To verify', pay:'To verify', method:'UPI QR', txn:uref(4242), courier:'', tracking:'', cnote:'', notes:[]};
+  priceOrder(o); if(!S.orders.some(x => x.id===o.id)){ S.orders.unshift(o); newOrderAlert(o); } }, 30000); }
 
 /* unsaved changes: typing in an edit form marks the page; leaving it asks first */
 let dirty = false, lastHash = location.hash, skipGuard = false;

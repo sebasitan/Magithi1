@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Checkout | Magithi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=17">
+<style>
+.steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.steps span{display:flex;align-items:center;gap:8px}
+.steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid #cfc8b8;display:grid;place-items:center;font-style:normal;font-size:12px}
+.steps .on{color:var(--g7)}
+.steps .on i{background:var(--g7);border-color:var(--g7);color:#fff}
+.steps .ok i{background:var(--g1);border-color:var(--g1);color:var(--g7)}
+.steps b{width:28px;height:1.5px;background:#d8d1c1}
+
+.clay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px clamp(18px,3vw,32px)}
+.box+.box{margin-top:18px}
+.box h2{font-size:24px;margin-bottom:4px}
+.box .sub{color:var(--muted);font-size:14.5px;margin-bottom:22px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fg .full{grid-column:1/-1}
+.field label .opt{font-weight:400}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:var(--red)}
+.ferr{color:var(--red);font-size:12.5px}
+.ferr:empty{display:none}
+.pinok{font-size:12.5px;color:var(--g7);font-weight:600}
+.pinok:empty{display:none}
+.go{width:100%;height:56px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;transition:.25s}
+.go:hover{background:var(--g9)}
+.go svg{width:18px;height:18px}
+.back{margin-top:14px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.back svg{width:16px;height:16px}
+.back:hover{color:var(--g7)}
+
+/* UPI payment */
+.pay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
+.qr{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;text-align:center}
+.qr svg{width:100%;height:auto;display:block}
+.qr small{display:block;font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.amt{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em}
+.amt b{display:block;font-family:var(--serif);font-size:38px;color:var(--ink);letter-spacing:0;text-transform:none;line-height:1.1;margin:2px 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-bottom:16px}
+.kv dt{color:var(--muted)}
+.kv dd{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy{font-size:12px;font-weight:700;color:var(--g7);border:1px solid var(--g1);background:var(--g0);border-radius:8px;padding:2px 8px}
+.timer{display:flex;gap:10px;align-items:center;background:#fdf3dc;color:#8a5a00;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600}
+.timer svg{width:18px;height:18px;flex:none}
+.timer b{font-variant-numeric:tabular-nums}
+.how{counter-reset:s;display:grid;gap:10px;margin:22px 0 4px;padding:0;list-style:none}
+.how li{counter-increment:s;display:flex;gap:12px;font-size:14.5px;align-items:flex-start}
+.how li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--g0);color:var(--g7);font-weight:700;font-size:12.5px;display:grid;place-items:center;margin-top:1px}
+.apps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.apps span{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--cream)}
+.upiapp{display:none}
+.utr{border-top:1px dashed #ddd6c6;margin-top:24px;padding-top:22px}
+.utr h3{font-size:19px;margin-bottom:4px}
+.utr .sub{margin-bottom:14px}
+.utr .row{display:flex;gap:10px}
+.utr input{flex:1;min-width:0;font-size:18px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.utr .go{margin-top:0;width:auto;padding:0 26px;height:48px;font-size:15px}
+.find{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.find summary{cursor:pointer;color:var(--g7);font-weight:600}
+.find ul{margin:10px 0 0 18px;display:grid;gap:4px}
+.warn{display:flex;gap:10px;align-items:flex-start;background:var(--g0);border:1px solid var(--g1);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:16px}
+.warn svg{width:18px;height:18px;flex:none;color:var(--g7);margin-top:1px}
+
+/* result states */
+.done{text-align:center;padding:10px 0}
+.done .art{width:76px;height:76px;border-radius:50%;background:var(--g0);color:var(--g7);display:grid;place-items:center;margin:0 auto 18px}
+.done .art svg{width:34px;height:34px}
+.done.late .art{background:#fdf3dc;color:#8a5a00}
+.done h2{margin-bottom:8px}
+.done p{color:var(--muted);max-width:480px;margin:0 auto 18px}
+.done .kv{max-width:360px;margin:0 auto 20px;text-align:left}
+.next{display:grid;gap:10px;max-width:440px;margin:0 auto 24px;text-align:left}
+.next div{display:flex;gap:12px;font-size:14px}
+.next svg{width:18px;height:18px;flex:none;color:var(--g7);margin-top:2px}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* summary */
+.sum{position:sticky;top:150px}
+.sum h2{font-size:22px;margin-bottom:16px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede3;font-size:14px}
+.li .th{flex:none;width:52px;height:52px;border-radius:10px;background:var(--soft,#faf6ec);display:grid;place-items:center;position:relative}
+.li .th svg{width:62%;height:auto}
+.li .th i{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:99px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.li .n{flex:1;min-width:0}
+.li .n small{display:block;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:10px;font-size:14.5px;padding:16px 0;border-bottom:1px dashed #ddd6c6}
+.rows div{display:flex;justify-content:space-between}
+.rows span:first-child{color:var(--muted)}
+.rows .g{color:var(--g7);font-weight:600}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px}
+.total b{font-size:26px}
+.shipto{font-size:13.5px;color:var(--muted);margin-top:14px;line-height:1.5}
+.shipto b{color:var(--ink)}
+
+@media(max-width:1000px){ .clay{grid-template-columns:1fr} .sum{position:static} }
+@media(max-width:700px){
+  .steps{display:none}
+  .fg{grid-template-columns:1fr}
+  .pay{grid-template-columns:1fr}
+  .qr{max-width:220px;margin:0 auto}
+  .upiapp{display:flex}
+  .utr .row{flex-direction:column}
+  .utr .go{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap" style="padding-bottom:72px">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <div class="phead">
+    <div><span class="k">Secure checkout</span><h1 id="title">Delivery address</h1></div>
+    <div class="steps" id="steps" aria-label="Checkout steps"></div>
+  </div>
+  <div id="view"></div>
+</main>
+<div id="ftr"></div>
+
+<script src="v2.js?v=14"></script>
+<script>
+const {ic,pack,mount,catOf,rs,toast,getCart,byId,reviewPanel,totals} = MG;
+const fb = MG.exitFeedback();
+mount('cart');
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<a href="cart.html">Cart</a>${ic('chevr')}<b>Checkout</b>`;
+
+/* Live site: UPI_ID and the payee name come from the server's environment settings (not editable in Admin),
+   and the QR is drawn on our own server for each order: upi://pay?pa=…&pn=…&am=…&cu=INR&tn=<order no.> */
+const UPI = {id:'magithi@okaxis', name:'Magithi Foods'};
+const ORDER = 'MG10249';
+const HOLD_MIN = 30;
+const view = document.getElementById('view');
+let step = 'address', addr = null, deadline = 0, tick = null, utr = '';
+
+if(!Object.keys(getCart()).length){ ['health-mix-0','breakfast-0','herbal-3'].forEach((id,i)=>MG.setQty(id,i?1:2)); }
+
+const upiLink = t => `upi://pay?pa=${encodeURIComponent(UPI.id)}&pn=${encodeURIComponent(UPI.name)}&am=${t.toFixed(2)}&cu=INR&tn=${ORDER}`;
+
+/* sample QR picture only (finder squares + random dots). The live site makes a real, scannable QR on the server. */
+function sampleQR(seed){
+  const N=29; let s=0; for(const ch of seed) s=(s*31+ch.charCodeAt(0))>>>0;
+  const rnd=()=>{ s=(s*1103515245+12345)>>>0; return (s>>>16)&1; };
+  const inF=(x,y)=>[[0,0],[N-7,0],[0,N-7]].some(([a,b])=>x>=a-1&&x<a+8&&y>=b-1&&y<b+8);
+  let r='';
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(!inF(x,y) && rnd()) r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  const f=(a,b)=>`<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a+1}" y="${b+1}" width="5" height="5" fill="#fff"/><rect x="${a+2}" y="${b+2}" width="3" height="3"/>`;
+  return `<svg viewBox="-2 -2 ${N+4} ${N+4}" shape-rendering="crispEdges" role="img" aria-label="UPI QR code for ${ORDER}"><rect x="-2" y="-2" width="${N+4}" height="${N+4}" fill="#fff"/><g fill="#111">${r}${f(0,0)}${f(N-7,0)}${f(0,N-7)}</g>
+    <rect x="${N/2-3.5}" y="${N/2-2}" width="7" height="4" rx="1" fill="#fff"/><text x="${N/2}" y="${N/2+1.1}" text-anchor="middle" font-size="2.6" font-weight="700" font-family="Inter,sans-serif" fill="#3a6626">UPI</text></svg>`;
+}
+
+function stepsBar(){
+  const [ad, py] = {address:['on',''], pay:['ok','on'], expired:['ok','on'], sent:['ok','ok']}[step];
+  const s = (c,n,l) => `<span class="${c}"><i>${c==='ok'?'✓':n}</i>${l}</span>`;
+  document.getElementById('steps').innerHTML = `${s('ok',1,'Cart')}<b></b>${s(ad,2,'Address')}<b></b>${s(py,3,'Payment')}`;
+  document.getElementById('title').textContent = {address:'Delivery address', pay:'Pay by UPI', sent:'Thank you!', expired:'Time is up'}[step];
+}
+
+function summary(t){
+  const c = getCart();
+  return `<aside class="sum box" aria-label="Order summary"><h2>Order summary</h2>
+    ${Object.entries(c).filter(([id])=>byId(id)).map(([id,q])=>{ const p=byId(id), k=catOf(p.cat); return `<div class="li"><span class="th" style="--soft:${k.soft}">${pack(p,'')}<i>${q}</i></span><span class="n">${p.name}<small>${p.w[0]}</small></span><b>${rs(p.price*q)}</b></div>`; }).join('')}
+    <div class="rows"><div><span>Subtotal</span><span>${rs(t.sub)}</span></div>
+      ${t.disc?`<div><span>${t.label}</span><span class="g">− ${rs(t.disc)}</span></div>`:''}
+      <div><span>Shipping</span><span class="${t.ship?'':'g'}">${t.ship?rs(t.ship):'FREE'}</span></div></div>
+    <div class="total"><span>Total</span><b>${rs(t.total)}</b></div>
+    ${t.shipSaved?`<p style="margin-top:10px;font-size:13px;font-weight:600;color:var(--g7)">You saved ${rs(t.shipSaved)} shipping charges with great offer</p>`:''}
+    ${addr?`<div class="shipto"><b>Deliver to</b><br>${esc(addr.name)}, ${esc(addr.phone)}<br>${esc(addr.line1)}${addr.line2?', '+esc(addr.line2):''}, ${esc(addr.city)}, ${esc(addr.state)} - ${esc(addr.pin)}</div>`:''}
+  </aside>`;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATES = ['Tamil Nadu','Kerala','Karnataka','Andhra Pradesh','Telangana','Puducherry','Maharashtra','Delhi','Gujarat','West Bengal','Other'];
+
+function render(){
+  clearInterval(tick); stepsBar();
+  const t = totals();
+  let main = '';
+  if(step==='address'){
+    const a = addr || {email:'', phone:'', name:'', line1:'', line2:'', landmark:'', city:'', state:'Tamil Nadu', pin:'', note:''};
+    main = `<form class="box" id="aform" novalidate><h2>Where should we deliver?</h2><p class="sub">Have an account? <a href="account.html" style="color:var(--g7);font-weight:600">Log in</a> to use a saved address. Or continue as a guest.</p>
+      <div class="fg">
+        ${f('email','Email *', 'type="email" autocomplete="email" maxlength="190"', a.email, 'Order updates are sent here')}
+        ${f('phone','Mobile number *', 'type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="98765 43210"', a.phone)}
+        ${f('name','Full name *', 'autocomplete="name" maxlength="120"', a.name, '', 'full')}
+        ${f('line1','House no., street *', 'autocomplete="address-line1" maxlength="200"', a.line1, '', 'full')}
+        ${f('line2','Area / locality <span class="opt">(optional)</span>', 'autocomplete="address-line2" maxlength="200"', a.line2)}
+        ${f('landmark','Landmark <span class="opt">(optional)</span>', 'maxlength="120"', a.landmark)}
+        ${f('pin','PIN code *', 'inputmode="numeric" maxlength="6" autocomplete="postal-code"', a.pin)}
+        ${f('city','City *', 'autocomplete="address-level2" maxlength="80"', a.city)}
+        <div class="field" data-f="state"><label for="a-state">State *</label><select id="a-state" name="state">${STATES.map(s=>`<option ${s===a.state?'selected':''}>${s}</option>`).join('')}</select></div>
+        ${f('note','Note for us <span class="opt">(optional)</span>', 'maxlength="500" placeholder="e.g. Please call before delivery"', a.note, '', 'full')}
+      </div>
+      <button class="go">Continue to payment ${ic('arrow')}</button>
+      <a class="back" href="cart.html">${ic('left')}Back to cart</a></form>`;
+  }
+  if(step==='pay'){
+    main = `<div class="box"><div class="pay">
+        <div class="qr">${sampleQR(ORDER)}<small>Scan with any UPI app<br><em>(sample picture in the prototype)</em></small></div>
+        <div>
+          <div class="amt">Amount to pay<b>${rs(t.total)}</b></div>
+          <dl class="kv"><dt>Pay to</dt><dd>${UPI.name}</dd><dt>UPI ID</dt><dd>${UPI.id} <button class="copy" data-copy="${UPI.id}">Copy</button></dd><dt>Order</dt><dd>${ORDER}</dd></dl>
+          <a class="go upiapp" href="${upiLink(t.total)}" style="margin:0 0 14px">Pay with UPI app ${ic('arrow')}</a>
+          <div class="timer" id="timer">${ic('clock')}<span>Your items are kept for you for <b id="left">30:00</b></span></div>
+        </div></div>
+      <ol class="how">
+        <li><span>Open GPay, PhonePe, Paytm, BHIM or your bank's UPI app and scan the QR <span class="muted">(on a phone, tap <b>Pay with UPI app</b>)</span>.</span></li>
+        <li><span>Pay exactly <b>${rs(t.total)}</b>. Please do not change the amount.</span></li>
+        <li><span>After paying, copy the <b>12-digit UPI reference number</b> from your app and enter it below.</span></li>
+      </ol>
+      <div class="apps"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span><span>Any bank UPI app</span></div>
+      <form class="utr" id="uform" novalidate><h3>Already paid? Enter the UPI reference</h3><p class="sub">We check it with our bank and then confirm your order.</p>
+        <div class="field" data-f="utr"><label for="a-utr">12-digit UPI reference number (UTR) *</label><div class="row"><input id="a-utr" name="utr" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="e.g. 4023 1987 6543" value="${esc(utr)}"><button class="go">Submit ${ic('arrow')}</button></div><span class="ferr"></span></div>
+        <details class="find"><summary>Where do I find it?</summary><ul>
+          <li><b>Google Pay:</b> open the payment, it is the <b>UPI transaction ID</b>.</li>
+          <li><b>PhonePe:</b> open the payment in History, it is the <b>UTR</b>.</li>
+          <li><b>Paytm:</b> open the payment, it is the <b>UPI Ref No.</b></li>
+          <li><b>Bank app / SMS:</b> look for <b>UPI Ref</b>, <b>RRN</b> or <b>UTR</b>, 12 digits.</li></ul></details>
+        <div class="warn">${ic('shield')}<span>Only pay to <b>${UPI.id}</b> (${UPI.name}). Magithi never asks you to pay to any other UPI ID, and never asks for your UPI PIN to <em>receive</em> money.</span></div>
+      </form></div>
+      <a class="back" href="#" data-back>${ic('left')}Change address</a>`;
+  }
+  if(step==='sent'){
+    main = `<div class="box done"><div class="art">${ic('check')}</div><h2>We have your payment details</h2>
+      <p>Thank you! We are checking your payment with our bank. You will get an email as soon as your order <b>${ORDER}</b> is confirmed, usually within a few working hours.</p>
+      <dl class="kv"><dt>Order</dt><dd>${ORDER}</dd><dt>Amount</dt><dd>${rs(t.total)}</dd><dt>UPI reference</dt><dd>${esc(utr)}</dd><dt>Status</dt><dd style="color:#8a5a00">Checking payment</dd></dl>
+      <div class="next"><div>${ic('check')}<span>Your items are kept for you while we check.</span></div>
+        <div>${ic('mail')}<span>We will email you when the payment is confirmed, and again when the order ships.</span></div>
+        <div>${ic('chat')}<span>Typed a wrong number? Reply to our email or <a href="contact.html?order=${ORDER}" style="color:var(--g7);font-weight:600">contact us</a> with the right one.</span></div></div>
+      <p style="font-size:13.5px;margin-bottom:16px">Follow your order with the link in your email, or under <b>My orders</b> if you have an account.</p>
+      <div class="acts"><a class="btn btn-g" href="account.html#orders">My orders ${ic('arrow')}</a><a class="btn btn-o" href="category.html">Continue shopping</a></div></div>`;
+  }
+  if(step==='expired'){
+    main = `<div class="box done late"><div class="art">${ic('clock')}</div><h2>Time is up for this payment</h2>
+      <p>We kept your items for ${HOLD_MIN} minutes, so they have been released. Your cart is saved, so you can try again.</p>
+      <div class="next"><div>${ic('shield')}<span><b>Already paid?</b> Don't pay again. Enter your 12-digit UPI reference from the link in your order email (or <b>My orders</b> if you have an account) within 48 hours. We will confirm the order if the items are still in stock, or send your money back.</span></div></div>
+      <div class="acts"><a class="btn btn-g" href="#" data-retry>Try again ${ic('arrow')}</a><a class="btn btn-o" href="account.html#orders">I already paid</a></div></div>`;
+  }
+  view.innerHTML = `<div class="clay"><div>${main}</div>${summary(t)}</div>`;
+  if(step==='pay') startTimer();
+  if(step!=='address') window.scrollTo({top:0, behavior:'smooth'});
+}
+function f(k, label, attrs, v='', hint='', cls=''){
+  return `<div class="field ${cls}" data-f="${k}"><label for="a-${k}">${label}</label><input id="a-${k}" name="${k}" ${attrs} value="${esc(v)}">${k==='pin'?'<span class="pinok"></span>':''}${hint?`<small style="font-size:12px;color:var(--muted)">${hint}</small>`:''}<span class="ferr"></span></div>`;
+}
+function startTimer(){
+  if(!deadline) deadline = Date.now() + HOLD_MIN*60e3;
+  const upd = () => { const s = Math.max(0, Math.round((deadline-Date.now())/1000)), el = document.getElementById('left');
+    if(el) el.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    if(!s){ step='expired'; render(); } };
+  upd(); tick = setInterval(upd, 1000);
+}
+const err = (form, k, msg) => { const x = form.querySelector(`[data-f="${k}"]`); x.classList.add('bad'); x.querySelector('.ferr').textContent = msg; };
+
+view.addEventListener('submit', e => {
+  e.preventDefault(); const F = e.target;
+  F.querySelectorAll('.field').forEach(x => { x.classList.remove('bad'); const r = x.querySelector('.ferr'); if(r) r.textContent=''; });
+  if(F.id==='aform'){
+    const d = Object.fromEntries(new FormData(F)); Object.keys(d).forEach(k => d[k] = d[k].trim());
+    const ph = d.phone.replace(/[\s-]/g,'').replace(/^(\+91|0)/,'');
+    let bad = 0;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) bad = err(F,'email','Enter a valid email address') || 1;
+    if(!/^[6-9]\d{9}$/.test(ph)) bad = err(F,'phone','Enter a 10-digit mobile number') || 1;
+    if(d.name.length<2) bad = err(F,'name','Enter the name of the person receiving the parcel') || 1;
+    if(d.line1.length<5) bad = err(F,'line1','Enter the house number and street') || 1;
+    if(!/^[1-9]\d{5}$/.test(d.pin)) bad = err(F,'pin','Enter a valid 6-digit PIN code') || 1;
+    else if(d.pin==='999999') bad = err(F,'pin','Sorry, we do not deliver to this PIN code yet') || 1;
+    if(d.city.length<2) bad = err(F,'city','Enter the city or town') || 1;
+    if(bad){ F.querySelector('.bad input')?.focus(); return; }
+    addr = {...d, phone:ph}; step = 'pay'; deadline = 0; render(); return;
+  }
+  if(F.id==='uform'){
+    const v = F.utr.value.replace(/\s/g,'');
+    if(!/^\d{12}$/.test(v)){ err(F,'utr','The UPI reference number has exactly 12 digits. Please check it in your UPI app.'); F.utr.focus(); return; }
+    utr = v.replace(/(\d{4})(?=\d)/g,'$1 '); step = 'sent'; render(); toast('Payment details sent');
+  }
+});
+view.addEventListener('input', e => {
+  if(e.target.name==='pin'){ const ok = view.querySelector('.pinok'); ok.textContent = /^[1-9]\d{5}$/.test(e.target.value) && e.target.value!=='999999' ? 'We deliver here · 3–5 working days' : ''; }
+  if(e.target.name==='utr'){ e.target.value = e.target.value.replace(/[^\d\s]/g,''); }
+});
+view.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]'); if(c){ navigator.clipboard?.writeText(c.dataset.copy); toast('UPI ID copied'); return; }
+  if(e.target.closest('[data-back]')){ e.preventDefault(); step='address'; render(); return; }
+  if(e.target.closest('[data-retry]')){ e.preventDefault(); step='pay'; deadline=0; render(); }
+});
+
+render();
+
+/* client review: preview every state */
+const SAMPLE = {email:'priya.ramesh@example.com', phone:'9840123456', name:'Priya Ramesh', line1:'12, Gandhi Street', line2:'Mylapore', landmark:'', city:'Chennai', state:'Tamil Nadu', pin:'600004', note:''};
+reviewPanel('Checkout (UPI QR)',[{label:'Step',key:'s',cur:'address',opts:[{t:'Address',v:'address'},{t:'Pay by QR',v:'pay'},{t:'UTR sent',v:'sent'},{t:'Time up',v:'expired'}],
+  on:v=>{ if(v!=='address' && !addr) addr = SAMPLE; if(v==='sent' && !utr) utr='4023 1987 6543'; if(v==='pay') deadline=0; step=v; render(); }}]);
+</script>
+</body>
+</html>

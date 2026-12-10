@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Us | Magithi</title>
+<meta name="description" content="Contact Magithi by phone, WhatsApp or email, or send us a message about your order, our products or bulk orders.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css?v=17">
+<style>
+.ctop{text-align:center;padding:10px 0 30px}
+.ctop .k{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
+.ctop h1{font-size:clamp(30px,3.2vw,44px);margin:8px 0 8px}
+.ctop p{color:var(--muted);max-width:560px;margin:0 auto}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:start;max-width:1080px;margin:0 auto}
+/* left: ways to reach us */
+.ways{display:grid;gap:14px}
+.way{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;transition:.2s}
+a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
+.way .ic{flex:none;width:46px;height:46px;border-radius:14px;background:var(--g0);color:var(--g7);display:grid;place-items:center}
+.way .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.way small{display:block;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.way b{display:block;font-size:16px;margin-top:2px}
+.way span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.quick{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.quick h3{font-size:16px;margin-bottom:10px}
+.quick a{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:500}
+.quick a:first-of-type{border-top:0}
+.quick a:hover{color:var(--g7)}
+.quick svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+/* right: form */
+.cform{background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px clamp(20px,4vw,40px)}
+.cform h2{font-size:24px;margin-bottom:4px}
+.cform .sub{color:var(--muted);font-size:14.5px;margin-bottom:24px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fg .full{grid-column:1/-1}
+.field label .opt{font-weight:400}
+.field[hidden]{display:none}
+.field textarea{font:inherit;line-height:1.5}
+#c-order::placeholder{text-transform:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:var(--red)}
+.field.bad input:focus,.field.bad textarea:focus{box-shadow:0 0 0 3px #f7dcd5}
+.ferr{color:var(--red);font-size:12.5px}
+.ferr:empty{display:none}
+.count{font-size:12px;color:var(--muted);text-align:right;margin-top:-2px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}   /* honeypot: hidden from people, bots fill it */
+.send{width:100%;height:54px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;transition:.25s}
+.send:hover{background:var(--g8)}
+.send:disabled{opacity:.6;cursor:wait}
+.send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fine{font-size:12.5px;color:var(--muted);margin-top:14px;text-align:center}
+.done{text-align:center;padding:30px 0 10px}
+.done .art{width:72px;height:72px;border-radius:50%;background:var(--g0);color:var(--g7);display:grid;place-items:center;margin:0 auto 18px}
+.done .art svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.done h2{margin-bottom:8px}
+.done p{color:var(--muted);max-width:420px;margin:0 auto 22px}
+@media (max-width:860px){ .cgrid{grid-template-columns:1fr} .cform{order:-1} }
+@media (max-width:560px){ .fg{grid-template-columns:1fr} .cform{border-radius:18px} }
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main class="wrap" style="padding-bottom:72px">
+  <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
+  <div class="ctop"><span class="k">We're here to help</span><h1>Contact Us</h1>
+    <p>Questions about an order, a product or a bulk order? Call or WhatsApp us, or send a message and we will reply by email.</p></div>
+
+  <div class="cgrid">
+    <!-- Live site: phone, WhatsApp, email, hours and address come from Admin > Store details; the text above from Admin > Pages > Contact Us -->
+    <aside class="ways">
+      <a class="way" href="tel:+919944112252"><span class="ic" data-i="phone"></span><span><small>Call us</small><b>+91 99441 12252</b><span>Talk to our team</span></span></a>
+      <a class="way" href="https://wa.me/919944112252" target="_blank" rel="noopener"><span class="ic" data-i="chat"></span><span><small>WhatsApp</small><b>+91 99441 12252</b><span>Chat with us on WhatsApp</span></span></a>
+      <a class="way" href="mailto:hello@magithi.in"><span class="ic" data-i="mail"></span><span><small>Email</small><b>hello@magithi.in</b><span>For any question</span></span></a>
+      <div class="way"><span class="ic" data-i="clock"></span><span><small>Working hours</small><b>Mon–Sat, 9:30 AM – 6:30 PM</b><span>Closed on Sundays and public holidays</span></span></div>
+      <div class="way"><span class="ic" data-i="pin"></span><span><small>Address</small><b>Magithi Foods</b><span>Tamil Nadu, India</span></span></div>
+      <div class="quick"><h3>Quick help</h3>
+        <a href="account.html#orders">Track your order <span data-i="chevr"></span></a>
+        <a href="faq.html">Frequently asked questions <span data-i="chevr"></span></a>
+        <a href="#">Shipping policy <span data-i="chevr"></span></a>
+        <a href="#">Returns &amp; refunds <span data-i="chevr"></span></a></div>
+    </aside>
+
+    <section class="cform" id="box" aria-labelledby="ftitle">
+      <form id="cf" novalidate>
+        <h2 id="ftitle">Send us a message</h2>
+        <p class="sub">Fields marked * are required.</p>
+        <div class="fg">
+          <div class="field" data-f="name"><label for="c-name">Your name *</label><input id="c-name" name="name" autocomplete="name" maxlength="120"><span class="ferr"></span></div>
+          <div class="field" data-f="email"><label for="c-email">Email address *</label><input id="c-email" name="email" type="email" autocomplete="email" maxlength="190"><span class="ferr"></span></div>
+          <div class="field" data-f="phone"><label for="c-phone">Mobile number <span class="opt">(optional)</span></label><input id="c-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="98765 43210" maxlength="14"><span class="ferr"></span></div>
+          <div class="field" data-f="subject"><label for="c-subject">What is it about? *</label>
+            <select id="c-subject" name="subject">
+              <option value="">Choose a topic</option>
+              <option value="order">My order</option>
+              <option value="product">A product</option>
+              <option value="bulk_order">Bulk order</option>
+              <option value="feedback">Feedback</option>
+              <option value="other">Something else</option>
+            </select><span class="ferr"></span></div>
+          <div class="field full" data-f="order" id="orderRow" hidden><label for="c-order">Order ID <span class="opt">(optional, helps us find it faster)</span></label><input id="c-order" name="order" placeholder="e.g. MG10482" maxlength="20" style="text-transform:uppercase"><span class="ferr"></span></div>
+          <div class="field full" data-f="message"><label for="c-msg">Message *</label><textarea id="c-msg" name="message" rows="6" maxlength="2000" placeholder="How can we help you?"></textarea><span class="ferr"></span><div class="count"><span id="cnt">0</span> / 2000</div></div>
+          <!-- honeypot: real visitors never see or fill this -->
+          <div class="hp" aria-hidden="true"><label for="c-web">Website</label><input id="c-web" name="website" tabindex="-1" autocomplete="off"></div>
+        </div>
+        <button class="send" id="sendBtn"><span data-i="send"></span>Send message</button>
+        <p class="fine">We use your details only to reply to this message. See our <a href="#" style="text-decoration:underline">Privacy Policy</a>.</p>
+      </form>
+    </section>
+  </div>
+</main>
+
+<div id="ftr"></div>
+
+<script src="v2.js?v=14"></script>
+<script>
+/* Prototype: the live site saves the message in contact_messages, emails the admin (Reply-To = customer)
+   and shows it in Admin > Messages. Limits: 5 messages per hour from one connection; honeypot drops bots. */
+const {ic, mount, store} = MG;
+mount('contact');
+const paint = root => root.querySelectorAll('[data-i]').forEach(e => e.innerHTML = ic(e.dataset.i));
+paint(document);
+document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>Contact Us</b>`;
+
+const f = document.getElementById('cf'), el = n => f.elements.namedItem(n), orderRow = document.getElementById('orderRow');
+/* logged in: fill name, email and mobile */
+const u = store.get('mg_user');
+if(u && u.name){ el('name').value = u.name; el('email').value = u.email || ''; el('phone').value = u.phone || ''; }
+/* coming from an order ("Need help?") → contact.html?order=MG10482 */
+const qp = new URLSearchParams(location.search);
+if(qp.get('order')){ el('subject').value = 'order'; el('order').value = qp.get('order'); }
+
+const syncOrder = () => { orderRow.hidden = el('subject').value !== 'order'; };
+el('subject').addEventListener('change', syncOrder); syncOrder();
+const cnt = document.getElementById('cnt');
+el('message').addEventListener('input', () => cnt.textContent = el('message').value.length);
+cnt.textContent = el('message').value.length;
+
+const rules = {
+  name:    v => v.trim().length < 2 ? 'Please enter your name.' : '',
+  email:   v => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? 'Please enter a valid email address, so we can reply.' : '',
+  phone:   v => v.trim() && !/^[6-9]\d{9}$/.test(v.replace(/[\s+-]/g,'').replace(/^91(?=\d{10}$)/,'')) ? 'Please enter a 10-digit Indian mobile number, or leave it empty.' : '',
+  subject: v => !v ? 'Please choose a topic.' : '',
+  order:   v => v.trim() && !/^MG\d{4,}$/i.test(v.trim()) ? 'Order IDs look like MG10482. You can also leave this empty.' : '',
+  message: v => v.trim().length < 10 ? 'Please write a little more (at least 10 characters).' : ''
+};
+function check(name){
+  const row = f.querySelector(`[data-f="${name}"]`);
+  if(name === 'order' && orderRow.hidden){ row.classList.remove('bad'); row.querySelector('.ferr').textContent=''; return true; }
+  const msg = rules[name](el(name).value);
+  row.classList.toggle('bad', !!msg); row.querySelector('.ferr').textContent = msg;
+  return !msg;
+}
+Object.keys(rules).forEach(n => el(n).addEventListener('blur', () => { if(el(n).value) check(n); }));
+Object.keys(rules).forEach(n => el(n).addEventListener('input', () => { if(f.querySelector(`[data-f="${n}"]`).classList.contains('bad')) check(n); }));
+
+f.addEventListener('submit', e => {
+  e.preventDefault();
+  const bad = Object.keys(rules).filter(n => !check(n));
+  if(bad.length){ el(bad[0]).focus(); return; }
+  if(el('website').value){ return; }                       /* bot: silently ignore */
+  const btn = document.getElementById('sendBtn'); btn.disabled = true; btn.innerHTML = 'Sending…';
+  const email = el('email').value.trim();
+  setTimeout(() => {
+    const box = document.getElementById('box');
+    box.innerHTML = `<div class="done" role="status"><div class="art">${ic('check')}</div><h2>Thank you, ${el('name').value.trim().split(' ')[0].replace(/[<>&"]/g,'')}!</h2>
+      <p>Your message has been sent. We will reply to <b>${email.replace(/[<>&"]/g,'')}</b> as soon as we can. For anything urgent, call or WhatsApp us.</p>
+      <a class="btn btn-o" href="contact.html">Send another message</a></div>`;
+  }, 700);
+});
+</script>
+</body>
+</html>

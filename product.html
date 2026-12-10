@@ -6,7 +6,7 @@
 <title>Product | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=15">
+<link rel="stylesheet" href="v2.css?v=17">
 <style>
 .crumb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:16px 0;flex-wrap:wrap}
 .crumb a:hover{color:var(--g7)}
@@ -14,7 +14,17 @@
 .crumb b{color:var(--ink);font-weight:600}
 
 /* ===== TOP: gallery + info ===== */
-.pd{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start;padding-bottom:56px}
+.pd{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start;padding-bottom:20px}
+/* video and trust badges share one row so they line up */
+.pdrow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:stretch;padding-bottom:40px}
+.pdrow .vcell{padding-left:98px}
+.pdrow .vcell .vthumb{width:100%;height:100%}
+.pdrow .ptrust{margin-top:0}
+.thumbs{height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin;padding:3px}
+.phslot{display:grid;justify-items:center;gap:8px;color:var(--muted)}
+.phslot svg.i{width:46px;height:46px;color:#b9c8a6}
+.phslot small{font-size:12.5px}
+.phmini{font-weight:700;color:#9aa98a;font-size:15px}
 .gal{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;position:sticky;top:150px}
 .thumbs{display:flex;flex-direction:column;gap:10px}
 .thumbs button{aspect-ratio:1/1;border-radius:14px;border:1.5px solid var(--line);background:#fff;overflow:hidden;display:grid;place-items:center;padding:6px;transition:.2s}
@@ -169,6 +179,8 @@
 
 @media(max-width:1000px){
   .pd{grid-template-columns:minmax(0,1fr);gap:28px}
+  .pdrow{grid-template-columns:minmax(0,1fr);gap:16px}
+  .pdrow .vcell{padding-left:0}
   .gal{position:static}
   .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .rvwrap{grid-template-columns:minmax(0,1fr)}
@@ -178,7 +190,8 @@
 @media(max-width:900px){.sbar{display:flex}.footer{padding-bottom:70px}}
 @media(max-width:560px){
   .gal{grid-template-columns:minmax(0,1fr)}
-  .thumbs{flex-direction:row;order:2}
+  .thumbs{flex-direction:row;order:2;height:auto;min-height:0;overflow-x:auto}
+  .thumbs button{flex:none}
   .vthumb{grid-column:1;order:3}
   .vpane{grid-template-columns:minmax(0,1fr)}
   .thumbs button{width:64px}
@@ -198,6 +211,7 @@
   <div class="wrap">
     <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
     <section class="pd" id="pd"></section>
+    <div class="pdrow" id="pdrow"></div>
   </div>
 
   <section class="tabsec" aria-label="Product information">
@@ -217,7 +231,7 @@
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=7"></script>
+<script src="v2.js?v=14"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catOf,catIcon,rs,priceFor,addToCart,isWish,toast,inStock,firstSize,getCart} = MG;
 mount('shop');
@@ -238,6 +252,8 @@ const COPY = {
     i:[`100% ${base} (shade-dried)`], use:[['Measure','Take ½ teaspoon of powder.'],['Mix','Mix with warm water, honey or buttermilk.'],['Daily habit','Have once a day, preferably in the morning.']], life:'6 months'},
   'snacks':{d:`${p.name} is made the old way — in small batches with cold-pressed oil, fresh flour and spices from our own kitchen. Crisp, fresh and free from palm oil and artificial colour.`,
     i:['Rice flour','Urad dal flour','Cold-pressed groundnut oil','Sesame','Cumin','Butter','Rock salt'], use:[['Open fresh','Best enjoyed fresh after opening.'],['Pair it','Perfect with evening tea or filter coffee.'],['Reseal','Store in an airtight container after opening.']], life:'2 months'},
+  'cosmetics':{d:`${p.name} is a herbal personal care product made in small batches. Sample text: the client's own product description goes here.`,
+    i:['Ingredients to be added from the pack label'], use:[['Test first','Try a little on your skin before first use.'],['Use','Follow the directions on the pack.'],['Store','Keep closed, away from moisture and sunlight.']], life:'6 months'},
   'breakfast':{d:`${p.name} is roasted and ground in small batches using a traditional family recipe. Mix with gingelly oil or ghee for a quick, flavourful breakfast companion.`,
     i:['Urad dal','Chana dal','Dry red chillies','Sesame','Curry leaves','Asafoetida','Rock salt'], use:[['Take','Take 2 teaspoons in a small bowl.'],['Mix','Add gingelly oil or ghee and mix well.'],['Serve','Serve with hot idly, dosa or rice.']], life:'4 months'},
   'cooking':{d:`${p.name} is made from carefully selected ingredients, sun-dried and processed without any additives, colour or preservatives — pure flavour for everyday cooking.`,
@@ -254,7 +270,9 @@ const VIEWS = [
   {t:'Pack', html:pack(p), thumb:pack(p,'')},
   {t:'Ingredients', html:`<img src="${c.img}" alt="${c.name}">`, thumb:`<img src="${c.img.replace('-1400','-700')}" alt="">`},
   {t:'Inside the pack', html:inside, thumb:inside},
-  {t:'Pack', html:pack(p), thumb:pack(p,''), soft:true}
+  {t:'Pack', html:pack(p), thumb:pack(p,''), soft:true},
+  /* four more photo slots; the client uploads these in Admin */
+  ...[5,6,7,8].map(n=>({t:`Photo ${n}`, html:`<div class="phslot">${ic('grid')}<b>Photo ${n}</b><small>Product image goes here</small></div>`, thumb:`<span class="phmini">${n}</span>`}))
 ];
 let size=firstSize(p), qty=1;
 const {pr:p0,m:m0} = priceFor(p,size);
@@ -271,7 +289,6 @@ document.getElementById('pd').innerHTML = `
       ${VIEWS.map((v,i)=>`<div class="view ${i?'':'on'} ${v.soft?'soft':''}">${v.html}</div>`).join('')}
       <div class="mact"><button class="${isWish(p.id)?'on':''}" data-wish="${p.id}" aria-label="Add to wishlist" title="Wishlist">${ic('heart')}</button><button id="share" aria-label="Share this product" title="Share">${SHARE}</button></div>
       <span class="hint">Hover to zoom</span></div>
-    ${p.video?vthumb:''}
   </div>
   <div class="info">
     <span class="k">${c.name}</span>
@@ -284,6 +301,7 @@ document.getElementById('pd').innerHTML = `
     <span class="lbl">Pack size</span>
     <div class="sizes" id="sizes">${p.w.map((w,k)=>`<button class="${k===size?'on':''} ${inStock(p,k)?'':'out'}" data-pw="${k}"><b>${w}</b><span>${inStock(p,k)?rs(priceFor(p,k).pr):'Sold out'}</span></button>`).join('')}</div>
     <div class="stocknote" id="stk"></div>
+    <div class="shipline" id="shipline"></div>
     <span class="lbl">Quantity</span>
     <div class="buyrow">
       <div class="bigqty"><button id="qm" aria-label="Decrease quantity">−</button><span id="qv">1</span><button id="qp" aria-label="Increase quantity">+</button></div>
@@ -296,15 +314,14 @@ document.getElementById('pd').innerHTML = `
       <form id="pin"><input inputmode="numeric" maxlength="6" placeholder="Enter 6-digit pincode" aria-label="Pincode"><button>Check</button></form>
       <div class="msg" id="pinmsg">${ic('truck')}Usually delivered in 3–5 days across India.</div>
     </div>
-    <div class="ptrust">
-      <div>${ic('leaf')}100% Natural</div><div>${ic('flask')}No Added Chemicals</div><div>${ic('shield')}FSSAI Registered</div><div>${ic('pot')}Traditional Recipe</div>
-    </div>
     <ul class="hl">
       <li>${ic('check')}Made in small batches in Tamil Nadu</li>
       <li>${ic('check')}No preservatives, artificial colour or flavour</li>
       <li>${ic('check')}Sealed, food-grade pack · Shelf life ${COPY.life}</li>
     </ul>
   </div>`;
+document.getElementById('pdrow').innerHTML = `<div class="vcell">${p.video?vthumb:''}</div>
+  <div class="ptrust"><div>${ic('leaf')}100% Natural</div><div>${ic('flask')}No Added Chemicals</div><div>${ic('shield')}FSSAI Registered</div><div>${ic('pot')}Traditional Recipe</div></div>`;
 
 /* gallery interactions */
 const main=document.getElementById('main'), views=main.querySelectorAll('.view'), thumbs=document.querySelectorAll('.thumbs button');
@@ -319,6 +336,13 @@ if(matchMedia('(hover:hover)').matches){
 const curPrice=()=>priceFor(p,size);
 const left=()=>Math.max(0,p.stock[size]-(getCart()[p.id]||0));   /* what can still be added */
 const addBtn=document.getElementById('add'), sbAdd=document.getElementById('sbAdd'), buyNow=document.getElementById('buynow');
+/* eligible product: say so. Otherwise: how much more avoids the shipping charge (the fee itself shows at payment) */
+function shipLine(adding){
+  if(p.freeShip || curPrice().pr>=MG.FREE_SHIP) return `<span class="fstag">${ic('truck')}Free Shipping</span>`;
+  const t=MG.totals(), have=t.after+adding;
+  if((t.n && !t.ship) || have>=MG.FREE_SHIP) return `${ic('check')}Your order now ships free`;
+  return `${ic('truck')}<span>Add this and <b>${rs(MG.FREE_SHIP-have)}</b> more to save your shipping charge. <a href="category.html?sort=lo">See products</a></span>`;
+}
 function updatePrice(){
   const {pr,m}=curPrice(), out=!inStock(p,size), l=left();
   if(qty>Math.max(1,l)) qty=Math.max(1,l);
@@ -329,6 +353,7 @@ function updatePrice(){
   const st=document.getElementById('stk'), s=p.stock[size];
   st.className='stocknote '+(out?'out':s<=5?'low':'ok');
   st.innerHTML = out ? `${ic('x')}${p.w[size]} is sold out${p.stock.some(x=>x>0)?' — choose another size':''}` : s<=5 ? `Only ${s} left in stock` : `${ic('check')}In stock`;
+  document.getElementById('shipline').innerHTML = shipLine(pr*qty);
   const dis = out || l<=0;
   [addBtn,sbAdd].forEach(b=>{ b.disabled=dis; b.innerHTML = out?'Sold Out':l<=0?'Max quantity in cart':`${ic('cart')}Add to Cart`; });
   buyNow.disabled=dis;

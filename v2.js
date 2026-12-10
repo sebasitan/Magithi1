@@ -26,7 +26,12 @@ const P = {
   hands:'<path d="M12 21c-4-2-8-5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-4 8-8 10z"/>',
   pot:'<path d="M4 10h16l-1.5 9a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7zM3 10h18M9 6c0-1.5 1-2 1-3M14 6c0-1.5 1-2 1-3"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  quote:'<path d="M9 7H5v6h4c0 2-1 3-3 4M19 7h-4v6h4c0 2-1 3-3 4"/>'
+  quote:'<path d="M9 7H5v6h4c0 2-1 3-3 4M19 7h-4v6h4c0 2-1 3-3 4"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  chat:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"/><path d="M9 10h6M9 13h4"/>',
+  send:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'
 };
 const ic = (n,c='i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const SOC = {
@@ -56,6 +61,8 @@ const CATS = [
    img:'img/1771541897176-1800.webp', soft:'#eef4e6',
    items:['Sambar Powder','Rasam Powder','Chilli Powder','Coriander Powder','Garam Masala','Chicken Masala','Groundnut Oil (Cold-pressed)','Gingelly Oil (Cold-pressed)','Coconut Oil (Cold-pressed)','Rock Salt','Seedless Tamarind','Black Pepper']}
 ];
+/* Cosmetics has its own page, so it is kept out of the food category grids */
+const COSMETICS = {id:'cosmetics', name:'Cosmetics', tag:'Herbal personal care', body:'#7b4f86', fills:['#8aa64a','#c9a62a','#b34a5a','#6b8a32'], w:['100g','200g'], img:'img/cat-herbal-1400.webp', soft:'#f4ecf6'};
 const rs = n => '₹'+(+n).toFixed(2);
 const PRODUCTS = [];
 CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
@@ -77,12 +84,23 @@ CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
     video: ''
   });
 }));
+/* sample cosmetics: names, prices and stock to be replaced by the client's own list */
+[['Nalangu Maavu Bath Powder',145],['Shikakai Hair Wash Powder',130],['Aloe Vera Gel',160],['Avarampoo Face Pack',120],['Kuppaimeni Soap',75],['Vetiver Soap',80],['Herbal Hair Oil',220],['Rose Face Pack',115]].forEach(([n,price],i)=>{
+  PRODUCTS.push({id:`cosmetics-${i}`, cat:'cosmetics', name:n, fill:COSMETICS.fills[i%4], body:COSMETICS.body, w:COSMETICS.w, price, mrp:0, off:0,
+    rating:(4.2+(i%6)/10).toFixed(1), reviews:20+i*13, badge:i===0?'best':(i===3?'new':''), pop:3+i, date:4+i, stock:[12,9], video:''});
+});
+
 /* demo cases asked for in the client's feedback */
 const _p = id => PRODUCTS.find(x=>x.id===id);
 _p('health-mix-0').stock = [24,0];          /* Health Mix 500g sold out, 250g available */
 _p('herbal-2').stock = [0,0];               /* fully sold out product */
 _p('snacks-1').stock = [3,8];               /* low stock: "Only 3 left" */
 ['health-mix-0','health-mix-1','health-mix-2','breakfast-6','healthy-foods-0'].forEach(id=>_p(id).video='demo');
+/* products the client marks "Free Shipping" by hand in Admin (sample picks). Orders containing one ship free. */
+['health-mix-3','herbal-0'].forEach(id=>_p(id).freeShip=true);
+/* Admin > Products > Free shipping (prototype: the admin saves the ticked list in this browser) */
+const _local = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+const _fs = _local('mg_freeship'); if(Array.isArray(_fs)) PRODUCTS.forEach(p=>p.freeShip=_fs.includes(p.id));
 const inStock = (p,k) => (p.stock[k]||0) > 0;
 const firstSize = p => { const k = p.stock.findIndex(s=>s>0); return k<0 ? 0 : k; };
 const soldOut = p => p.stock.every(s=>!s);
@@ -152,7 +170,7 @@ function syncCounts(bump){
 let tt;
 function toast(msg){
   let t=document.querySelector('.toast'); if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
-  t.innerHTML=ic('check')+msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200);
+  t.innerHTML=ic('check')+String(msg).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); t.classList.add('show');   /* plain text only: names typed by customers can appear here */ clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200);
 }
 
 const priceFor = (p,k) => ({pr: k?Math.round(p.price*2.1/5)*5:p.price, m: p.mrp?(k?Math.round(p.mrp*2.1/5)*5:p.mrp):0});
@@ -169,13 +187,16 @@ function refreshBuy(id){
   document.querySelectorAll(`.pcard[data-id="${id}"]`).forEach(c=>c.querySelector('.buy').innerHTML=buyArea(p,+c.dataset.sz||0));
 }
 /* ---------- PRODUCT CARD ---------- */
-const catOf = id => CATS.find(c=>c.id===id);
+const catOf = id => CATS.find(c=>c.id===id) || (id==='cosmetics' ? COSMETICS : undefined);
 function buyArea(p,k=firstSize(p)){
   if(!inStock(p,k)) return `<button class="add sold" disabled>Sold Out</button>`;
   const q = cart[p.id]||0, full = q>=p.stock[k];
   return q ? `<div class="qty"><button data-dec="${p.id}" aria-label="Decrease">−</button><span>${q}</span><button data-inc="${p.id}" aria-label="Increase" ${full?'disabled':''}>+</button></div>`
-           : `<button class="add" data-add="${p.id}">${ic('cart')}<span class="t">Add to Cart</span></button>`;
+           : `<button class="add" data-add="${p.id}">${ic('cart')}<span class="t">Cart</span></button>`;
 }
+/* eligible = marked by the client, or the pack price alone crosses the free-shipping limit. Others show nothing. */
+const freeShipOn = (p,k) => p.freeShip || priceFor(p,k).pr >= FREE_SHIP;
+const shipTag = (p,k) => freeShipOn(p,k) ? `<span class="fstag">${ic('truck')}Free Shipping</span>` : '';
 const stockNote = (p,k) => !inStock(p,k) ? '<span class="stk out">Sold out</span>' : p.stock[k]<=5 ? `<span class="stk low">Only ${p.stock[k]} left</span>` : '';
 function card(p){
   const k0 = firstSize(p), all = soldOut(p);
@@ -189,7 +210,7 @@ function card(p){
       <a href="product.html?id=${p.id}" class="pname">${p.name}</a>
       <div class="pmeta"><span class="stars">${p.rating} <svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg></span>(${p.reviews})<span data-stk>${stockNote(p,k0)}</span></div>
       <div class="wts">${p.w.map((w,k)=>`<button class="${k===k0?'on':''} ${inStock(p,k)?'':'out'}" data-w="${k}" title="${inStock(p,k)?w:w+' – sold out'}">${w}</button>`).join('')}</div>
-      <div class="pfoot"><div class="price" data-price>${rs(pr)}${m?`<s>${rs(m)}</s>`:''}</div><div class="buy">${buyArea(p,k0)}</div></div>
+      <div class="pfoot"><div class="price" data-price>${rs(pr)}${m?`<s>${rs(m)}</s>`:''}</div><div class="pact"><span data-fs>${shipTag(p,k0)}</span><div class="buy">${buyArea(p,k0)}</div></div></div>
     </div></article>`;
 }
 document.addEventListener('click',e=>{
@@ -202,6 +223,7 @@ document.addEventListener('click',e=>{
     const {pr,m}=priceFor(p,k);
     c.querySelector('[data-price]').innerHTML=`${rs(pr)}${m?`<s>${rs(m)}</s>`:''}`;
     c.querySelector('[data-stk]').innerHTML=stockNote(p,k);
+    c.querySelector('[data-fs]').innerHTML=shipTag(p,k);
     c.querySelector('.buy').innerHTML=buyArea(p,k); return;
   }
   if(t.dataset.wish){ const id=t.dataset.wish; if(wish[id]) delete wish[id]; else {wish[id]=1; toast('Saved to wishlist');} store.set('mg_wish',wish); document.querySelectorAll(`[data-wish="${id}"]`).forEach(b=>b.classList.toggle('on',!!wish[id])); syncCounts(); return; }
@@ -212,7 +234,7 @@ document.addEventListener('click',e=>{
     else toast(`Only ${p.stock[k]} in stock for ${p.w[k]}`);
     return;
   }
-  cart[id]--; if(cart[id]<=0) delete cart[id];
+  cart[id]--; if(cart[id]<=0){ delete cart[id]; setCombo(getCombo().filter(x=>x!==id)); }
   store.set('mg_cart',cart); refreshBuy(id); syncCounts(true);
 });
 
@@ -239,11 +261,10 @@ function header(active){
       <div class="navlinks">
         <a href="home.html" class="${active==='home'?'on':''}">Home</a>
         <a href="category.html" class="${active==='shop'?'on':''}">Shop</a>
-        <a href="category.html?best=1">Best Sellers</a>
+        <a href="combo.html" class="${active==='combo'?'on':''}">Combo Offers</a>
+        <a href="cosmetics.html" class="${active==='cosmetics'?'on':''}">Cosmetics</a>
         <a href="category.html?sort=new">New Arrivals</a>
-        <a href="blog.html" class="${active==='blog'?'on':''}">Blog</a>
-        <a href="faq.html" class="${active==='faq'?'on':''}">FAQ</a>
-        <a href="account.html#orders">Track Order</a><a href="#">Contact</a>
+        <a href="account.html#orders">Track Order</a><a href="contact.html" class="${active==='contact'?'on':''}">Contact</a>
       </div>
     </div></div>
   </header>`;
@@ -254,7 +275,7 @@ function footer(){
       <div><a class="flogo" href="home.html"><img src="logo.webp" alt="Magithi"></a><p>Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.</p>
         <div class="fssai"><b>fssai</b> Lic. No. 1242XXXXXXXXXX</div></div>
       <div><h4>Shop</h4><ul>${CATS.map(c=>`<li><a href="category.html?c=${c.id}">${c.name}</a></li>`).join('')}</ul></div>
-      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="faq.html">FAQs</a></li><li><a href="#">Contact Us</a></li><li><a href="blog.html">Blogs</a></li></ul></div>
+      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="faq.html">FAQs</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="blog.html">Blogs</a></li></ul></div>
       <div><h4>Stay in touch</h4><p>Get 5% off your first order, plus recipes and new launches.</p>
         <form class="fsub" onsubmit="event.preventDefault();this.reset()"><input type="email" placeholder="Your email" aria-label="Email"><button class="btn btn-g" style="padding:9px 16px">Join</button></form>
         <p style="margin-top:16px">${ic('phone')} &nbsp;+91 99441 12252</p></div>
@@ -467,19 +488,21 @@ const BLOGS = [
 BLOGS.sort((a,b)=>b.date.localeCompare(a.date));
 const FAQ_CATS = ['Orders','Payments','Shipping','Products','Returns'];
 const FAQS = [
-  {c:'Orders', q:'How do I place an order?', a:'Add products to your cart, go to Cart and click Checkout. Enter your delivery address and complete the online payment. You will get an order confirmation by email.', home:1},
+  {c:'Orders', q:'How do I place an order?', a:'Add products to your cart, go to Cart and click Checkout. Enter your delivery address, then pay by scanning our UPI QR code and enter the 12-digit UPI reference number. We confirm your order by email after checking the payment.', home:1},
   {c:'Orders', q:'How can I track my order?', a:'Log in and open My Account → Orders. The status of each order (Placed, Packed, Shipped, Delivered) is shown there.', home:1},
   {c:'Orders', q:'Can I cancel my order?', a:'You can request a cancellation before the order is shipped. Please contact us with your order number.'},
-  {c:'Payments', q:'Which payment methods do you accept?', a:'We accept online payments only: UPI, debit and credit cards, and net banking.', home:1},
-  {c:'Payments', q:'Do you offer Cash on Delivery?', a:'No. To keep prices low and orders secure, we accept online payments only.', home:1},
-  {c:'Payments', q:'My payment failed but money was deducted. What should I do?', a:'Failed payments are usually reversed automatically by your bank. If not, contact us with the payment reference and we will help.'},
+  {c:'Payments', q:'Which payment methods do you accept?', a:'We accept UPI only. At checkout, scan our QR code with GPay, PhonePe, Paytm, BHIM or any bank UPI app, pay the amount shown, and enter the 12-digit UPI reference number. Cards and net banking are not available yet.', home:1},
+  {c:'Payments', q:'When is my order confirmed?', a:'After you send the UPI reference number, we check the payment with our bank and email you the confirmation, usually within a few working hours. Your items are kept for you meanwhile.'},
+  {c:'Payments', q:'Where do I find the 12-digit UPI reference number?', a:'Open the payment in your UPI app. Google Pay calls it UPI transaction ID, PhonePe calls it UTR, and Paytm calls it UPI Ref No. Your bank SMS also shows it as UPI Ref or RRN.'},
+  {c:'Payments', q:'Do you offer Cash on Delivery?', a:'No. To keep prices low and orders secure, we accept UPI payments only.', home:1},
+  {c:'Payments', q:'I paid but forgot to enter the reference, or the time ran out. What should I do?', a:'Do not pay again. Open your order from the email link or from My orders and enter the 12-digit UPI reference within 48 hours. If the items are no longer in stock, we send your money back to the same UPI account.'},
   {c:'Shipping', q:'Is shipping free?', a:'Shipping is free for orders above ₹800. A small shipping fee applies to smaller orders and is shown at checkout.', home:1},
   {c:'Shipping', q:'Where do you deliver?', a:'We deliver across India. Delivery time depends on your location and will be shown when you place the order.'},
   {c:'Products', q:'Do your products contain preservatives?', a:'No. Our products are made in small batches without preservatives, artificial colour or flavour.'},
   {c:'Products', q:'How should I store the products?', a:'Keep them in an airtight container in a cool, dry place. Storage and shelf life details are on each product page and pack.'},
   {c:'Products', q:'What does "Sold Out" mean?', a:'The selected pack size is out of stock. Other sizes may still be available, or you can add the product to your wishlist and check back.'},
   {c:'Returns', q:'Can I return a product?', a:'Food products cannot be returned once opened. If you receive a damaged or wrong item, contact us within 48 hours of delivery with photos.'},
-  {c:'Returns', q:'How will I get my refund?', a:'Approved refunds are sent back to the original payment method.'}
+  {c:'Returns', q:'How will I get my refund?', a:'Approved refunds are sent back by UPI to the same account you paid from, and we email you the refund reference.'}
 ];
 const fmtDate = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const blogCard = b => `<article class="bcard"><a class="bimg" href="blog-post.html?id=${b.id}"><img src="${b.img}" alt="" loading="lazy"><span class="bcat">${b.cat}</span></a>
@@ -488,12 +511,75 @@ const blogCard = b => `<article class="bcard"><a class="bimg" href="blog-post.ht
 const faqItem = f => `<details class="faq"><summary>${f.q}${ic('chev')}</summary><p>${f.a}</p></details>`;
 
 /* cart / wishlist access for cart, wishlist and account pages */
-function setQty(id,n){ if(n>0) cart[id]=n; else delete cart[id]; store.set('mg_cart',cart); syncCounts(true); }
+function setQty(id,n){ if(n>0) cart[id]=n; else { delete cart[id]; setCombo(getCombo().filter(x=>x!==id)); } store.set('mg_cart',cart); syncCounts(true); }
 function setWish(id,on){ if(on) wish[id]=1; else delete wish[id]; store.set('mg_wish',wish); syncCounts(); }
 function reload(){ cart=store.get('mg_cart'); wish=store.get('mg_wish'); syncCounts(); }
 
-window.MG = {CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
+/* ---------- OFFERS: one discount per order (the biggest), free shipping checked after it ---------- */
+const FREE_SHIP = 800, SHIP_FEE = 50;
+/* combo tiers and cart reward are set in Admin > Combo offers (prototype: saved in this browser) */
+const OFFERS = Object.assign({tiers:[[3,100],[4,150],[5,200]], rewardMin:500, rewardOff:25}, _local('mg_offers')||{});
+const REWARD = {min:OFFERS.rewardMin, off:OFFERS.rewardOff};
+const TIERS = OFFERS.tiers;                       /* combo: [items, rupees off] */
+const COUPONS = {FIRST5:{pct:5,label:'5% off your first order'}, MAGITHI10:{pct:10,label:'10% off, orders above ₹1,500',min:1500}};
+const comboOff = n => TIERS.reduce((a,[k,v])=>n>=k?v:a,0);
+function getCombo(){ try{ const x=JSON.parse(localStorage.getItem('mg_combo')); return Array.isArray(x)?x.filter(byIdFn):[]; }catch(e){ return []; } }
+const byIdFn = id => PRODUCTS.find(x=>x.id===id);
+const setCombo = ids => localStorage.setItem('mg_combo', JSON.stringify(ids));
+function totals(){
+  let sub=0, mrp=0, n=0, free=false;
+  Object.entries(cart).forEach(([id,q])=>{ const p=byIdFn(id); if(!p) return; sub+=p.price*q; mrp+=(p.mrp||p.price)*q; n+=q; if(p.freeShip) free=true; });
+  const code = localStorage.getItem('mg_coupon')||'', cp = COUPONS[code], valid = !!cp && (!cp.min || sub>=cp.min);
+  const comboIds = getCombo().filter(id=>cart[id]);
+  const offers = [
+    {k:'combo', amt:comboOff(comboIds.length), label:`Combo offer (${comboIds.length} items)`},
+    {k:'reward', amt:sub>=REWARD.min?REWARD.off:0, label:`Cart reward above ₹${REWARD.min}`},
+    {k:'coupon', amt:valid?Math.round(sub*cp.pct/100):0, label:`Coupon ${code}`}
+  ];
+  const best = offers.reduce((a,b)=>b.amt>a.amt?b:a, {k:'',amt:0,label:''});
+  const disc = best.amt, after = sub-disc;
+  const ship = !n || free || after>=FREE_SHIP ? 0 : SHIP_FEE;
+  return {sub, mrp, n, disc, kind:best.k, label:best.label, code, valid, comboIds, comboApplied:best.k==='combo', ship, shipSaved:n&&!ship?SHIP_FEE:0, after, total:after+ship, mrpSave:mrp-sub};
+}
+
+/* ---------- EXIT FEEDBACK (cart / address step): asked once per visit ---------- */
+function exitFeedback(){
+  const REASONS = ['Found a better deal elsewhere','I need to add or modify items in my cart','I changed my mind','Technical issues with the website','Others'];
+  let open = null;
+  function show(next){
+    if(open) return;
+    sessionStorage.setItem('mg_fb','1');
+    const el = open = document.createElement('div'); el.className='exitfb'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Feedback');
+    el.innerHTML = `<div class="fbox"><button class="fclose" aria-label="Close">${ic('x')}</button><h3>Sorry to see you go…</h3>
+      <p class="fnote">Products in high demand might run out of stock</p>
+      <form><p><b>What stopped you from completing your purchase?</b></p>${REASONS.map(r=>`<label><input type="checkbox" name="r" value="${r}"> ${r}</label>`).join('')}
+      <textarea rows="3" maxlength="500" placeholder="Others (please specify)" aria-label="Other reason"></textarea><button class="btn btn-g">Skip and exit</button></form></div>`;
+    document.body.appendChild(el);
+    const close = go => { el.remove(); open=null; if(go && next) location.href=next; };
+    const form = el.querySelector('form'), btn = form.querySelector('button');
+    form.addEventListener('input',()=>{ btn.textContent = (form.querySelector(':checked')||form.querySelector('textarea').value.trim()) ? 'Submit and exit' : 'Skip and exit'; });
+    form.addEventListener('submit',e=>{ e.preventDefault();
+      const reasons=[...form.querySelectorAll(':checked')].map(x=>x.value), note=form.querySelector('textarea').value.trim();
+      if(reasons.length||note){ let all=[]; try{all=JSON.parse(localStorage.getItem('mg_feedback'))||[]}catch(x){} all.push({reasons,note,at:Date.now()}); localStorage.setItem('mg_feedback',JSON.stringify(all)); }   /* live site: saved on the server, listed in Admin */
+      close(true); });
+    el.addEventListener('click',e=>{ if(e.target===el||e.target.closest('.fclose')) close(false); });
+    el.addEventListener('keydown',e=>{ if(e.key==='Escape') close(false); });
+    el.querySelector('.fclose').focus();
+  }
+  const due = () => cartCount()>0 && !sessionStorage.getItem('mg_fb');
+  document.documentElement.addEventListener('mouseleave',e=>{ if(e.clientY<=0 && due()) show(); });
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href]'); if(!a || e.defaultPrevented || !due()) return;
+    const h=a.getAttribute('href');
+    /* shopping more or paying is not leaving */
+    if(/^(#|upi:|tel:|mailto:|cart\.html|checkout\.html|product\.html|category\.html|combo\.html|cosmetics\.html)/.test(h)) return;
+    e.preventDefault(); show(h);
+  });
+  return {preview:()=>show()};
+}
+
+window.MG = {totals, COUPONS, OFFERS, TIERS, REWARD, comboOff, getCombo, setCombo, freeShipOn, shipTag, exitFeedback,CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
   getCart:()=>cart, getWish:()=>wish, setQty, setWish, reload, store, byId:id=>PRODUCTS.find(x=>x.id===id),
   inStock, firstSize, soldOut, BLOGS, FAQS, FAQ_CATS, blogCard, faqItem, fmtDate,
-  FREE_SHIP:800, SHIP_FEE:60};
+  FREE_SHIP, SHIP_FEE};
 })();

@@ -6,7 +6,7 @@
 <title>My Account | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=15">
+<link rel="stylesheet" href="v2.css?v=17">
 <style>
 /* ===== SIGN IN ===== */
 .auth{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-color:var(--line);border:1px solid var(--line);border-radius:28px;overflow:hidden;margin:8px 0 72px;min-height:560px}
@@ -105,6 +105,16 @@ a.stat:hover{border-color:var(--g5);transform:translateY(-2px)}
 .pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
 .pill.ship{background:#fdf3dc;color:#8a5a00}
 .pill.done{background:var(--g0);color:var(--g7)}
+.pill.bad{background:#fde8e2;color:var(--red)}
+/* UPI payment states on an order */
+.paynote{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:14px 16px;font-size:14px;margin-top:12px;background:#fdf3dc;color:#5c3d00}
+.paynote.bad{background:#fde8e2;color:#7a2a1a}
+.paynote svg{width:20px;height:20px;flex:none;margin-top:1px}
+.paynote b{color:inherit}
+.reutr{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.reutr input{flex:1;min-width:180px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;letter-spacing:.1em;background:#fff}
+.reutr input:focus{outline:none;border-color:var(--g5)}
+.reutr .btn{padding:10px 20px}
 .obody{padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
 .oitems{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .oit{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;border:1px solid #f1ede3}
@@ -199,7 +209,7 @@ a.stat:hover{border-color:var(--g5);transform:translateY(-2px)}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="box" id="mbox"></div></div>
 <div id="ftr"></div>
 
-<script src="v2.js?v=7"></script>
+<script src="v2.js?v=14"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,mount,catOf,rs,toast,getWish,getCart,setQty,byId,store,reviewPanel} = MG;
 mount('account');
@@ -224,12 +234,16 @@ const ADDR_SEED = [
 ];
 const addrs = () => { const a=localStorage.getItem('mg_addr'); return a?JSON.parse(a):ADDR_SEED; };
 const setAddrs = a => localStorage.setItem('mg_addr',JSON.stringify(a));
+/* pay: 'verifying' = UPI reference sent, shop is checking it with the bank; 'rejected' = not found, customer can send it again */
 const ORDERS = [
+  {id:'MG10501',date:'7 Dec 2026',step:-1,pay:'verifying',utr:'4023 1987 6543',eta:'Checking your payment',items:[['herbal-3',1],['snacks-0',2]],ship:50},
   {id:'MG10482',date:'1 Dec 2026',step:3,eta:'Arriving Fri, 5 Dec',items:[['health-mix-0',2],['breakfast-0',1],['herbal-3',1]],ship:0},
   {id:'MG10391',date:'14 Nov 2026',step:4,eta:'Delivered on 18 Nov',items:[['cooking-6',1],['healthy-foods-0',2]],ship:0},
-  {id:'MG10277',date:'28 Oct 2026',step:4,eta:'Delivered on 1 Nov',items:[['snacks-0',3]],ship:60}
+  {id:'MG10277',date:'28 Oct 2026',step:4,eta:'Delivered on 1 Nov',items:[['snacks-0',3]],ship:50}
 ];
 const STEPS = [['Ordered','check'],['Packed','pkg'],['Shipped','truck'],['Out for delivery','truck'],['Delivered','home']];
+/* everything the customer typed is escaped before it goes into HTML */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const orderTotal = o => o.items.reduce((a,[id,q])=>a+byId(id).price*q,0)+o.ship;
 const initials = n => (n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 
@@ -343,7 +357,7 @@ function dash(){
   const wn=Object.keys(getWish()).length;
   app.innerHTML = `<div class="dash">
     <aside class="side-nav">
-      <div class="me"><span class="av">${initials(u.name)}</span><div><b>${u.name}</b><small>${u.email||''}</small></div></div>
+      <div class="me"><span class="av">${initials(u.name)}</span><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
       <nav aria-label="Account">
         ${TABS.map(([k,l,i])=>`<a href="#${k}" class="${cur===k?'on':''}">${extra[i]?xi(i):ic(i)}${l}${k==='orders'?`<i>${ORDERS.length}</i>`:''}</a>`).join('')}
         <a href="wishlist.html">${ic('heart')}Wishlist<i>${wn}</i></a>
@@ -356,8 +370,20 @@ function dash(){
   window.scrollTo({top:0});
 }
 
+function payNote(o){
+  if(o.pay==='verifying') return `<div class="paynote">${ic('clock')}<span><b>We are checking your UPI payment</b> (reference ${o.utr}). We will email you as soon as it is confirmed, usually within a few working hours. Your items are kept for you.</span></div>`;
+  if(o.pay==='rejected') return `<div class="paynote bad">${ic('x')}<span><b>We could not find a payment with reference ${o.utr}.</b> Please check the 12-digit UPI reference in your UPI app and send it again. If money left your account, it is safe: we will match it or send it back.
+    <form class="reutr" data-reutr="${o.id}"><input name="utr" inputmode="numeric" maxlength="14" placeholder="12-digit UPI reference" aria-label="UPI reference number"><button class="btn btn-g">Send again</button></form>
+    <small style="display:block;margin-top:6px">${o.tries} of 3 tries left · or <a href="contact.html?order=${o.id}" style="text-decoration:underline">contact us</a></small></span></div>`;
+  return '';
+}
 function orderCard(o,open){
-  const st = o.step>=4 ? `<span class="pill done"><i></i>Delivered</span>` : `<span class="pill ship"><i></i>${STEPS[o.step][0]}</span>`;
+  const st = o.pay==='verifying' ? `<span class="pill ship"><i></i>Checking payment</span>` : o.pay==='rejected' ? `<span class="pill bad"><i></i>Payment not found</span>`
+    : o.step>=4 ? `<span class="pill done"><i></i>Delivered</span>` : `<span class="pill ship"><i></i>${STEPS[o.step][0]}</span>`;
+  if(o.pay) return `<article class="order open" data-o="${o.id}">
+    <div class="ohead"><div>Order<b>#${o.id}</b></div><div>Placed on<b>${o.date}</b></div><div>Total<b>${rs(orderTotal(o))}</b></div><div class="st">${st}</div></div>
+    <div class="obody" style="display:block"><div class="oitems">${o.items.map(([id])=>{const p=byId(id);return `<a class="oit" href="product.html?id=${id}" style="background:${catOf(p.cat).soft}" title="${p.name}">${pack(p,'')}</a>`}).join('')}</div>
+      ${payNote(o)}</div></article>`;
   const n = o.items.reduce((a,[,q])=>a+q,0);
   return `<article class="order ${open?'open':''}" data-o="${o.id}">
     <div class="ohead"><div>Order<b>#${o.id}</b></div><div>Placed on<b>${o.date}</b></div><div>Total<b>${rs(orderTotal(o))}</b></div><div class="st">${st}</div></div>
@@ -375,21 +401,16 @@ function overview(){
   const u=user(), p=document.getElementById('panel'), a=addrs().find(x=>x.def)||addrs()[0];
   const cartN=Object.values(getCart()).reduce((x,y)=>x+y,0);
   const hr=new Date().getHours(), greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
-  p.innerHTML = `<div class="hello"><div><h2>${greet}, ${u.name.split(' ')[0]}</h2><p>Here's what's happening with your Magithi orders.</p></div><a class="btn btn-g" href="category.html">Shop now ${ic('arrow')}</a></div>
+  p.innerHTML = `<div class="hello"><div><h2>${greet}, ${esc(u.name.split(' ')[0])}</h2><p>Here's what's happening with your Magithi orders.</p></div><a class="btn btn-g" href="category.html">Shop now ${ic('arrow')}</a></div>
     <div class="stats">
       <a class="stat" href="#orders">${xi('box')}<b>${ORDERS.length}</b><span>Orders placed</span></a>
-      <a class="stat" href="#orders">${ic('truck')}<b>${ORDERS.filter(o=>o.step<4).length}</b><span>On the way</span></a>
+      <a class="stat" href="#orders">${ic('truck')}<b>${ORDERS.filter(o=>o.step>=0&&o.step<4).length}</b><span>On the way</span></a>
       <a class="stat" href="wishlist.html">${ic('heart')}<b>${Object.keys(getWish()).length}</b><span>In wishlist</span></a>
       <a class="stat" href="cart.html">${ic('cart')}<b>${cartN}</b><span>In cart</span></a>
     </div>
     <div class="box" style="margin-bottom:20px;padding:0;overflow:hidden"><h3 style="padding:20px 22px 0;margin-bottom:14px">Latest order <a href="#orders">View all orders →</a></h3><div class="latest">${orderCard(ORDERS[0],true)}</div></div>
-    <div class="two">
-      <div class="box"><h3>Default address <a href="#addresses">Manage →</a></h3>
-        ${a?`<b>${a.name}</b><p style="color:var(--muted);font-size:14px;line-height:1.6;margin-top:4px">${a.line}<br>${a.city}, ${a.state} ${a.pin}<br>+91 ${a.phone}</p>`:`<p style="color:var(--muted)">No address saved yet.</p>`}</div>
-      <div class="box" style="background:#fdf7ea"><h3>Refer a friend</h3>
-        <p style="font-size:14px;line-height:1.6;color:var(--muted);margin-bottom:16px">Share Magithi with family and friends. They get 10% off, and you get ₹100 credit on their first order.</p>
-        <button class="btn btn-o" onclick="MG.toast('Referral link copied')">Copy invite link</button></div>
-    </div>`;
+    <div class="box"><h3>Default address <a href="#addresses">Manage →</a></h3>
+      ${a?`<b>${esc(a.name)}</b><p style="color:var(--muted);font-size:14px;line-height:1.6;margin-top:4px">${esc(a.line)}<br>${esc(a.city)}, ${esc(a.state)} ${esc(a.pin)}<br>+91 ${esc(a.phone)}</p>`:`<p style="color:var(--muted)">No address saved yet.</p>`}</div>`;
 }
 
 function orders(){
@@ -401,8 +422,8 @@ function orders(){
 function addresses(){
   const p=document.getElementById('panel'), list=addrs();
   p.innerHTML = `<div class="ph"><div><h2>Saved addresses</h2><p>Manage where your orders are delivered.</p></div></div>
-    <div class="agrid">${list.map(a=>`<div class="addr ${a.def?'def':''}"><span class="tag">${a.def?'Default · ':''}${a.tag}</span><b>${a.name}</b>
-      <p>${a.line}<br>${a.city}, ${a.state} ${a.pin}<br>+91 ${a.phone}</p>
+    <div class="agrid">${list.map(a=>`<div class="addr ${a.def?'def':''}"><span class="tag">${a.def?'Default · ':''}${esc(a.tag)}</span><b>${esc(a.name)}</b>
+      <p>${esc(a.line)}<br>${esc(a.city)}, ${esc(a.state)} ${esc(a.pin)}<br>+91 ${esc(a.phone)}</p>
       <div class="acts"><button class="linkbtn" data-ed="${a.id}">${xi('edit')}Edit</button>${a.def?'':`<button class="linkbtn" data-def="${a.id}">${ic('check')}Set as default</button><button class="linkbtn red" data-del="${a.id}">${ic('x')}Remove</button>`}</div></div>`).join('')}
       <button class="addnew" data-ed="new"><span>+</span>Add a new address</button></div>`;
 }
@@ -412,11 +433,11 @@ function addrForm(id){
   const m=document.getElementById('modal'), b=document.getElementById('mbox');
   b.innerHTML = `<h3 id="mtitle">${id==='new'?'Add a new address':'Edit address'}<button data-close aria-label="Close">${ic('x')}</button></h3>
     <form id="af" class="fgrid2">
-      <div class="field"><label for="a1">Full name</label><input id="a1" name="name" required value="${a.name||''}"></div>
-      <div class="field"><label for="a2">Mobile number</label><input id="a2" name="phone" required inputmode="numeric" value="${a.phone||''}"></div>
-      <div class="field full"><label for="a3">House no, street, area</label><input id="a3" name="line" required value="${a.line}"></div>
-      <div class="field"><label for="a4">Pincode</label><input id="a4" name="pin" required inputmode="numeric" maxlength="6" value="${a.pin}"></div>
-      <div class="field"><label for="a5">City</label><input id="a5" name="city" required value="${a.city}"></div>
+      <div class="field"><label for="a1">Full name</label><input id="a1" name="name" required value="${esc(a.name)}"></div>
+      <div class="field"><label for="a2">Mobile number</label><input id="a2" name="phone" required inputmode="numeric" value="${esc(a.phone)}"></div>
+      <div class="field full"><label for="a3">House no, street, area</label><input id="a3" name="line" required value="${esc(a.line)}"></div>
+      <div class="field"><label for="a4">Pincode</label><input id="a4" name="pin" required inputmode="numeric" maxlength="6" value="${esc(a.pin)}"></div>
+      <div class="field"><label for="a5">City</label><input id="a5" name="city" required value="${esc(a.city)}"></div>
       <div class="field"><label for="a6">State</label><select id="a6" name="state">${['Tamil Nadu','Kerala','Karnataka','Andhra Pradesh','Telangana','Puducherry','Maharashtra','Delhi','Other'].map(s=>`<option ${s===a.state?'selected':''}>${s}</option>`).join('')}</select></div>
       <div class="field"><label>Address type</label><div class="radios">${['Home','Office','Other'].map(t=>`<label><input type="radio" name="tag" value="${t}" ${t===a.tag?'checked':''}><span>${t}</span></label>`).join('')}</div></div>
       <label class="chk full"><input type="checkbox" name="def" ${a.def?'checked':''}>Make this my default address</label>
@@ -436,10 +457,9 @@ function profile(){
   const u=user(), p=document.getElementById('panel');
   p.innerHTML = `<div class="ph"><div><h2>Profile</h2><p>Your personal details and preferences.</p></div></div>
     <form class="box" id="pf2"><div class="fgrid2">
-      <div class="field"><label for="p1">Full name</label><input id="p1" name="name" value="${u.name}" required></div>
-      <div class="field"><label for="p2">Email address</label><div style="position:relative"><input id="p2" value="${u.email||''}" readonly style="width:100%;background:var(--cream)"><span class="verified">${ic('check')}Verified</span></div></div>
-      <div class="field"><label for="p3">Mobile number <span style="font-weight:400">(for delivery updates)</span></label><input id="p3" name="phone" type="tel" inputmode="numeric" value="${u.phone||''}" placeholder="98765 43210"></div>
-      <div class="field"><label for="p4">Date of birth <span style="font-weight:400">(for a birthday treat)</span></label><input id="p4" name="dob" type="date" value="${u.dob||''}"></div>
+      <div class="field"><label for="p1">Full name</label><input id="p1" name="name" value="${esc(u.name)}" required></div>
+      <div class="field"><label for="p2">Email address</label><div style="position:relative"><input id="p2" value="${esc(u.email)}" readonly style="width:100%;background:var(--cream)"><span class="verified">${ic('check')}Verified</span></div></div>
+      <div class="field"><label for="p3">Mobile number <span style="font-weight:400">(for delivery updates)</span></label><input id="p3" name="phone" type="tel" inputmode="numeric" value="${esc(u.phone)}" placeholder="98765 43210"></div>
       <div class="full" style="display:grid;gap:10px;margin-top:6px">
         <label class="chk"><input type="checkbox" name="wa" ${u.wa!==false?'checked':''}>Send order updates on WhatsApp</label>
         <label class="chk"><input type="checkbox" name="news" ${u.news?'checked':''}>Email me recipes, offers and new launches</label></div>
@@ -452,7 +472,7 @@ function profile(){
         <div class="field"><label for="c3">Confirm new password</label>${pw('c3','new-password','Type it again')}<span class="ferr"></span></div>
       </div><div class="factions"><button class="btn btn-o">Update password</button></div></form>`;
   document.getElementById('pf2').addEventListener('submit',e=>{e.preventDefault();
-    const fd=new FormData(e.target); setUser({...user(),name:fd.get('name').trim()||u.name,phone:fd.get('phone').trim(),dob:fd.get('dob'),wa:!!fd.get('wa'),news:!!fd.get('news')});
+    const fd=new FormData(e.target); setUser({...user(),name:fd.get('name').trim()||u.name,phone:fd.get('phone').trim(),wa:!!fd.get('wa'),news:!!fd.get('news')});
     toast('Profile updated'); dash();});
   document.getElementById('pwf').addEventListener('submit',e=>{e.preventDefault(); const f=e.target; clearErrs(f);
     const [c1,c2,c3]=['c1','c2','c3'].map(id=>document.getElementById(id).value), all=accts(), acct=all[u.email]; let ok=true;
@@ -471,6 +491,11 @@ app.addEventListener('click',e=>{
   const df=e.target.closest('[data-def]'); if(df){ setAddrs(addrs().map(x=>({...x,def:x.id==df.dataset.def}))); addresses(); toast('Default address updated'); return; }
   const dl=e.target.closest('[data-del]'); if(dl){ if(confirm('Remove this address?')){ setAddrs(addrs().filter(x=>x.id!=dl.dataset.del)); addresses(); } }
 });
+app.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-reutr]'); if(!f) return; e.preventDefault();
+  const v=f.utr.value.replace(/\s/g,''); if(!/^\d{12}$/.test(v)){ toast('The UPI reference has exactly 12 digits'); f.utr.focus(); return; }
+  const o=ORDERS.find(x=>x.id===f.dataset.reutr); o.pay='verifying'; o.utr=v.replace(/(\d{4})(?=\d)/g,'$1 '); go(); toast('Thank you, we are checking it');
+});
 document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal'||e.target.closest('[data-close]')) e.currentTarget.classList.remove('on'); });
 addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('modal').classList.remove('on'); });
 addEventListener('hashchange',()=>{ if(user().name) dash(); else signIn(); });
@@ -484,7 +509,10 @@ if(new URLSearchParams(location.search).has('demo')){
 go();
 
 reviewPanel('Account page',[{label:'Account state',key:'s',cur:user().name?'in':'out',opts:[{t:'Signed out',v:'out'},{t:'Signed in',v:'in'}],
-  on:v=>{ if(v==='out'){ localStorage.removeItem('mg_user'); signIn(); } else { if(!user().name) setUser({name:'Priya Raman',phone:'9876543210',email:'priya@example.com'}); dash(); } }}]);
+  on:v=>{ if(v==='out'){ localStorage.removeItem('mg_user'); signIn(); } else { if(!user().name) setUser({name:'Priya Raman',phone:'9876543210',email:'priya@example.com'}); dash(); } }},
+  {label:'Latest order payment (UPI)',key:'p',cur:'verifying',opts:[{t:'Checking',v:'verifying'},{t:'Not found',v:'rejected'},{t:'Confirmed',v:'ok'}],
+  on:v=>{ const o=ORDERS[0]; if(v==='ok'){ o.pay=''; o.step=0; o.eta='Order confirmed, packing soon'; } else { o.step=-1; o.pay=v; o.tries=2; o.utr=v==='rejected'?'4023 1987 6534':'4023 1987 6543'; }
+    if(!user().name){ setUser({name:'Priya Raman',phone:'9876543210',email:'priya@example.com'}); } location.hash='#orders'; dash(); }}]);
 </script>
 </body>
 </html>

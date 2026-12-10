@@ -6,7 +6,7 @@
 <title>Your Cart | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=15">
+<link rel="stylesheet" href="v2.css?v=17">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
 .steps span{display:flex;align-items:center;gap:8px}
@@ -27,6 +27,29 @@
 .bar{height:8px;border-radius:99px;background:#efe9dc;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--leaf),var(--g7));transition:width .6s var(--ease)}
 .ship.done .ti{background:var(--g7);color:#fff}
+.meter{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px 14px;margin-bottom:18px}
+.meter p{text-align:center;font-size:15.5px;font-weight:600;margin-bottom:46px}
+.meter p b{color:var(--g7)}
+.track{position:relative;height:6px;border-radius:99px;background:#efe9dc;margin:0 34px 42px}
+.track>i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,var(--leaf),var(--g7));transition:width .6s var(--ease)}
+.ms{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;white-space:nowrap}
+.ms span{width:34px;height:34px;border-radius:11px;background:#fff;border:1.5px solid #d8d1c1;color:var(--muted);display:grid;place-items:center}
+.ms span svg{width:17px;height:17px}
+.ms.on span{background:var(--g7);border-color:var(--g7);color:#fff}
+.ms b{position:absolute;bottom:calc(100% + 4px);font-size:13px;color:var(--ink)}
+.ms small{position:absolute;top:calc(100% + 5px);font-size:12px;color:var(--muted)}
+.ms.on small{color:var(--g7);font-weight:600}
+.sum{max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:thin}
+.sug h3{font-size:18px;margin-bottom:6px}
+.sg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0}
+.sg+.sg{border-top:1px solid #f1ede3}
+.sg .thumb{width:56px;height:56px;border-radius:10px}
+.sg .n{display:block;font-weight:600;font-size:14px;line-height:1.3}
+.sg small{display:block;color:var(--muted);font-size:12.5px}
+.sg em{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#8a5a00}
+.sg .add{height:34px;padding:0 14px;font-size:13px}
+.shipsave{background:var(--g0);color:var(--g7);text-align:center}
+.cmb{text-decoration:none;color:#8a5a00;white-space:nowrap}
 
 /* line items */
 .items{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
@@ -93,7 +116,7 @@
 
 @media(max-width:1000px){
   .clay{grid-template-columns:1fr}
-  .sum{position:static}
+  .sum{position:static;max-height:none;overflow:visible}
 }
 @media(max-width:700px){
   .steps{display:none}
@@ -130,24 +153,43 @@
 <div class="mbar" id="mbar"></div>
 <div id="ftr"></div>
 
-<script src="v2.js?v=7"></script>
+<script src="v2.js?v=14"></script>
 <script>
-const {CATS,PRODUCTS,ic,pack,card,mount,catOf,rs,toast,getCart,setQty,setWish,isWish,byId,store,reviewPanel,FREE_SHIP,SHIP_FEE} = MG;
+const {CATS,PRODUCTS,ic,pack,card,mount,catOf,rs,toast,getCart,setQty,setWish,isWish,byId,store,reviewPanel,addToCart,inStock,totals,COUPONS,REWARD,FREE_SHIP,SHIP_FEE} = MG;
 mount('cart');
 document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>Cart</b>`;
 
-const COUPONS = {FIRST5:{pct:5,label:'5% off your first order'}, MAGITHI10:{pct:10,label:'10% off, orders above ₹1,500',min:1500}};
 let coupon = localStorage.getItem('mg_coupon') || '';
 const view = document.getElementById('view');
+const fb = MG.exitFeedback();
 
-function totals(){
-  const c = getCart(); let sub=0, mrp=0, n=0;
-  Object.entries(c).forEach(([id,q])=>{ const p=byId(id); if(!p) return; sub+=p.price*q; mrp+=(p.mrp||p.price)*q; n+=q; });
-  const cp = COUPONS[coupon]; const valid = cp && (!cp.min || sub>=cp.min);
-  const disc = valid ? Math.round(sub*cp.pct/100) : 0;
-  const after = sub-disc;
-  const ship = n===0 ? 0 : (after>=FREE_SHIP ? 0 : SHIP_FEE);
-  return {sub, mrp, n, disc, ship, total:after+ship, mrpSave:mrp-sub, valid};
+/* cart amount -> reward at ₹500 -> free shipping at ₹800 */
+function meter(t){
+  const left = Math.max(0, FREE_SHIP - t.after), free = !t.ship;
+  const at = REWARD.min / FREE_SHIP * 100;
+  const pct = free ? 100 : Math.max(t.after / FREE_SHIP * 100, REWARD.off && t.sub>=REWARD.min ? at : 0);
+  const step = (x, done, icon, top, bot) => `<div class="ms ${done?'on':''}" style="left:${x}%"><b>${top}</b><span>${ic(done?'check':icon)}</span><small>${bot}</small></div>`;
+  return `<div class="meter">
+    <p>${free ? `Nice! Your order ships <b>free</b>.` : `You're <b>${rs(left)}</b> away from <b>FREE shipping</b>.`}</p>
+    <div class="track"><i style="width:${Math.min(100,pct)}%"></i>
+      ${`<div class="ms on" style="left:14%"><b>${rs(t.sub)}</b><span>${ic('truck')}</span><small>Your cart</small></div>`}
+      ${!REWARD.off ? '' : step(at, t.sub>=REWARD.min && t.kind==='reward', 'tag', '₹'+REWARD.min, t.sub>=REWARD.min && t.kind!=='reward' && t.disc ? 'Bigger offer used' : 'Save ₹'+REWARD.off)}
+      ${step(100, free, 'truck', '₹'+FREE_SHIP, 'Free Shipping')}
+    </div></div>`;
+}
+
+/* right side: what to add to save the shipping charge */
+function suggest(t){
+  if(!t.ship) return '';
+  const need = FREE_SHIP - t.after, c = getCart();
+  const pool = PRODUCTS.filter(p=>!c[p.id] && inStock(p,0));
+  const flagged = pool.filter(p=>p.freeShip).slice(0,1);
+  const rest = pool.filter(p=>!p.freeShip).sort((a,b)=>{ const x=a.price>=need, y=b.price>=need; return x!==y ? (x?-1:1) : (x ? a.price-b.price : b.price-a.price); }).slice(0,3);
+  const row = p => `<div class="sg"><a class="thumb" href="product.html?id=${p.id}" style="--soft:${catOf(p.cat).soft}" tabindex="-1" aria-hidden="true">${pack(p,'')}</a>
+      <div><a class="n" href="product.html?id=${p.id}">${p.name}</a><small>${p.w[0]} · ${rs(p.price)}</small>
+      <em>${p.freeShip ? 'Add this product to avoid shipping charge' : p.price>=need ? 'Add this to save your shipping charge' : `Brings you ${rs(p.price)} closer`}</em></div>
+      <button class="add" data-sg="${p.id}">Add</button></div>`;
+  return `<div class="card sug"><h3>Save your shipping charge</h3>${flagged.concat(rest).map(row).join('')}</div>`;
 }
 
 function lineHTML(id,q){
@@ -156,7 +198,7 @@ function lineHTML(id,q){
     <div class="prod">
       <a class="thumb" href="product.html?id=${id}" style="--soft:${c.soft}" aria-hidden="true" tabindex="-1">${pack(p,'')}</a>
       <div class="meta">
-        <span class="c">${c.name}</span>
+        <span class="c">${c.name}${totals().comboApplied && totals().comboIds.includes(id) ? ' · <u class="cmb">In combo</u>' : ''}</span>
         <a class="n" href="product.html?id=${id}">${p.name}</a>
         <div class="u">${p.w[0]} · ${rs(p.price)}${p.mrp?`<s>${rs(p.mrp)}</s>`:''}</div>
         <div class="acts"><button class="linkbtn" data-save="${id}">${ic('heart')}Save for later</button><button class="linkbtn red" data-rm="${id}">${ic('x')}Remove</button></div>
@@ -177,13 +219,10 @@ function render(){
       <div class="acts"><a class="btn btn-g" href="category.html">Start shopping ${ic('arrow')}</a><a class="btn btn-o" href="wishlist.html">View wishlist</a></div></div>`;
     document.getElementById('mbar').innerHTML=''; return;
   }
-  const left = FREE_SHIP - (t.sub - t.disc), pct = Math.min(100, (t.sub-t.disc)/FREE_SHIP*100);
   const cp = COUPONS[coupon];
   view.innerHTML = `<div class="clay">
     <div>
-      <div class="ship ${left<=0?'done':''}"><span class="ti">${ic(left<=0?'check':'truck')}</span><div class="t">
-        <p>${left<=0?`Nice! Your order ships <b>free</b>.`:`Add <b>${rs(left)}</b> more to get <b>free shipping</b>.`}</p>
-        <div class="bar"><i style="width:${pct}%"></i></div></div></div>
+      ${meter(t)}
       <div class="items">
         <div class="ihead"><span>Product</span><span>Quantity</span><span>Total</span></div>
         ${ids.map(id=>lineHTML(id,c[id])).join('')}
@@ -193,28 +232,30 @@ function render(){
     <aside class="sum" aria-label="Order summary">
       <div class="card">
         <h2>Order summary</h2>
-        ${cp && t.valid ? `<div class="applied">${ic('tag')}<span><b>${coupon}</b> applied, ${cp.label}</span><button class="linkbtn red" id="rmc" aria-label="Remove coupon">${ic('x')}</button></div>`
+        ${cp && t.valid ? `<div class="applied">${ic('tag')}<span><b>${coupon}</b> ${t.kind==='coupon'?`applied, ${cp.label}`:'saved. A bigger offer is applied instead (one discount per order)'}</span><button class="linkbtn red" id="rmc" aria-label="Remove coupon">${ic('x')}</button></div>`
           : `<form class="coupon" id="cform"><input name="code" placeholder="Coupon code" aria-label="Coupon code" value="${cp&&!t.valid?coupon:''}"><button>Apply</button></form>
              <p class="chint">${cp&&!t.valid?`<span style="color:var(--red)">${coupon} needs a subtotal of ${rs(cp.min)}.</span>`:`First order? Use <button type="button" data-code="FIRST5">FIRST5</button> for 5% off.`}</p>`}
         <div class="rows">
           <div><span>Subtotal (${t.n} item${t.n>1?'s':''})</span><span>${rs(t.sub)}</span></div>
-          ${t.disc?`<div><span>Coupon discount</span><span class="g">− ${rs(t.disc)}</span></div>`:''}
-          <div><span>Shipping</span><span class="${t.ship?'':'g'}">${t.ship?rs(t.ship):'FREE'}</span></div>
+          ${t.disc?`<div><span>${t.label}</span><span class="g">− ${rs(t.disc)}</span></div>`:''}
+          <div><span>Shipping</span><span class="${t.ship?'':'g'}">${t.ship?'Calculated at payment':'FREE'}</span></div>
         </div>
-        <div class="total"><span>Total</span><b>${rs(t.total)}</b></div>
+        <div class="total"><span>${t.ship?'Total before shipping':'Total'}</span><b>${rs(t.after)}</b></div>
         <p class="tax">Inclusive of all taxes</p>
         ${t.mrpSave+t.disc>0?`<div class="save">${ic('gift')}You're saving ${rs(t.mrpSave+t.disc)} on this order</div>`:''}
+        ${t.shipSaved?`<div class="save shipsave">${ic('truck')}You saved ${rs(t.shipSaved)} shipping charges with great offer</div>`:''}
         <button class="checkout" data-co>Proceed to checkout ${ic('arrow')}</button>
-        <div class="pays"><span>UPI</span><span>GPay</span><span>PhonePe</span><span>Cards</span><span>Net banking</span><span>COD</span></div>
+        <div class="pays"><span>Pay by UPI</span><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span></div>
       </div>
+      ${suggest(t)}
       <div class="card assure">
-        <div>${ic('shield')}<span><b>Secure payments</b>256-bit encrypted checkout</span></div>
+        <div>${ic('shield')}<span><b>Pay by UPI</b>Scan our QR with any UPI app. We confirm your order after checking the payment</span></div>
         <div>${ic('truck')}<span><b>Ships in 24–48 hrs</b>Delivered across India in 3–6 days</span></div>
         <div>${ic('leaf')}<span><b>Freshly packed</b>Ground and packed in small batches</span></div>
       </div>
     </aside>
   </div>`;
-  document.getElementById('mbar').innerHTML = `<div>Total<b>${rs(t.total)}</b></div><button class="checkout" data-co>Checkout ${ic('arrow')}</button>`;
+  document.getElementById('mbar').innerHTML = `<div>Total<b>${rs(t.after)}</b></div><button class="checkout" data-co>Checkout ${ic('arrow')}</button>`;
 }
 
 
@@ -224,6 +265,7 @@ function removeLine(id, then){
 }
 
 view.addEventListener('click',e=>{
+  const sg=e.target.closest('[data-sg]'); if(sg){ const p=byId(sg.dataset.sg); if(addToCart(p.id,1,0)){ toast(`${p.name} added to cart`); render(); } return; }
   const q=e.target.closest('[data-q]'), rm=e.target.closest('[data-rm]'), sv=e.target.closest('[data-save]'), code=e.target.closest('[data-code]');
   if(q){ const id=q.dataset.id, n=(getCart()[id]||0)+(+q.dataset.q); if(n<=0) return removeLine(id,()=>setQty(id,0)); const mx=Math.max(...byId(id).stock); if(n>mx){ toast(`Only ${mx} in stock`); return; } setQty(id,n); render(); return; }
   if(rm){ const p=byId(rm.dataset.rm); removeLine(p.id,()=>setQty(p.id,0)); toast(`${p.name} removed`); return; }
@@ -239,7 +281,7 @@ view.addEventListener('submit',e=>{
   coupon=v; localStorage.setItem('mg_coupon',coupon); render();
   if(totals().valid) toast(`${coupon} applied`);
 });
-document.addEventListener('click',e=>{ if(e.target.closest('[data-co]')) toast('Checkout (address & payment) is the next step to design'); });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-co]')) location.href='checkout.html'; });
 
 render();
 
@@ -247,7 +289,8 @@ render();
 reviewPanel('Cart page',[{label:'Cart state',key:'s',cur:Object.keys(getCart()).length?'full':'empty',opts:[{t:'With items',v:'full'},{t:'Empty',v:'empty'}],
   on:v=>{ if(v==='empty'){ Object.keys(getCart()).forEach(id=>setQty(id,0)); }
           else if(!Object.keys(getCart()).length){ ['health-mix-0','breakfast-0','herbal-3','snacks-6'].forEach((id,i)=>setQty(id,i?1:2)); }
-          render(); }}]);
+          render(); }},
+  {label:'When customer leaves',key:'x',cur:'',opts:[{t:'Show feedback popup',v:'show'}],on:()=>fb.preview()}]);
 </script>
 </body>
 </html>
