@@ -172,7 +172,11 @@ const UPI_APPS = [
  {n:'BHIM', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><path d="M12 25 21 9l4 2.4-6.5 13.6z" fill="#f58220"/><path d="M22 25 31 9l4 2.4-6.5 13.6z" fill="#12a14b"/><text x="24" y="38" text-anchor="middle" font-family="Inter,sans-serif" font-style="italic" font-weight="800" font-size="11.5" fill="#3b3b3b">BHIM</text>`},
  {n:'Any bank UPI app', s:`<rect width="48" height="48" rx="12" fill="#3f4fae"/><path d="M24 7 10 14h28zM13 16h4v11h-4zM22 16h4v11h-4zM31 16h4v11h-4zM10 29h28v3H10z" fill="#fff"/><text x="24" y="40.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.2" fill="#fff">Any Bank UPI App</text>`}
 ];
-const upiLogos = (size=40) => `<div class="upis" aria-label="Pay with any UPI app">${UPI_APPS.map(a=>`<span class="upi" title="${a.n}" style="--s:${size}px"><svg viewBox="0 0 48 48" role="img" aria-label="${a.n}">${a.s}</svg></span>`).join('')}</div>`;
+/* with a payment link (upi://pay?…) each logo opens its app on a phone; without one they are pictures */
+const UPI_SCHEME = {GPay:'tez://upi/pay', PhonePe:'phonepe://pay', Paytm:'paytmmp://pay'};
+const upiLogos = (size=40, link='') => `<div class="upis" aria-label="Pay with any UPI app">${UPI_APPS.map(a=>{
+  const tag = link?'a':'span', go = link?` href="${UPI_SCHEME[a.n]||'upi://pay'}?${link.split('?')[1]}" aria-label="Pay with ${a.n}"`:'';
+  return `<${tag} class="upi" title="${a.n}" style="--s:${size}px"${go}><svg viewBox="0 0 48 48" role="img" aria-label="${a.n}">${a.s}</svg></${tag}>`; }).join('')}</div>`;
 
 /* ---------- CART / WISHLIST STATE ---------- */
 const store = {

@@ -7,7 +7,7 @@
 <title>Checkout | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=24">
+<link rel="stylesheet" href="v2.css?v=25">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
 .steps span,.steps a{display:flex;align-items:center;gap:8px}
@@ -190,7 +190,7 @@
 </main>
 <div id="ftr"></div>
 
-<script src="v2.js?v=15"></script>
+<script src="v2.js?v=16"></script>
 <script>
 const {ic,pack,mount,catOf,rs,toast,getCart,byId,reviewPanel,totals} = MG;
 const fb = MG.exitFeedback();
@@ -279,7 +279,7 @@ function render(){
           <dl class="kv"><dt>Pay to</dt><dd>${UPI.name}</dd><dt>UPI ID</dt><dd>${UPI.id} <button class="copy" data-copy="${UPI.id}">Copy</button></dd><dt>Order</dt><dd>${ORDER}</dd></dl>
           <a class="go upiapp" href="${upiLink(t.total)}" style="margin:0 0 14px">Pay with UPI app ${ic('arrow')}</a>
           <div class="timer" id="timer">${ic('clock')}<span>Your items are kept for you for <b id="left">30:00</b></span></div>
-          <div class="appsrow">${MG.upiLogos(44)}</div>
+          <div class="appsrow"><p class="upihint">Tap your UPI app to pay</p>${MG.upiLogos(44, upiLink(t.total))}</div>
         </div></div>
       <ol class="how">
         <li><span>Open GPay, PhonePe, Paytm, BHIM or your bank's UPI app and scan the QR <span class="muted">(on a phone, tap <b>Pay with UPI app</b>)</span>.</span></li>

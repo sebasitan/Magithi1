@@ -447,3 +447,10 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
 
   .header:has(.nav.open){z-index:400}
 }
+
+/* tap a UPI logo to open that app (touch screens only; on a computer the QR is used) */
+a.upi{display:block;border-radius:12px;transition:transform .15s}
+a.upi:active{transform:scale(.92)}
+.upihint{display:none;font-size:12.5px;font-weight:600;color:var(--g7);margin-bottom:8px}
+@media(pointer:coarse){.upihint{display:block}}
+@media(hover:hover) and (pointer:fine){a.upi{pointer-events:none}}
