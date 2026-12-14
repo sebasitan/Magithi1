@@ -7,7 +7,7 @@
 <meta name="description" content="Recipes, tips and stories about traditional South Indian food from Magithi.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=17">
+<link rel="stylesheet" href="v2.css?v=24">
 <style>
 /* ===== MASTHEAD ===== */
 .mast{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center;background:linear-gradient(120deg,#f6efdd,#fbf3e4 55%,#ecf4e2);border-radius:28px;padding:44px 48px}
@@ -148,6 +148,34 @@
   .rotw .rt{padding:28px 22px}
   .shd{margin-top:48px}
 }
+
+/* ===== PHONES: short intro, small list cards ===== */
+@media(max-width:760px){
+  .mast{padding:20px 18px;border-radius:18px}
+  .mast h1{font-size:30px}
+  .mast p{display:none}
+  .mrow{margin-top:14px}
+  .topics{padding:14px 0 14px}
+  .hero{min-height:300px;padding:20px;border-radius:18px}
+  .hero h2{font-size:24px;margin:12px 0 8px}
+  .hero p,.hero .by{display:none}
+  .bento{gap:12px}
+  .mini{grid-template-columns:96px minmax(0,1fr);min-height:0;border-radius:16px}
+  .mini .mimg{aspect-ratio:auto;min-height:96px}
+  .mini .mtxt{padding:12px 14px;gap:6px}
+  .mini h3{font-size:16px}
+  .mini p,.mini .by{display:none}
+  .shd{margin:32px 0 16px}
+  .grid3{gap:14px}
+  .post{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;align-items:start;animation:none}
+  .post .pi{grid-row:1/4;aspect-ratio:1/1;border-radius:14px}
+  .post .pi .tag,.post .pi .rt{display:none}
+  .post h3{font-size:15.5px;grid-column:2}
+  .post p{display:none}
+  .post .by{grid-column:2;font-size:12px}
+  .rotw{margin-top:40px}
+  .nl{padding:24px 18px}
+}
 </style>
 </head>
 <body>
@@ -186,7 +214,7 @@
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=14"></script>
+<script src="v2.js?v=15"></script>
 <script>
 /* sample posts: the live site lists published posts from Admin > Blog */
 const {ic,mount,BLOGS,fmtDate} = MG;

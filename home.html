@@ -7,7 +7,7 @@
 <meta name="description" content="Traditional South Indian health mixes, podi, millets, herbal powders and snacks. 100% natural, no added chemicals.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=17">
+<link rel="stylesheet" href="v2.css?v=24">
 <style>
 /* ===== BANNERS (sample style: cream panel, text left, photo blended right) ===== */
 .banners{padding-top:20px}
@@ -177,6 +177,83 @@
   .wlist{grid-template-columns:1fr}
   .why .chip{right:10px;top:10px;font-size:11px;padding:6px 11px}
 }
+
+/* ===== PHONES: short sections, side-swipe rows instead of long stacks ===== */
+@media(max-width:760px){
+  .banners{padding-top:10px}
+  .trio,.bp.full{height:206px;min-height:0}
+  .trio{gap:10px}
+  .trio .bp{flex:0 0 90%;padding:16px 16px 30px}
+  .bp,.bp.full{padding:16px 16px 30px}
+  .bp h2,.bp.full h2{font-size:22px;margin:8px 0 6px;max-width:62%}
+  .bp p{display:none}
+  .bp.full p{display:block;font-size:13px;max-width:58%;margin-bottom:12px}
+  .bp .btn,.bp.full .btn{padding:9px 16px;font-size:13.5px}
+  .bp .k{font-size:9.5px;letter-spacing:.2em}
+  .sdots{margin-top:10px}
+  .trust{display:flex;overflow-x:auto;scrollbar-width:none;margin-top:12px;border-radius:14px}
+  .trust::-webkit-scrollbar{display:none}
+  .trust div{flex:0 0 auto;padding:10px 16px;gap:10px;font-size:11.5px;justify-content:flex-start}
+  .trust div+div,.trust div:nth-child(3){border-left:1px solid var(--line)}
+  .trust div:nth-child(n+3){border-top:0}
+  .trust .ti svg{width:28px;height:28px}
+  .trust b{font-size:13px}
+  /* categories: 2 x 2 tiles */
+  .explore{margin-top:24px!important}
+  .ecols{grid-template-columns:1fr 1fr;gap:10px}
+  .ecols .bp{height:124px;padding:14px}
+  .ecols .bp h2{font-size:16px;max-width:66%;margin:6px 0 0}
+  .ecols .bp .k,.ecols .bp .btn{display:none}
+  .ecols .bp .imgs{width:62%}
+  /* products: swipe sideways */
+  .pgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none}
+  .pgrid::-webkit-scrollbar{display:none}
+  .pgrid .pcard{flex:0 0 62%;scroll-snap-align:start;animation:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none;justify-content:flex-start!important}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:none;padding:8px 14px}
+  .more{margin-top:14px}
+  /* why: no big photo, short points */
+  .why{gap:20px}
+  .why .pic{display:none}
+  .why h2{font-size:28px;margin:8px 0 10px}
+  .why .lead{font-size:15px}
+  .wlist{grid-template-columns:1fr 1fr;gap:0 14px;margin-top:16px}
+  .wlist div{padding:14px 0}
+  .wlist .ti{position:static;margin-bottom:8px;width:36px;height:36px}
+  .why .acts{margin-top:18px}
+  .rhead{margin-bottom:18px}
+  /* blog: swipe sideways, title only */
+  .homeblog .bgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none}
+  .homeblog .bgrid::-webkit-scrollbar{display:none}
+  .homeblog .bcard{flex:0 0 78%;scroll-snap-align:start}
+  .homeblog .bgrid .bcard{flex:0 0 78%;flex-direction:column}
+  .homeblog .bgrid .bimg{width:auto;aspect-ratio:16/10;min-height:0}
+  .homeblog .bgrid .bcat{display:block}
+  .homeblog .bgrid .bbody{padding:14px 16px 16px}
+  .homeblog .bgrid .bbody h3{font-size:17px}
+
+  /* ===== APP MODE: no banners, no long text, straight to browsing ===== */
+  .banners{display:none}
+  .whysec,.homeblog,.homefaq,.revs{display:none}
+  /* categories: round icon row like a shopping app */
+  .explore{margin-top:0!important;padding:14px 0 6px!important}
+  .explore .ctitle{display:none}
+  .ecols .bp .imgs{position:relative!important}
+  .ecols{display:flex;overflow-x:auto;gap:14px;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+  .ecols::-webkit-scrollbar{display:none}
+  .ecols .bp{flex:0 0 72px;height:auto;padding:0;background:none;border:0;align-items:center;justify-content:flex-start;overflow:visible;text-align:center}
+  .ecols .bp .imgs{position:static;width:64px;height:64px;border-radius:50%;overflow:hidden;-webkit-mask-image:none;mask-image:none;background:var(--bg);border:1px solid var(--line);z-index:0;flex:none}
+  .ecols .bp .imgs img{object-position:60% 60%}
+  .ecols .bp h2{font-size:12px;line-height:1.25;margin:7px 0 0;max-width:none;font-weight:600;font-family:inherit;color:var(--ink)}
+  /* products: 2 per row, first 6 only */
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible;margin:0;padding:0}
+  .pgrid .pcard{flex:none}
+  .pgrid .pcard:nth-child(n+7){display:none}
+  #bs{display:none}
+  .ctitle:has(#bs){margin-bottom:10px}
+  .sec.wrap{padding-top:14px;padding-bottom:10px}
+}
 </style>
 </head>
 <body>
@@ -275,7 +352,7 @@
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=14"></script>
+<script src="v2.js?v=15"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catIcon,rs} = MG;
 mount('home');

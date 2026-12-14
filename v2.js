@@ -62,7 +62,11 @@ const CATS = [
    items:['Sambar Powder','Rasam Powder','Chilli Powder','Coriander Powder','Garam Masala','Chicken Masala','Groundnut Oil (Cold-pressed)','Gingelly Oil (Cold-pressed)','Coconut Oil (Cold-pressed)','Rock Salt','Seedless Tamarind','Black Pepper']}
 ];
 /* Cosmetics has its own page, so it is kept out of the food category grids */
-const COSMETICS = {id:'cosmetics', name:'Cosmetics', tag:'Herbal personal care', body:'#7b4f86', fills:['#8aa64a','#c9a62a','#b34a5a','#6b8a32'], w:['100g','200g'], img:'img/cat-herbal-1400.webp', soft:'#f4ecf6'};
+const COSMETICS = {id:'cosmetics', name:'Cosmetics', tag:'Herbal personal care', body:'#7b4f86', fills:['#8aa64a','#c9a62a','#b34a5a','#6b8a32'], w:['100g','200g'], img:'img/cat-herbal-1400.webp', soft:'#f4ecf6',
+  /* sub-categories for the Cosmetics page (chips + filter). Live site: managed in Admin > Categories */
+  subs:[{id:'face', name:'Face Care', tag:'Gentle herbal face care', soft:'#f4ecf6', img:'img/cat-herbal-1400.webp'},
+        {id:'hair', name:'Hair Care', tag:'Traditional hair care', soft:'#eef4e6', img:'img/cat-herbal-1400.webp'},
+        {id:'body', name:'Bath & Body', tag:'Fresh herbal bathing', soft:'#fdf2dc', img:'img/cat-herbal-1400.webp'}]};
 const rs = n => '₹'+(+n).toFixed(2);
 const PRODUCTS = [];
 CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
@@ -85,8 +89,8 @@ CATS.forEach((c,ci)=>c.items.forEach((n,i)=>{
   });
 }));
 /* sample cosmetics: names, prices and stock to be replaced by the client's own list */
-[['Nalangu Maavu Bath Powder',145],['Shikakai Hair Wash Powder',130],['Aloe Vera Gel',160],['Avarampoo Face Pack',120],['Kuppaimeni Soap',75],['Vetiver Soap',80],['Herbal Hair Oil',220],['Rose Face Pack',115]].forEach(([n,price],i)=>{
-  PRODUCTS.push({id:`cosmetics-${i}`, cat:'cosmetics', name:n, fill:COSMETICS.fills[i%4], body:COSMETICS.body, w:COSMETICS.w, price, mrp:0, off:0,
+[['Nalangu Maavu Bath Powder',145,'body'],['Shikakai Hair Wash Powder',130,'hair'],['Aloe Vera Gel',160,'face'],['Avarampoo Face Pack',120,'face'],['Kuppaimeni Soap',75,'body'],['Vetiver Soap',80,'body'],['Herbal Hair Oil',220,'hair'],['Rose Face Pack',115,'face']].forEach(([n,price,sub],i)=>{
+  PRODUCTS.push({id:`cosmetics-${i}`, cat:'cosmetics', sub, name:n, fill:COSMETICS.fills[i%4], body:COSMETICS.body, w:COSMETICS.w, price, mrp:0, off:0,
     rating:(4.2+(i%6)/10).toFixed(1), reviews:20+i*13, badge:i===0?'best':(i===3?'new':''), pop:3+i, date:4+i, stock:[12,9], video:''});
 });
 
@@ -124,6 +128,9 @@ const CICON = {
     <path d="M14 19a10 6.5 0 0 1 20 0z" fill="#a5cc6b" ${O}/><path d="M7 20h34" ${O} stroke-width="2.4" fill="none"/><circle cx="24" cy="11.5" r="2.2" fill="#a5cc6b" ${O}/>
     <path d="M10 25H6.5M38 25h3.5" ${O} stroke-width="2.4"/><path d="M19 6c-1-1.5 1-2.5 0-4M29 6c-1-1.5 1-2.5 0-4" stroke="#b9b2a2" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
 };
+CICON.face=`<circle cx="24" cy="26" r="14" fill="#f7d9c4" ${O}/><path d="M18 24h.01M30 24h.01" ${O} stroke-width="2.4"/><path d="M18.5 31c3 3 8 3 11 0" ${O} fill="none"/><path d="M36 6c-7 0-11 4-11 10 7 0 11-4 11-10z" fill="#8bc34a" ${O}/>`;
+CICON.hair=`<rect x="17" y="19" width="14" height="22" rx="4" fill="#c9a062" ${O}/><rect x="20" y="10" width="8" height="9" rx="2" fill="#7b4f86" ${O}/><path d="M17 29h14" ${O} fill="none"/><circle cx="24" cy="35" r="2.2" fill="#fff4d6" ${O}/>`;
+CICON.body=`<rect x="7" y="23" width="34" height="16" rx="6" fill="#a5cc6b" ${O}/><path d="M13 29h22" stroke="#e8f3d4" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="14" r="4" fill="#fff" ${O}/><circle cx="27" cy="9" r="3" fill="#fff" ${O}/><circle cx="34" cy="16" r="2.4" fill="#fff" ${O}/>`;
 const catIcon = id => `<svg class="cicon" viewBox="0 0 48 48" aria-hidden="true">${CICON[id]||''}</svg>`;
 
 /* ---------- PACK ARTWORK (placeholder for real pack shots) ---------- */
@@ -155,6 +162,17 @@ function pack(p, cls='pack'){
   <text x="160" y="224" text-anchor="end" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#fff" opacity=".85">${p.w[0]}</text>
 </svg>`;
 }
+
+
+/* ---------- UPI APP LOGOS (simple drawn badges; swap in the official logo files before go-live) ---------- */
+const UPI_APPS = [
+ {n:'GPay', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><defs><linearGradient id="gpg" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#ea4335"/><stop offset=".3" stop-color="#fbbc05"/><stop offset=".5" stop-color="#fbbc05"/><stop offset=".5" stop-color="#34a853"/><stop offset=".74" stop-color="#34a853"/><stop offset=".74" stop-color="#4285f4"/></linearGradient></defs><text x="5" y="32" font-family="Outfit,Inter,sans-serif" font-weight="800" font-size="26" fill="url(#gpg)">G</text><text x="22.5" y="31" font-family="Inter,sans-serif" font-weight="600" font-size="12.5" fill="#5f6368">Pay</text>`},
+ {n:'PhonePe', s:`<rect width="48" height="48" rx="12" fill="#5f259f"/><circle cx="24" cy="21" r="11.5" fill="#fff"/><text x="24" y="26.5" text-anchor="middle" font-family="'Nirmala UI','Noto Sans Devanagari',Inter,sans-serif" font-weight="800" font-size="15" fill="#5f259f">पे</text><text x="24" y="42" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7" fill="#fff">PhonePe</text>`},
+ {n:'Paytm', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><text x="24" y="29" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="13.5" letter-spacing="-.3"><tspan fill="#002970">pay</tspan><tspan fill="#00b9f1">tm</tspan></text>`},
+ {n:'BHIM', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><path d="M12 25 21 9l4 2.4-6.5 13.6z" fill="#f58220"/><path d="M22 25 31 9l4 2.4-6.5 13.6z" fill="#12a14b"/><text x="24" y="38" text-anchor="middle" font-family="Inter,sans-serif" font-style="italic" font-weight="800" font-size="11.5" fill="#3b3b3b">BHIM</text>`},
+ {n:'Any bank UPI app', s:`<rect width="48" height="48" rx="12" fill="#3f4fae"/><path d="M24 7 10 14h28zM13 16h4v11h-4zM22 16h4v11h-4zM31 16h4v11h-4zM10 29h28v3H10z" fill="#fff"/><text x="24" y="40.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.2" fill="#fff">Any Bank UPI App</text>`}
+];
+const upiLogos = (size=40) => `<div class="upis" aria-label="Pay with any UPI app">${UPI_APPS.map(a=>`<span class="upi" title="${a.n}" style="--s:${size}px"><svg viewBox="0 0 48 48" role="img" aria-label="${a.n}">${a.s}</svg></span>`).join('')}</div>`;
 
 /* ---------- CART / WISHLIST STATE ---------- */
 const store = {
@@ -252,11 +270,12 @@ function header(active){
       <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='category.html?q='+encodeURIComponent(this.q.value)"><input name="q" placeholder="Search for health mix, podi, millets…" aria-label="Search products"><button aria-label="Search">${ic('search')}</button></form>
       <div class="hright">
         <div class="help"><span class="ic">${ic('phone')}</span><span>For help call now<b>+91 99441 12252</b></span></div>
-        <nav class="hicons"><a href="account.html" class="${active==='account'?'on':''}">${ic('user')}<span>Account</span></a><a href="wishlist.html" class="${active==='wish'?'on':''}">${ic('heart')}<span>Wishlist</span><i class="cnt" data-cnt="wish">0</i></a><a href="cart.html" class="${active==='cart'?'on':''}">${ic('cart')}<span>Cart</span><i class="cnt" data-cnt="cart">0</i></a>
+        <nav class="hicons"><button class="stoggle" type="button" aria-label="Search">${ic('search')}</button><a href="account.html" class="${active==='account'?'on':''}">${ic('user')}<span>Account</span></a><a href="wishlist.html" class="${active==='wish'?'on':''}">${ic('heart')}<span>Wishlist</span><i class="cnt" data-cnt="wish">0</i></a><a href="cart.html" class="${active==='cart'?'on':''}">${ic('cart')}<span>Cart</span><i class="cnt" data-cnt="cart">0</i></a>
         <button class="mtoggle" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">${ic('menu')}</button></nav>
       </div>
     </div>
     <div class="nav"><div class="wrap">
+      <button class="navx" type="button" aria-label="Close menu">${ic('x')}</button>
       <div class="dd"><button class="catbtn">${ic('menu')} All Categories ${ic('chev')}</button><div class="menu">${catLinks}</div></div>
       <div class="navlinks">
         <a href="home.html" class="${active==='home'?'on':''}">Home</a>
@@ -283,9 +302,19 @@ function footer(){
     <div class="fbot"><span>© 2026 Magithi. All rights reserved.</span><span>Privacy · Terms · Secure payments</span></div>
   </div></footer>`;
 }
+/* bottom tab bar on phones (hidden on cart / checkout, which have their own buttons) */
+const tabbar = active => {
+  const T = [['home','home.html','home','Home'],['shop','category.html','grid','Shop'],['combo','combo.html','gift','Offers'],['cart','cart.html','cart','Cart'],['account','account.html','user','Account']];
+  const on = ({cosmetics:'shop', wish:'account'})[active] || active;
+  return `<nav class="btab" aria-label="Main">${T.map(([k,h,i,l])=>`<a href="${h}" class="${on===k?'on':''}">${ic(i)}<span>${l}</span>${k==='cart'?'<i class="cnt" data-cnt="cart">0</i>':''}</a>`).join('')}</nav>`;
+};
 function mount(active){
   const h=document.getElementById('hdr'), f=document.getElementById('ftr');
   if(h) h.outerHTML=header(active); if(f) f.outerHTML=footer();
+  if(active!=='cart' && !document.body.hasAttribute('data-notab')) document.body.insertAdjacentHTML('beforeend', tabbar(active)); else document.body.classList.add('notab');
+  const nav=document.querySelector('.nav'), phone=()=>matchMedia('(max-width:760px)').matches;
+  document.querySelector('.stoggle')?.addEventListener('click',()=>{ const s=document.querySelector('.hsearch'); s.classList.toggle('open'); if(s.classList.contains('open')) s.q.focus(); });
+  nav?.addEventListener('click',e=>{ if(e.target===nav || e.target.closest('.navx') || (phone() && e.target.closest('a'))) nav.classList.remove('open'); });
   syncCounts();
   const bar=document.getElementById('hdrBar');
   addEventListener('scroll',()=>bar&&bar.classList.toggle('sm',scrollY>40),{passive:true});
@@ -302,6 +331,7 @@ function reviewPanel(title, groups){
     el.querySelectorAll(`[data-g="${b.dataset.g}"]`).forEach(x=>x.classList.toggle('on',x===b));
     groups.find(g=>g.key===b.dataset.g).on(b.dataset.v);
   });
+  if(matchMedia('(max-width:760px)').matches) el.classList.add('min');
   document.body.appendChild(el);
 }
 
@@ -581,5 +611,5 @@ function exitFeedback(){
 window.MG = {totals, COUPONS, OFFERS, TIERS, REWARD, comboOff, getCombo, setCombo, freeShipOn, shipTag, exitFeedback,CATS, PRODUCTS, ic, pack, card, mount, catOf, reviewPanel, toast, catIcon, rs, priceFor, addToCart, isWish:id=>!!wish[id],
   getCart:()=>cart, getWish:()=>wish, setQty, setWish, reload, store, byId:id=>PRODUCTS.find(x=>x.id===id),
   inStock, firstSize, soldOut, BLOGS, FAQS, FAQ_CATS, blogCard, faqItem, fmtDate,
-  FREE_SHIP, SHIP_FEE};
+  FREE_SHIP, SHIP_FEE, COSMETICS, upiLogos};
 })();

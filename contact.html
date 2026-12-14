@@ -7,7 +7,7 @@
 <meta name="description" content="Contact Magithi by phone, WhatsApp or email, or send us a message about your order, our products or bulk orders.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=17">
+<link rel="stylesheet" href="v2.css?v=24">
 <style>
 .ctop{text-align:center;padding:10px 0 30px}
 .ctop .k{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--g7)}
@@ -55,6 +55,19 @@ a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
 .done .art svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .done h2{margin-bottom:8px}
 .done p{color:var(--muted);max-width:420px;margin:0 auto 22px}
+/* map */
+.mapbox{max-width:1080px;margin:28px auto 0;background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px clamp(16px,3vw,28px) 24px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.mhead h2{font-size:24px}
+.mhead p{color:var(--muted);font-size:14.5px;margin-top:2px}
+.mframe{position:relative;width:100%;height:clamp(240px,36vw,400px);border-radius:16px;overflow:hidden;background:var(--g0);border:1px solid var(--line)}
+.mframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mfake{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;
+  background:linear-gradient(135deg,var(--g0),#f7f1e1);}
+.mfake .pin{width:56px;height:56px;border-radius:50%;background:#fff;color:var(--g7);display:grid;place-items:center;margin:0 auto 12px;box-shadow:var(--shadow)}
+.mfake .pin svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mfake .btn{margin-top:4px}
+.mnote{font-size:12.5px;color:var(--muted);margin-top:10px}
 @media (max-width:860px){ .cgrid{grid-template-columns:1fr} .cform{order:-1} }
 @media (max-width:560px){ .fg{grid-template-columns:1fr} .cform{border-radius:18px} }
 </style>
@@ -109,11 +122,19 @@ a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
       </form>
     </section>
   </div>
+
+  <!-- Live site: the map shows the shop address / map link from Admin > Store details -->
+  <section class="mapbox" aria-labelledby="mtitle">
+    <div class="mhead"><div><h2 id="mtitle">Find us</h2><p>Magithi Foods, Tamil Nadu, India</p></div>
+      <a class="btn btn-o" id="dirs" href="https://www.google.com/maps/search/?api=1&amp;query=Tamil+Nadu%2C+India" target="_blank" rel="noopener">Get directions <span data-i="arrow"></span></a></div>
+    <div class="mframe" id="mframe"><div class="mfake"><div><div class="pin" data-i="pin"></div><button class="btn btn-g" id="mload" type="button">Show map</button></div></div></div>
+    <p class="mnote">Sample location for the prototype. The live site shows your shop address.</p>
+  </section>
 </main>
 
 <div id="ftr"></div>
 
-<script src="v2.js?v=14"></script>
+<script src="v2.js?v=15"></script>
 <script>
 /* Prototype: the live site saves the message in contact_messages, emails the admin (Reply-To = customer)
    and shows it in Admin > Messages. Limits: 5 messages per hour from one connection; honeypot drops bots. */
@@ -122,6 +143,13 @@ mount('contact');
 const paint = root => root.querySelectorAll('[data-i]').forEach(e => e.innerHTML = ic(e.dataset.i));
 paint(document);
 document.getElementById('crumb').innerHTML = `<a href="home.html">Home</a>${ic('chevr')}<b>Contact Us</b>`;
+
+/* map: loads by itself on a big screen; on a phone it waits for a tap, so the page stays light */
+const MAPSRC = 'https://www.google.com/maps?q=' + encodeURIComponent('Tamil Nadu, India') + '&output=embed';
+function loadMap(){ const m = document.getElementById('mframe'); if(m.querySelector('iframe')) return;
+  m.innerHTML = `<iframe title="Map showing the Magithi shop" src="${MAPSRC}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`; }
+document.getElementById('mload').addEventListener('click', loadMap);
+if(matchMedia('(min-width:861px)').matches){ const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if(es[0].isIntersecting){ loadMap(); io.disconnect(); } }, {rootMargin:'300px'}) : null; io ? io.observe(document.getElementById('mframe')) : loadMap(); }
 
 const f = document.getElementById('cf'), el = n => f.elements.namedItem(n), orderRow = document.getElementById('orderRow');
 /* logged in: fill name, email and mobile */

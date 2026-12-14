@@ -6,7 +6,7 @@
 <title>Your Cart | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=17">
+<link rel="stylesheet" href="v2.css?v=24">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
 .steps span{display:flex;align-items:center;gap:8px}
@@ -105,6 +105,7 @@
 .checkout svg{width:18px;height:18px;transition:transform .25s}
 .checkout:hover svg{transform:translateX(3px)}
 .pays{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+.pays .upis{justify-content:center;gap:8px}
 .pays span{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--cream)}
 .assure{display:grid;gap:14px}
 .assure div{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:var(--muted)}
@@ -119,7 +120,8 @@
   .sum{position:static;max-height:none;overflow:visible}
 }
 @media(max-width:700px){
-  .steps{display:none}
+  .steps{gap:6px;font-size:12px}
+  .steps b{width:14px}
   .ihead{display:none}
   .line{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p p" "q t";row-gap:14px;padding:18px 16px}
   .line .prod{grid-area:p}
@@ -134,6 +136,14 @@
   .mbar div b{display:block;font-size:19px;color:var(--ink)}
   .mbar .checkout{width:auto;flex:1.4;height:50px}
   body.has-items{padding-bottom:76px}
+  /* app mode: less chrome above the items */
+  .crumb,.phead .k{display:none}
+  .phead{padding:6px 0 0;margin-bottom:6px}
+  .phead h1{font-size:24px}
+  .ship{padding:10px 12px;margin-bottom:10px}
+  .line{padding:12px 12px;row-gap:8px}
+  .thumb{width:60px;height:60px}
+  .prod a.n{font-size:14.5px}
 }
 </style>
 </head>
@@ -144,7 +154,7 @@
   <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
   <div class="phead">
     <div><span class="k">Shopping bag</span><h1 id="title">Your cart</h1></div>
-    <div class="steps" aria-label="Checkout steps"><span class="on"><i>1</i>Cart</span><b></b><span><i>2</i>Address</span><b></b><span><i>3</i>Payment</span></div>
+    <div class="steps" id="steps" aria-label="Checkout steps"><span class="on"><i>1</i>Cart</span><b></b><a href="checkout.html" data-co title="Go to your delivery address"><i>2</i>Address</a><b></b><a href="checkout.html" data-co title="Go to your delivery address"><i>3</i>Payment</a></div>
   </div>
   <div id="view"></div>
 </main>
@@ -153,7 +163,7 @@
 <div class="mbar" id="mbar"></div>
 <div id="ftr"></div>
 
-<script src="v2.js?v=14"></script>
+<script src="v2.js?v=15"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catOf,rs,toast,getCart,setQty,setWish,isWish,byId,store,reviewPanel,addToCart,inStock,totals,COUPONS,REWARD,FREE_SHIP,SHIP_FEE} = MG;
 mount('cart');
@@ -211,6 +221,7 @@ function lineHTML(id,q){
 
 function render(){
   const c = getCart(), ids = Object.keys(c).filter(byId), t = totals();
+  document.querySelectorAll('#steps a').forEach(a=>{ a.style.pointerEvents=t.n?'':'none'; a.classList.toggle('na',!t.n); });
   document.getElementById('title').innerHTML = `Your cart${t.n?`<small>${t.n} item${t.n>1?'s':''}</small>`:''}`;
   document.body.classList.toggle('has-items', !!t.n);
   if(!ids.length){
@@ -245,7 +256,7 @@ function render(){
         ${t.mrpSave+t.disc>0?`<div class="save">${ic('gift')}You're saving ${rs(t.mrpSave+t.disc)} on this order</div>`:''}
         ${t.shipSaved?`<div class="save shipsave">${ic('truck')}You saved ${rs(t.shipSaved)} shipping charges with great offer</div>`:''}
         <button class="checkout" data-co>Proceed to checkout ${ic('arrow')}</button>
-        <div class="pays"><span>Pay by UPI</span><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span></div>
+        <div class="pays">${MG.upiLogos(34)}</div>
       </div>
       ${suggest(t)}
       <div class="card assure">

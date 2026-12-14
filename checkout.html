@@ -7,66 +7,73 @@
 <title>Checkout | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=17">
+<link rel="stylesheet" href="v2.css?v=24">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
-.steps span{display:flex;align-items:center;gap:8px}
-.steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid #cfc8b8;display:grid;place-items:center;font-style:normal;font-size:12px}
+.steps span,.steps a{display:flex;align-items:center;gap:8px}
+.steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid #cfc8b8;display:grid;place-items:center;font-style:normal;font-size:12px;background:#fff}
 .steps .on{color:var(--g7)}
 .steps .on i{background:var(--g7);border-color:var(--g7);color:#fff}
 .steps .ok i{background:var(--g1);border-color:var(--g1);color:var(--g7)}
 .steps b{width:28px;height:1.5px;background:#d8d1c1}
+.phead{padding-top:0;padding-bottom:12px}
+@media(min-width:1001px){.crumb{padding:6px 0}.phead .k{display:none}.phead h1{margin-top:0;font-size:clamp(28px,2.6vw,36px)}}
 
-.clay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
-.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px clamp(18px,3vw,32px)}
+/* two columns: form / payment (2 parts) and order summary (1 part), same height */
+.clay{display:grid;grid-template-columns:minmax(0,2fr) minmax(340px,1fr);gap:28px;align-items:stretch}
+.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px clamp(18px,2.4vw,32px)}
 .box+.box{margin-top:18px}
 .box h2{font-size:24px;margin-bottom:4px}
-.box .sub{color:var(--muted);font-size:14.5px;margin-bottom:22px}
-.fg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box .sub{color:var(--muted);font-size:14.5px;margin-bottom:18px}
+.fg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 16px}
+.fg>*{grid-column:span 6}
 .fg .full{grid-column:1/-1}
+@media(min-width:1280px){.fg .c3{grid-column:span 3}.fg .c4{grid-column:span 4}.fg .wide6{grid-column:span 6}}
 .field label .opt{font-weight:400}
 .field.bad input,.field.bad select,.field.bad textarea{border-color:var(--red)}
 .ferr{color:var(--red);font-size:12.5px}
 .ferr:empty{display:none}
 .pinok{font-size:12.5px;color:var(--g7);font-weight:600}
 .pinok:empty{display:none}
-.go{width:100%;height:56px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;transition:.25s}
+.go{width:100%;height:54px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;transition:.25s}
 .go:hover{background:var(--g9)}
 .go svg{width:18px;height:18px}
-.back{margin-top:14px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.back{margin-top:12px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
 .back svg{width:16px;height:16px}
 .back:hover{color:var(--g7)}
 
 /* UPI payment */
-.pay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
-.qr{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;text-align:center}
+.pay{display:grid;grid-template-columns:210px minmax(0,1fr);gap:26px;align-items:start}
+.qr{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:center}
 .qr svg{width:100%;height:auto;display:block}
-.qr small{display:block;font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
-.amt{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em}
-.amt b{display:block;font-family:var(--serif);font-size:38px;color:var(--ink);letter-spacing:0;text-transform:none;line-height:1.1;margin:2px 0 10px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-bottom:16px}
+.qr small{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.4}
+.amt{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em}
+.amt b{display:block;font-family:var(--serif);font-size:36px;color:var(--ink);letter-spacing:0;text-transform:none;line-height:1.1;margin:2px 0 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-bottom:14px}
 .kv dt{color:var(--muted)}
 .kv dd{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .copy{font-size:12px;font-weight:700;color:var(--g7);border:1px solid var(--g1);background:var(--g0);border-radius:8px;padding:2px 8px}
 .timer{display:flex;gap:10px;align-items:center;background:#fdf3dc;color:#8a5a00;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600}
 .timer svg{width:18px;height:18px;flex:none}
 .timer b{font-variant-numeric:tabular-nums}
-.how{counter-reset:s;display:grid;gap:10px;margin:22px 0 4px;padding:0;list-style:none}
-.how li{counter-increment:s;display:flex;gap:12px;font-size:14.5px;align-items:flex-start}
-.how li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--g0);color:var(--g7);font-weight:700;font-size:12.5px;display:grid;place-items:center;margin-top:1px}
-.apps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.apps span{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--cream)}
+.how{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.how li{counter-increment:s;display:flex;gap:10px;font-size:13.5px;align-items:flex-start;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.45}
+.how li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--g0);color:var(--g7);font-weight:700;font-size:12.5px;display:grid;place-items:center}
+.appsrow{margin-top:14px}
+.upis{display:flex;gap:10px;flex-wrap:wrap}
+.upi{width:var(--s,44px);height:var(--s,44px);flex:none}
+.upi svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.1))}
 .upiapp{display:none}
-.utr{border-top:1px dashed #ddd6c6;margin-top:24px;padding-top:22px}
-.utr h3{font-size:19px;margin-bottom:4px}
-.utr .sub{margin-bottom:14px}
+.utr{border:1.5px solid var(--line);border-radius:18px;margin-top:14px;padding:18px clamp(16px,2vw,24px)}
+.utr h3{font-size:18px;margin-bottom:2px}
+.utr .sub{margin-bottom:12px;font-size:13.5px}
 .utr .row{display:flex;gap:10px}
 .utr input{flex:1;min-width:0;font-size:18px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-.utr .go{margin-top:0;width:auto;padding:0 26px;height:48px;font-size:15px}
-.find{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.utr .go{margin-top:0;width:auto;padding:0 28px;height:48px;font-size:15px}
+.find{margin-top:10px;font-size:13.5px;color:var(--muted)}
 .find summary{cursor:pointer;color:var(--g7);font-weight:600}
 .find ul{margin:10px 0 0 18px;display:grid;gap:4px}
-.warn{display:flex;gap:10px;align-items:flex-start;background:var(--g0);border:1px solid var(--g1);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:16px}
+.warn{display:flex;gap:10px;align-items:flex-start;background:var(--g0);border:1px solid var(--g1);border-radius:12px;padding:10px 14px;font-size:13px;margin-top:14px}
 .warn svg{width:18px;height:18px;flex:none;color:var(--g7);margin-top:1px}
 
 /* result states */
@@ -82,33 +89,91 @@
 .next svg{width:18px;height:18px;flex:none;color:var(--g7);margin-top:2px}
 .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
-/* summary */
-.sum{position:sticky;top:150px}
-.sum h2{font-size:22px;margin-bottom:16px}
+/* order summary: same height as the left box, items scroll inside, total on top AND at the bottom */
+.sum{position:relative;padding:0;min-height:480px}
+.sum .in{position:absolute;inset:0;display:flex;flex-direction:column;padding:20px 24px 18px}
+.sum .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sum .sh h2{font-size:22px;margin:0}
+.sum .sh small{display:block;font-size:12.5px;color:var(--muted)}
+.sum .sh .tot{text-align:right;margin-left:auto}
+.sum .sh .tot small{text-transform:uppercase;letter-spacing:.1em;font-weight:600;font-size:11px}
+.sum .sh .tot b{font-family:var(--serif);font-size:28px;line-height:1.1;color:var(--ink);font-weight:600}
+.sum .chv{display:none;width:20px;height:20px;flex:none;color:var(--g7);transition:transform .25s}
+.sum .list{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin-right:-10px;padding-right:10px}
+.sum .foot{flex:none}
 .li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede3;font-size:14px}
-.li .th{flex:none;width:52px;height:52px;border-radius:10px;background:var(--soft,#faf6ec);display:grid;place-items:center;position:relative}
+.li:last-child{border-bottom:0}
+.li .th{flex:none;width:50px;height:50px;border-radius:10px;background:var(--soft,#faf6ec);display:grid;place-items:center;position:relative}
 .li .th svg{width:62%;height:auto}
 .li .th i{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:99px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .li .n{flex:1;min-width:0}
 .li .n small{display:block;color:var(--muted)}
-.rows{display:flex;flex-direction:column;gap:10px;font-size:14.5px;padding:16px 0;border-bottom:1px dashed #ddd6c6}
+.rows{display:flex;flex-direction:column;gap:8px;font-size:14.5px;padding:12px 0;border-top:1px dashed #ddd6c6;border-bottom:1px dashed #ddd6c6}
 .rows div{display:flex;justify-content:space-between}
 .rows span:first-child{color:var(--muted)}
 .rows .g{color:var(--g7);font-weight:600}
-.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px}
-.total b{font-size:26px}
-.shipto{font-size:13.5px;color:var(--muted);margin-top:14px;line-height:1.5}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px}
+.total b{font-size:24px}
+.shipto{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.5}
 .shipto b{color:var(--ink)}
 
-@media(max-width:1000px){ .clay{grid-template-columns:1fr} .sum{position:static} }
+/* "great job" message after paying */
+.celeb{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;pointer-events:none;background:rgba(253,251,246,.74);animation:cin .35s ease both}
+.celeb.out{animation:cout 1s ease forwards}
+.celeb canvas{position:absolute;inset:0;width:100%;height:100%}
+.cbox{position:relative;background:#fff;border:1.5px solid var(--g1);border-radius:26px;padding:30px clamp(22px,5vw,48px);text-align:center;box-shadow:0 30px 60px -30px rgba(36,69,26,.4);width:min(460px,100%);animation:cpop .55s var(--ease) both}
+.cbox .wow{font-family:var(--serif);font-weight:700;font-size:clamp(38px,9vw,54px);line-height:1;color:var(--g7);letter-spacing:.01em}
+.cbox h2{font-size:clamp(21px,5.4vw,28px);margin:12px 0 8px;color:var(--g9)}
+.cbox .grow{font-family:var(--serif);font-size:clamp(19px,5vw,24px);color:var(--g5);font-weight:500}
+.cbox .love{margin-top:14px;font-size:16px;font-weight:600;color:var(--ink)}
+@keyframes cin{from{opacity:0}}
+@keyframes cout{to{opacity:0}}
+@keyframes cpop{from{opacity:0;transform:translateY(14px) scale(.94)}}
+@media(prefers-reduced-motion:reduce){.cbox{animation:none}}
+
+@media(max-width:1100px){ .how{grid-template-columns:1fr} }
+@media(max-width:1000px){
+  .clay{grid-template-columns:1fr}
+  .sum.box{order:-1;min-height:0;padding:0}
+  .sum .sh h2{font-size:18px}
+  .sum .sh .tot b{font-size:22px}
+  .sum .in{position:static;padding:0}
+  .sum .sh{padding:14px 16px;border-bottom:0;cursor:pointer;align-items:center}
+  .sum .chv{display:block}
+  .sum.open .chv{transform:rotate(180deg)}
+  .sum .list,.sum .foot{display:none;padding:0 16px}
+  .sum.open .list,.sum.open .foot{display:block}
+  .sum.open .sh{border-bottom:1px solid var(--line)}
+  .sum .list{max-height:42vh;margin:0;padding-right:16px}
+  .sum .foot{padding-bottom:14px}
+}
 @media(max-width:700px){
-  .steps{display:none}
-  .fg{grid-template-columns:1fr}
-  .pay{grid-template-columns:1fr}
-  .qr{max-width:220px;margin:0 auto}
+  .steps{gap:6px;font-size:12px}
+  .steps b{width:14px}
+  .phead{gap:12px}
+  .box{padding:20px 16px;border-radius:16px}
+  .box h2{font-size:21px}
+  .fg>*{grid-column:1/-1}
+  .fg .half{grid-column:span 6}
+  .pay{grid-template-columns:1fr;gap:16px}
+  .qr{max-width:200px;margin:0 auto}
+  .amt{text-align:center}
   .upiapp{display:flex}
   .utr .row{flex-direction:column}
   .utr .go{width:100%}
+  .upi{width:42px;height:42px}
+  /* the main button stays at the bottom of the screen while filling the form */
+  #aform .go{position:sticky;bottom:10px;z-index:5;box-shadow:0 10px 24px -10px rgba(36,69,26,.55)}
+  /* app mode: straight to the form */
+  .crumb,.phead .k,#aform .sub{display:none}
+  .phead{padding:6px 0 0;margin-bottom:8px}
+  .phead h1{font-size:22px}
+  .box{padding:14px 14px}
+  .box h2{font-size:18px;margin-bottom:10px}
+  .fg{gap:10px 10px}
+  .fg label{font-size:12.5px}
+  .fg input,.fg select{padding-top:10px;padding-bottom:10px}
+  .fg .hint,.fg small{display:none}
 }
 </style>
 </head>
@@ -125,7 +190,7 @@
 </main>
 <div id="ftr"></div>
 
-<script src="v2.js?v=14"></script>
+<script src="v2.js?v=15"></script>
 <script>
 const {ic,pack,mount,catOf,rs,toast,getCart,byId,reviewPanel,totals} = MG;
 const fb = MG.exitFeedback();
@@ -158,22 +223,28 @@ function sampleQR(seed){
 
 function stepsBar(){
   const [ad, py] = {address:['on',''], pay:['ok','on'], expired:['ok','on'], sent:['ok','ok']}[step];
-  const s = (c,n,l) => `<span class="${c}"><i>${c==='ok'?'✓':n}</i>${l}</span>`;
-  document.getElementById('steps').innerHTML = `${s('ok',1,'Cart')}<b></b>${s(ad,2,'Address')}<b></b>${s(py,3,'Payment')}`;
+  const done = step==='sent';
+  const inner = (c,n) => `<i>${c==='ok'?'✓':n}</i>`;
+  const cart = done ? `<span class="ok">${inner('ok',1)}Cart</span>` : `<a class="ok" href="cart.html" title="Back to your cart">${inner('ok',1)}Cart</a>`;
+  const adr  = (step==='address'||done) ? `<span class="${ad}">${inner(ad,2)}Address</span>` : `<a class="${ad}" href="#" data-go="address" title="Change your address">${inner(ad,2)}Address</a>`;
+  const pay  = step==='address' ? `<a class="${py}" href="#" data-go="pay" title="Continue to payment">${inner(py,3)}Payment</a>` : `<span class="${py}">${inner(py,3)}Payment</span>`;
+  document.getElementById('steps').innerHTML = `${cart}<b></b>${adr}<b></b>${pay}`;
   document.getElementById('title').textContent = {address:'Delivery address', pay:'Pay by UPI', sent:'Thank you!', expired:'Time is up'}[step];
 }
 
+let sumOpen = false;
 function summary(t){
   const c = getCart();
-  return `<aside class="sum box" aria-label="Order summary"><h2>Order summary</h2>
-    ${Object.entries(c).filter(([id])=>byId(id)).map(([id,q])=>{ const p=byId(id), k=catOf(p.cat); return `<div class="li"><span class="th" style="--soft:${k.soft}">${pack(p,'')}<i>${q}</i></span><span class="n">${p.name}<small>${p.w[0]}</small></span><b>${rs(p.price*q)}</b></div>`; }).join('')}
-    <div class="rows"><div><span>Subtotal</span><span>${rs(t.sub)}</span></div>
+  return `<aside class="sum box ${sumOpen?'open':''}" id="sum" aria-label="Order summary"><div class="in">
+    <div class="sh"><div><h2>Order summary</h2><small>${t.n} item${t.n>1?'s':''} in your order</small></div><div class="tot"><small>Total</small><b>${rs(t.total)}</b></div>${ic('chev','i chv')}</div>
+    <div class="list">${Object.entries(c).filter(([id])=>byId(id)).map(([id,q])=>{ const p=byId(id), k=catOf(p.cat); return `<div class="li"><span class="th" style="--soft:${k.soft}">${pack(p,'')}<i>${q}</i></span><span class="n">${p.name}<small>${p.w[0]}</small></span><b>${rs(p.price*q)}</b></div>`; }).join('')}</div>
+    <div class="foot"><div class="rows"><div><span>Subtotal</span><span>${rs(t.sub)}</span></div>
       ${t.disc?`<div><span>${t.label}</span><span class="g">− ${rs(t.disc)}</span></div>`:''}
       <div><span>Shipping</span><span class="${t.ship?'':'g'}">${t.ship?rs(t.ship):'FREE'}</span></div></div>
     <div class="total"><span>Total</span><b>${rs(t.total)}</b></div>
-    ${t.shipSaved?`<p style="margin-top:10px;font-size:13px;font-weight:600;color:var(--g7)">You saved ${rs(t.shipSaved)} shipping charges with great offer</p>`:''}
-    ${addr?`<div class="shipto"><b>Deliver to</b><br>${esc(addr.name)}, ${esc(addr.phone)}<br>${esc(addr.line1)}${addr.line2?', '+esc(addr.line2):''}, ${esc(addr.city)}, ${esc(addr.state)} - ${esc(addr.pin)}</div>`:''}
-  </aside>`;
+    ${t.shipSaved?`<p style="margin-top:8px;font-size:13px;font-weight:600;color:var(--g7)">You saved ${rs(t.shipSaved)} shipping charges with great offer</p>`:''}
+    ${addr?`<div class="shipto"><b>Deliver to</b><br>${esc(addr.name)}, ${esc(addr.phone)}<br>${esc(addr.line1)}${addr.line2?', '+esc(addr.line2):''}, ${esc(addr.city)}, ${esc(addr.state)} - ${esc(addr.pin)}</div>`:''}</div>
+  </div></aside>`;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATES = ['Tamil Nadu','Kerala','Karnataka','Andhra Pradesh','Telangana','Puducherry','Maharashtra','Delhi','Gujarat','West Bengal','Other'];
@@ -186,15 +257,15 @@ function render(){
     const a = addr || {email:'', phone:'', name:'', line1:'', line2:'', landmark:'', city:'', state:'Tamil Nadu', pin:'', note:''};
     main = `<form class="box" id="aform" novalidate><h2>Where should we deliver?</h2><p class="sub">Have an account? <a href="account.html" style="color:var(--g7);font-weight:600">Log in</a> to use a saved address. Or continue as a guest.</p>
       <div class="fg">
-        ${f('email','Email *', 'type="email" autocomplete="email" maxlength="190"', a.email, 'Order updates are sent here')}
-        ${f('phone','Mobile number *', 'type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="98765 43210"', a.phone)}
-        ${f('name','Full name *', 'autocomplete="name" maxlength="120"', a.name, '', 'full')}
-        ${f('line1','House no., street *', 'autocomplete="address-line1" maxlength="200"', a.line1, '', 'full')}
-        ${f('line2','Area / locality <span class="opt">(optional)</span>', 'autocomplete="address-line2" maxlength="200"', a.line2)}
-        ${f('landmark','Landmark <span class="opt">(optional)</span>', 'maxlength="120"', a.landmark)}
-        ${f('pin','PIN code *', 'inputmode="numeric" maxlength="6" autocomplete="postal-code"', a.pin)}
-        ${f('city','City *', 'autocomplete="address-level2" maxlength="80"', a.city)}
-        <div class="field" data-f="state"><label for="a-state">State *</label><select id="a-state" name="state">${STATES.map(s=>`<option ${s===a.state?'selected':''}>${s}</option>`).join('')}</select></div>
+        ${f('email','Email *', 'type="email" autocomplete="email" maxlength="190"', a.email, 'Order updates are sent here', 'c4')}
+        ${f('phone','Mobile number *', 'type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="98765 43210"', a.phone, '', 'c4')}
+        ${f('name','Full name *', 'autocomplete="name" maxlength="120"', a.name, '', 'c4')}
+        ${f('line1','House no., street *', 'autocomplete="address-line1" maxlength="200"', a.line1, '', 'full wide6')}
+        ${f('line2','Area / locality <span class="opt">(optional)</span>', 'autocomplete="address-line2" maxlength="200"', a.line2, '', 'c3')}
+        ${f('landmark','Landmark <span class="opt">(optional)</span>', 'maxlength="120"', a.landmark, '', 'c3')}
+        ${f('pin','PIN code *', 'inputmode="numeric" maxlength="6" autocomplete="postal-code"', a.pin, '', 'c4')}
+        ${f('city','City *', 'autocomplete="address-level2" maxlength="80"', a.city, '', 'c4')}
+        <div class="field c4" data-f="state"><label for="a-state">State *</label><select id="a-state" name="state">${STATES.map(s=>`<option ${s===a.state?'selected':''}>${s}</option>`).join('')}</select></div>
         ${f('note','Note for us <span class="opt">(optional)</span>', 'maxlength="500" placeholder="e.g. Please call before delivery"', a.note, '', 'full')}
       </div>
       <button class="go">Continue to payment ${ic('arrow')}</button>
@@ -208,13 +279,13 @@ function render(){
           <dl class="kv"><dt>Pay to</dt><dd>${UPI.name}</dd><dt>UPI ID</dt><dd>${UPI.id} <button class="copy" data-copy="${UPI.id}">Copy</button></dd><dt>Order</dt><dd>${ORDER}</dd></dl>
           <a class="go upiapp" href="${upiLink(t.total)}" style="margin:0 0 14px">Pay with UPI app ${ic('arrow')}</a>
           <div class="timer" id="timer">${ic('clock')}<span>Your items are kept for you for <b id="left">30:00</b></span></div>
+          <div class="appsrow">${MG.upiLogos(44)}</div>
         </div></div>
       <ol class="how">
         <li><span>Open GPay, PhonePe, Paytm, BHIM or your bank's UPI app and scan the QR <span class="muted">(on a phone, tap <b>Pay with UPI app</b>)</span>.</span></li>
         <li><span>Pay exactly <b>${rs(t.total)}</b>. Please do not change the amount.</span></li>
         <li><span>After paying, copy the <b>12-digit UPI reference number</b> from your app and enter it below.</span></li>
       </ol>
-      <div class="apps"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span><span>Any bank UPI app</span></div>
       <form class="utr" id="uform" novalidate><h3>Already paid? Enter the UPI reference</h3><p class="sub">We check it with our bank and then confirm your order.</p>
         <div class="field" data-f="utr"><label for="a-utr">12-digit UPI reference number (UTR) *</label><div class="row"><input id="a-utr" name="utr" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="e.g. 4023 1987 6543" value="${esc(utr)}"><button class="go">Submit ${ic('arrow')}</button></div><span class="ferr"></span></div>
         <details class="find"><summary>Where do I find it?</summary><ul>
@@ -223,8 +294,8 @@ function render(){
           <li><b>Paytm:</b> open the payment, it is the <b>UPI Ref No.</b></li>
           <li><b>Bank app / SMS:</b> look for <b>UPI Ref</b>, <b>RRN</b> or <b>UTR</b>, 12 digits.</li></ul></details>
         <div class="warn">${ic('shield')}<span>Only pay to <b>${UPI.id}</b> (${UPI.name}). Magithi never asks you to pay to any other UPI ID, and never asks for your UPI PIN to <em>receive</em> money.</span></div>
-      </form></div>
-      <a class="back" href="#" data-back>${ic('left')}Change address</a>`;
+      </form>
+      <a class="back" href="#" data-back>${ic('left')}Change address</a></div>`;
   }
   if(step==='sent'){
     main = `<div class="box done"><div class="art">${ic('check')}</div><h2>We have your payment details</h2>
@@ -278,25 +349,57 @@ view.addEventListener('submit', e => {
   if(F.id==='uform'){
     const v = F.utr.value.replace(/\s/g,'');
     if(!/^\d{12}$/.test(v)){ err(F,'utr','The UPI reference number has exactly 12 digits. Please check it in your UPI app.'); F.utr.focus(); return; }
-    utr = v.replace(/(\d{4})(?=\d)/g,'$1 '); step = 'sent'; render(); toast('Payment details sent');
+    utr = v.replace(/(\d{4})(?=\d)/g,'$1 '); step = 'sent'; render(); celebrate();
   }
 });
 view.addEventListener('input', e => {
   if(e.target.name==='pin'){ const ok = view.querySelector('.pinok'); ok.textContent = /^[1-9]\d{5}$/.test(e.target.value) && e.target.value!=='999999' ? 'We deliver here · 3–5 working days' : ''; }
   if(e.target.name==='utr'){ e.target.value = e.target.value.replace(/[^\d\s]/g,''); }
 });
+document.getElementById('steps').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(!g) return; e.preventDefault();
+  if(g.dataset.go==='pay'){ document.getElementById('aform')?.requestSubmit(); return; }   /* checks the address, then opens payment */
+  step = 'address'; render();
+});
 view.addEventListener('click', e => {
+  if(e.target.closest('.sh') && matchMedia('(max-width:1000px)').matches){ sumOpen = !sumOpen; document.getElementById('sum').classList.toggle('open', sumOpen); return; }
   const c = e.target.closest('[data-copy]'); if(c){ navigator.clipboard?.writeText(c.dataset.copy); toast('UPI ID copied'); return; }
   if(e.target.closest('[data-back]')){ e.preventDefault(); step='address'; render(); return; }
   if(e.target.closest('[data-retry]')){ e.preventDefault(); step='pay'; deadline=0; render(); }
 });
+
+
+/* after paying: a short happy message with paper confetti, stays 3 seconds, then fades away */
+function celebrate(){
+  document.querySelector('.celeb')?.remove();
+  const el = document.createElement('div'); el.className = 'celeb'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
+  el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="cbox"><div class="wow">WOW! 🎉</div><h2>You Made a Natural Choice!</h2><div class="grow">Grow Naturally, Every Day</div><p class="love">With Love, Magithi 💚</p></div>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio||1, 2);
+  const W = innerWidth, H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+  const COL = ['#7fae3e','#3a6626','#e0a419','#c2452d','#f1b8a8','#b7e07f','#f6d36b'], parts = [], n = W < 600 ? 46 : 90;
+  const burst = (x,y,k,ang,spread) => { for(let i=0;i<k;i++){ const a = ang + (Math.random()-.5)*spread, v = 9 + Math.random()*11;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:6+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:COL[i%COL.length],life:0}); } };
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    burst(0,H,n,-Math.PI/3,Math.PI/3); burst(W,H,n,-2*Math.PI/3,Math.PI/3); burst(W/2,H*.9,Math.round(n/2),-Math.PI/2,Math.PI/2.4);
+  }
+  let last = performance.now(), raf;
+  (function frame(now){
+    const dt = Math.min(32, now-last)/16.67; last = now; cx.clearRect(0,0,W,H);
+    parts.forEach(p => { p.vy += .3*dt; p.vx *= .99; p.x += p.vx*dt; p.y += p.vy*dt; p.r += p.vr*dt; p.life += dt;
+      cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.globalAlpha = Math.max(0, 1 - Math.max(0, p.life-120)/60); cx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx.restore(); });
+    raf = requestAnimationFrame(frame);
+  })(last);
+  setTimeout(() => el.classList.add('out'), 3000);                 /* 3 seconds, then the opacity slowly goes down */
+  setTimeout(() => { cancelAnimationFrame(raf); el.remove(); }, 4000);
+}
 
 render();
 
 /* client review: preview every state */
 const SAMPLE = {email:'priya.ramesh@example.com', phone:'9840123456', name:'Priya Ramesh', line1:'12, Gandhi Street', line2:'Mylapore', landmark:'', city:'Chennai', state:'Tamil Nadu', pin:'600004', note:''};
 reviewPanel('Checkout (UPI QR)',[{label:'Step',key:'s',cur:'address',opts:[{t:'Address',v:'address'},{t:'Pay by QR',v:'pay'},{t:'UTR sent',v:'sent'},{t:'Time up',v:'expired'}],
-  on:v=>{ if(v!=='address' && !addr) addr = SAMPLE; if(v==='sent' && !utr) utr='4023 1987 6543'; if(v==='pay') deadline=0; step=v; render(); }}]);
+  on:v=>{ if(v!=='address' && !addr) addr = SAMPLE; if(v==='sent' && !utr) utr='4023 1987 6543'; if(v==='pay') deadline=0; step=v; render(); if(v==='sent') celebrate(); }}]);
 </script>
 </body>
 </html>

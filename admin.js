@@ -249,7 +249,7 @@ S.tpl = [
 S.seo = {title:'Magithi – Organic & Traditional South Indian Foods', desc:'Buy millets, health mix, herbal powders, cold-pressed oils and traditional snacks online. Free shipping above {free_shipping} across India.',
   pages:[['Home','/','Magithi – Organic & Traditional Foods Online'],['Shop All','/shop','Shop Organic & Traditional Foods | Magithi'],['Blog','/blog','Recipes & Healthy Living Tips | Magithi Blog'],['FAQ','/faq','Frequently Asked Questions | Magithi']],
   ga:'', gsc:'', pixel:'', sitemap:true, schema:true};
-S.store = {name:'Magithi', tagline:'Grow Naturally Everyday', phone:'+91 98765 43210', wa:'+91 98765 43210', email:'hello@magithi.in', addr:'Magithi Foods, Tamil Nadu, India', hours:'Mon–Sat, 9:30 AM – 6:30 PM', fssai:'', waButton:true};
+S.store = {name:'Magithi', tagline:'Grow Naturally Everyday', phone:'+91 98765 43210', wa:'+91 98765 43210', email:'hello@magithi.in', addr:'Magithi Foods, Tamil Nadu, India', hours:'Mon–Sat, 9:30 AM – 6:30 PM', fssai:'', map:'', waButton:true};
 S.admin = {name:'Magithi Admin', email:'admin@magithi.in'};
 S.alerts = {sound:true, browser:false};
 
@@ -886,7 +886,7 @@ V.seo = () => head('SEO', 'How the website appears in Google. Product, blog and 
 V.store = () => head('Store details', 'The one place for your contact details. The website header and footer, product pages, emails and invoices all use these.') +
   `<form class="grid g-side"><div class="card"><div class="bd f"><div class="f2">${field('Store name', inp(S.store.name,'data-st="name"'))}${field('Tag line', inp(S.store.tagline,'data-st="tagline"'))}</div>
     <div class="f3">${field('Phone', inp(S.store.phone,'data-st="phone"'))}${field('WhatsApp number', inp(S.store.wa,'data-st="wa"'))}${field('Email', inp(S.store.email,'data-st="email" type="email"'))}</div>
-    ${field('Address', ta(S.store.addr,'style="min-height:64px" data-st="addr"'))}<div class="f2">${field('Business hours', inp(S.store.hours,'data-st="hours"'))}${field('FSSAI licence no.', inp(S.store.fssai,'placeholder="14 digits" data-st="fssai"'), 'Shown in the footer and on every product page.')}</div>
+    ${field('Address', ta(S.store.addr,'style="min-height:64px" data-st="addr"'))}${field('Google Maps link <em>(for the map on the Contact page)</em>', inp(S.store.map,'data-st="map" placeholder="Paste the Share link from Google Maps"'), 'Open your shop in Google Maps, tap Share, copy the link and paste it here. Empty = the map shows the address above.')}<div class="f2">${field('Business hours', inp(S.store.hours,'data-st="hours"'))}${field('FSSAI licence no.', inp(S.store.fssai,'placeholder="14 digits" data-st="fssai"'), 'Shown in the footer and on every product page.')}</div>
     ${swRow('WhatsApp chat button', 'Floating button on every page', S.store.waButton, 'data-stb="waButton"')}${field('Currency', inp('Indian Rupee (₹)','disabled'))}</div></div>
   <div class="stack"><div class="card"><div class="hd"><h3>Logo</h3></div><div class="bd"><img src="logo.webp" alt="" style="max-height:80px;margin-bottom:12px"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Change logo</button></div></div>
     <div class="card"><div class="hd"><h3>Browser icon</h3></div><div class="bd"><button type="button" class="btn btn-o btn-s" data-act="pickimg">${ic('upload')}Upload favicon</button><div class="hint">Square PNG, 512 × 512 px.</div></div></div></div></form>` + savebar();
