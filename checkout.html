@@ -45,6 +45,11 @@
   #aform .field input,#aform .field select{height:54px}
   #aform .field textarea{padding:15px 14px}
   #aform .go{height:58px;margin-top:26px}
+  /* summary takes only the height it needs (no empty gap between the items and the totals); a long list scrolls inside */
+  .clay{align-items:start}
+  .clay .sum{min-height:0;position:sticky;top:150px}
+  .clay .sum .in{position:static}
+  .clay .sum .list{flex:none;max-height:calc(100vh - 470px);min-height:120px}
 }
 @media(min-width:1280px){.fg .c3{grid-column:span 3}.fg .c4{grid-column:span 4}.fg .wide6{grid-column:span 6}}
 .field label .opt{font-weight:400}
