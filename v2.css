@@ -144,20 +144,21 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
 .link:hover svg{transform:translateX(3px)}
 
 /* ===== FOOTER ===== */
-.footer{background:var(--g9);color:#cfdcc3;padding:60px 0 0;margin-top:40px}
-.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:40px}
-.footer .flogo{background:#fff;border-radius:14px;padding:12px 16px;display:inline-block;margin-bottom:16px}
-.footer .flogo img{height:48px}
-.footer h4{color:#fff;font-size:15px;margin-bottom:14px}
-.footer ul{list-style:none;display:grid;gap:9px;font-size:14px}
+.footer{background:var(--g9);color:#cfdcc3;padding:24px 0 0;margin-top:28px}
+.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1.3fr 1.2fr;gap:32px}
+.footer .flogo{background:#fff;border-radius:14px;padding:6px 10px;display:inline-block;margin-bottom:8px}
+.footer .flogo img{height:34px}
+.footer h4{color:#fff;font-size:14.5px;margin-bottom:8px}
+.footer ul{list-style:none;display:grid;gap:5px;font-size:13px}
+.footer .fhelp{grid-template-columns:1fr 1fr;column-gap:20px}
 .footer a:hover{color:#fff}
-.footer p{font-size:14px}
+.footer p{font-size:13px;line-height:1.5}
 .fsub{display:flex;margin-top:12px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px}
 .fsub input{flex:1;background:none;border:0;padding:0 14px;color:#fff;min-width:0}
 .fsub input::placeholder{color:#9fb291}
 .fsub input:focus{outline:0}
-.fbot{border-top:1px solid rgba(255,255,255,.1);margin-top:48px;padding:18px 0;display:flex;justify-content:space-between;font-size:13px;color:#9fb291;flex-wrap:wrap;gap:10px}
-.fssai{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:13px}
+.fbot{border-top:1px solid rgba(255,255,255,.1);margin-top:14px;padding:10px 0;display:flex;justify-content:space-between;font-size:13px;color:#9fb291;flex-wrap:wrap;gap:10px}
+.fssai{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px}
 .fssai b{background:#fff;color:#1d3c8f;font-family:var(--serif);font-style:italic;padding:2px 10px;border-radius:6px;font-size:16px}
 
 /* toast */
@@ -429,6 +430,7 @@ a:hover>.arrowc,.arrowc:hover{background:var(--g7);border-color:var(--g7);color:
   .fgrid{grid-template-columns:1fr 1fr;gap:22px 16px}
   .fgrid>div:first-child,.fgrid>div:last-child{grid-column:1/-1}
   .footer .flogo img{height:40px}
+  .footer .fhelp{grid-template-columns:1fr}
   .fbot{flex-direction:column;gap:4px;margin-top:24px}
 
   /* checkout steps on one line */

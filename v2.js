@@ -170,7 +170,7 @@ const UPI_APPS = [
  {n:'PhonePe', s:`<rect width="48" height="48" rx="12" fill="#5f259f"/><circle cx="24" cy="21" r="11.5" fill="#fff"/><text x="24" y="26.5" text-anchor="middle" font-family="'Nirmala UI','Noto Sans Devanagari',Inter,sans-serif" font-weight="800" font-size="15" fill="#5f259f">पे</text><text x="24" y="42" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7" fill="#fff">PhonePe</text>`},
  {n:'Paytm', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><text x="24" y="29" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="13.5" letter-spacing="-.3"><tspan fill="#002970">pay</tspan><tspan fill="#00b9f1">tm</tspan></text>`},
  {n:'BHIM', s:`<rect width="48" height="48" rx="12" fill="#fff" stroke="#e4e0d4"/><path d="M12 25 21 9l4 2.4-6.5 13.6z" fill="#f58220"/><path d="M22 25 31 9l4 2.4-6.5 13.6z" fill="#12a14b"/><text x="24" y="38" text-anchor="middle" font-family="Inter,sans-serif" font-style="italic" font-weight="800" font-size="11.5" fill="#3b3b3b">BHIM</text>`},
- {n:'Any bank UPI app', s:`<rect width="48" height="48" rx="12" fill="#3f4fae"/><path d="M24 7 10 14h28zM13 16h4v11h-4zM22 16h4v11h-4zM31 16h4v11h-4zM10 29h28v3H10z" fill="#fff"/><text x="24" y="40.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.2" fill="#fff">Any Bank UPI App</text>`}
+ {n:'Any bank UPI app', s:`<rect width="48" height="48" rx="12" fill="#3f4fae"/><path d="M24 5 11 11.5h26zM13.5 13.5h3.6V24h-3.6zM22.2 13.5h3.6V24h-3.6zM30.9 13.5h3.6V24h-3.6zM11 26h26v3H11z" fill="#fff"/><text text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.6" fill="#fff"><tspan x="24" y="38.5">Any Bank</tspan><tspan x="24" y="45">UPI App</tspan></text>`}
 ];
 /* with a payment link (upi://pay?…) each logo opens its app on a phone; without one they are pictures */
 const UPI_SCHEME = {GPay:'tez://upi/pay', PhonePe:'phonepe://pay', Paytm:'paytmmp://pay'};
@@ -298,10 +298,10 @@ function footer(){
       <div><a class="flogo" href="home.html"><img src="logo.webp" alt="Magithi"></a><p>Traditional South Indian foods, made the way our grandmothers made them. No added chemicals, no shortcuts.</p>
         <div class="fssai"><b>fssai</b> Lic. No. 1242XXXXXXXXXX</div></div>
       <div><h4>Shop</h4><ul>${CATS.map(c=>`<li><a href="category.html?c=${c.id}">${c.name}</a></li>`).join('')}</ul></div>
-      <div><h4>Help</h4><ul><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="faq.html">FAQs</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="blog.html">Blogs</a></li></ul></div>
+      <div><h4>Help</h4><ul class="fhelp"><li><a href="account.html">My Account</a></li><li><a href="account.html#orders">Track Order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="#">Shipping Policy</a></li><li><a href="#">Returns & Refunds</a></li><li><a href="faq.html">FAQs</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="blog.html">Blogs</a></li></ul></div>
       <div><h4>Stay in touch</h4><p>Get 5% off your first order, plus recipes and new launches.</p>
         <form class="fsub" onsubmit="event.preventDefault();this.reset()"><input type="email" placeholder="Your email" aria-label="Email"><button class="btn btn-g" style="padding:9px 16px">Join</button></form>
-        <p style="margin-top:16px">${ic('phone')} &nbsp;+91 99441 12252</p></div>
+        <p style="margin-top:10px">${ic('phone')} &nbsp;+91 99441 12252</p></div>
     </div>
     <div class="fbot"><span>© 2026 Magithi. All rights reserved.</span><span>Privacy · Terms · Secure payments</span></div>
   </div></footer>`;
@@ -552,8 +552,9 @@ function reload(){ cart=store.get('mg_cart'); wish=store.get('mg_wish'); syncCou
 /* ---------- OFFERS: one discount per order (the biggest), free shipping checked after it ---------- */
 const FREE_SHIP = 800, SHIP_FEE = 50;
 /* combo tiers and cart reward are set in Admin > Combo offers (prototype: saved in this browser) */
-const OFFERS = Object.assign({tiers:[[3,100],[4,150],[5,200]], rewardMin:500, rewardOff:25}, _local('mg_offers')||{});
-const REWARD = {min:OFFERS.rewardMin, off:OFFERS.rewardOff};
+const OFFERS = Object.assign({tiers:[[3,100],[4,150],[5,200]], rewardMin:500, rewardOff:25, rewardMore:[[1500,100],[2500,200]]}, _local('mg_offers')||{});
+const REWARD = {min:OFFERS.rewardMin, off:OFFERS.rewardOff,
+  get levels(){ return [[OFFERS.rewardMin,OFFERS.rewardOff]].concat(OFFERS.rewardMore||[]).filter(l=>l[1]>0).sort((a,b)=>a[0]-b[0]); }};
 const TIERS = OFFERS.tiers;                       /* combo: [items, rupees off] */
 const COUPONS = {FIRST5:{pct:5,label:'5% off your first order'}, MAGITHI10:{pct:10,label:'10% off, orders above ₹1,500',min:1500}};
 const comboOff = n => TIERS.reduce((a,[k,v])=>n>=k?v:a,0);
@@ -565,9 +566,10 @@ function totals(){
   Object.entries(cart).forEach(([id,q])=>{ const p=byIdFn(id); if(!p) return; sub+=p.price*q; mrp+=(p.mrp||p.price)*q; n+=q; if(p.freeShip) free=true; });
   const code = localStorage.getItem('mg_coupon')||'', cp = COUPONS[code], valid = !!cp && (!cp.min || sub>=cp.min);
   const comboIds = getCombo().filter(id=>cart[id]);
+  const rw = REWARD.levels.filter(l=>sub>=l[0]).pop();
   const offers = [
     {k:'combo', amt:comboOff(comboIds.length), label:`Combo offer (${comboIds.length} items)`},
-    {k:'reward', amt:sub>=REWARD.min?REWARD.off:0, label:`Cart reward above ₹${REWARD.min}`},
+    {k:'reward', amt:rw?rw[1]:0, label:rw?`Cart reward above ₹${rw[0]}`:''},
     {k:'coupon', amt:valid?Math.round(sub*cp.pct/100):0, label:`Coupon ${code}`}
   ];
   const best = offers.reduce((a,b)=>b.amt>a.amt?b:a, {k:'',amt:0,label:''});

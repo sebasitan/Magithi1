@@ -630,14 +630,25 @@ V.combo = () => head('Combo offers', 'Discounts on the Combo Offers page. One di
     <div class="tw"><table class="t var"><thead><tr><th>Items in the combo</th><th>Discount (₹)</th><th></th></tr></thead><tbody>
     ${OF().tiers.map((t,i) => `<tr><td><input class="in" type="number" min="2" value="${t[0]}" data-tier="${i}|0" style="width:120px"></td><td><input class="in" type="number" min="1" value="${t[1]}" data-tier="${i}|1" style="width:120px"></td><td><button type="button" class="btn btn-r btn-s" data-rmtier="${i}" title="Remove">${ic('trash')}</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">No levels: the combo offer is switched off.</td></tr>'}
     </tbody></table></div><div class="bd f"><div class="hint">Remove all levels to switch the combo offer off.</div></div></div>
-   <div class="card"><div class="hd"><h3>Cart reward</h3></div><div class="bd f"><div class="f2">${field('When the cart reaches (₹)', inp(OF().rewardMin,'type="number" min="0" data-of="rewardMin"'))}${field('Customer saves (₹)', inp(OF().rewardOff,'type="number" min="0" data-of="rewardOff"'), 'Enter 0 to switch it off.')}</div></div></div>
+   <div class="card"><div class="hd"><h3>Cart reward</h3></div><div class="bd f"><div class="f2">${field('When the cart reaches (₹)', inp(OF().rewardMin,'type="number" min="0" data-of="rewardMin"'))}${field('Customer saves (₹)', inp(OF().rewardOff,'type="number" min="0" data-of="rewardOff"'), 'Enter 0 to switch it off.')}</div></div>
+    <div class="hd"><h3>Higher reward levels</h3><button type="button" class="btn btn-o btn-s" data-addrw>${ic('plus')}Add level</button></div>
+    <div class="tw"><table class="t var"><thead><tr><th>When the cart reaches (₹)</th><th>Customer saves (₹)</th><th></th></tr></thead><tbody>
+    ${(OF().rewardMore||[]).map((t,i) => `<tr><td><input class="in" type="number" min="1" value="${t[0]}" data-rw="${i}|0" style="width:120px"></td><td><input class="in" type="number" min="1" value="${t[1]}" data-rw="${i}|1" style="width:120px"></td><td><button type="button" class="btn btn-r btn-s" data-rmrw="${i}" title="Remove">${ic('trash')}</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">No higher levels.</td></tr>'}
+    </tbody></table></div><div class="bd f"><div class="hint">These show on the cart progress bar. The customer gets the highest level reached.</div></div></div>
   </form>` + savebar('Prototype: saved in this browser; the website prototype reads it.');
 document.addEventListener('click', e => {
   const add = e.target.closest('[data-addtier]'), rm = e.target.closest('[data-rmtier]'); if(!add && !rm) return;
   if(add){ const t = OF().tiers, l = t[t.length-1]; t.push(l ? [l[0]+1, l[1]+50] : [3,100]); } else OF().tiers.splice(+rm.dataset.rmtier, 1);
   dirty = true; rerender();
 });
+document.addEventListener('click', e => {
+  const add = e.target.closest('[data-addrw]'), rm = e.target.closest('[data-rmrw]'); if(!add && !rm) return;
+  const t = OF().rewardMore || (OF().rewardMore = []);
+  if(add){ const l = t[t.length-1] || [OF().rewardMin, OF().rewardOff]; t.push([l[0]+500, l[1]+50]); } else t.splice(+rm.dataset.rmrw, 1);
+  dirty = true; rerender();
+});
 document.addEventListener('input', e => { const d = e.target.dataset||{};
+  if(d.rw){ const [i,k] = d.rw.split('|'); OF().rewardMore[i][k] = +e.target.value; }
   if(d.tier){ const [i,k] = d.tier.split('|'); OF().tiers[i][k] = +e.target.value; }
   if(d.of) OF()[d.of] = +e.target.value;
 });
@@ -1722,6 +1733,10 @@ function save(page){
     draft = null; toast('Product saved'); location.hash = '#/products'; return; }
   if(page==='combo'){ const o = OF(), t = o.tiers;
     if(![o.rewardMin,o.rewardOff].every(n=>Number.isInteger(n) && n>=0)) return fail('Cart reward: enter whole numbers of 0 or more');
+    let prev = [o.rewardMin, o.rewardOff];
+    for(const [i,l] of (o.rewardMore||[]).entries()){
+      if(!l.every(Number.isInteger) || l[0]<=prev[0] || l[1]<=prev[1]) return fail(`Reward level ${i+2}: a higher cart value and a bigger saving than the level before`);
+      prev = l; }
     for(let i=0;i<t.length;i++){ const [n,v] = t[i];
       if(!Number.isInteger(n) || n<2 || n>10) return fail(`Level ${i+1}: items must be from 2 to 10`);
       if(!Number.isInteger(v) || v<1) return fail(`Level ${i+1}: enter the rupees off`);

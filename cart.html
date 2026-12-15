@@ -6,16 +6,69 @@
 <title>Your Cart | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=25">
+<link rel="stylesheet" href="v2.css?v=25f">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
-.steps span{display:flex;align-items:center;gap:8px}
+.steps span,.steps a{display:flex;align-items:center;gap:8px}
 .steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid #cfc8b8;display:grid;place-items:center;font-style:normal;font-size:12px}
 .steps .on{color:var(--g7)}
 .steps .on i{background:var(--g7);border-color:var(--g7);color:#fff}
 .steps b{width:28px;height:1.5px;background:#d8d1c1}
 
-.clay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+/* compact page heading: title and steps on one line */
+.crumb{padding:16px 0 0}
+.phead{align-items:center;padding:2px 0 10px}
+.phead>div:first-child{flex:1 1 100%;text-align:center}
+.phead .steps{margin:0 auto}
+.phead .k{display:none}
+.phead h1{margin:0;font-size:28px;line-height:1.2}
+/* steps sit exactly over the order summary column */
+@media(min-width:1001px){
+  .phead{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,460px);column-gap:32px}
+  .phead .steps b{flex:1;width:auto}
+  .phead>div:first-child{flex:none}
+  .phead .steps{margin:0}
+  .phead .steps{box-sizing:border-box;padding:0 25px}
+  /* one row: breadcrumb left, title centred over the items, steps over the summary */
+  .phead{margin-top:-31px;padding:0 0 8px;pointer-events:none}
+  .phead .steps{pointer-events:auto}
+}
+/* desktop: a compact summary so the checkout button and UPI logos fit on screen without scrolling */
+@media(min-width:1001px){
+  .sum{position:static;max-height:none;overflow:visible}
+  .sum>.card:first-child{padding:14px 18px 16px}
+  .sum .card h2{font-size:20px;margin-bottom:8px}
+  .coupon{margin-bottom:4px}
+  .coupon input,.coupon button{height:38px}
+  .chint{margin-bottom:8px;font-size:12px}
+  .rows{gap:7px;padding-bottom:9px;font-size:14px}
+  .total{padding:8px 0}
+  .total b{font-size:22px}
+  .save{padding:6px;margin-bottom:8px;font-size:12.5px}
+  .meter{margin-bottom:8px}
+  .checkout{height:46px;font-size:15px}
+  .pays{margin-top:8px;gap:5px}
+  .pays .upis{gap:6px}
+  .sum .pays .upis .upi{aspect-ratio:auto;height:50px}
+}
+
+/* saving chip with hover details */
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.shead h2{margin:0!important}
+.chip{position:relative;display:inline-flex;align-items:center;gap:5px;background:#fdf3dc;color:#8a5a00;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 11px;cursor:default;white-space:nowrap;outline:none}
+.chip svg{width:14px;height:14px}
+.chip .pop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:220px;background:#fff;color:var(--ink);border:1px solid #eadfc4;border-radius:12px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.14);display:none;font-size:13px;font-weight:500;white-space:normal}
+.chip:hover .pop,.chip:focus .pop,.chip:focus-within .pop{display:block}
+.chip .pop>span{display:flex;justify-content:space-between;gap:14px;padding:3px 0}
+.chip .pop i{font-style:normal;color:#6b6b60}
+.chip .pop b{color:var(--g7)}
+.chip .pop .pt{border-top:1px dashed #e3d9bf;margin-top:4px;padding-top:6px;font-weight:700}
+.chip .pop .pt i{color:var(--ink)}
+.sum .coupon input,.sum .coupon button{height:38px}
+.sum .coupon{margin-bottom:4px}
+
+/* line the steps up with the text inside the summary card (card border + padding), not its outer edge */
+.clay{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,460px);gap:32px;align-items:start}
 
 /* free shipping meter */
 .ship{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;gap:16px}
@@ -27,27 +80,40 @@
 .bar{height:8px;border-radius:99px;background:#efe9dc;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--leaf),var(--g7));transition:width .6s var(--ease)}
 .ship.done .ti{background:var(--g7);color:#fff}
-.meter{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px 14px;margin-bottom:18px}
-.meter p{text-align:center;font-size:15.5px;font-weight:600;margin-bottom:46px}
+.bm{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 22px 4px;margin-bottom:14px}
+.bm>p{text-align:center;font-size:14.5px;font-weight:600;margin-bottom:8px}
+.bm>p b{color:var(--g7)}
+.meter{margin:0 0 14px}
+.meter p{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:6px}
+.meter p svg{width:18px;height:18px;flex:none;color:var(--g7)}
 .meter p b{color:var(--g7)}
-.track{position:relative;height:6px;border-radius:99px;background:#efe9dc;margin:0 34px 42px}
-.track>i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,var(--leaf),var(--g7));transition:width .6s var(--ease)}
-.ms{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;white-space:nowrap}
-.ms span{width:34px;height:34px;border-radius:11px;background:#fff;border:1.5px solid #d8d1c1;color:var(--muted);display:grid;place-items:center}
-.ms span svg{width:17px;height:17px}
+.scale{position:relative;height:74px}
+.track{position:absolute;left:0;right:0;top:30px;height:4px;border-radius:99px;background:#e6e2d6}
+.track>i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--g7);transition:width .6s var(--ease)}
+.ms{position:absolute;top:32px;width:0}
+.ms b{position:absolute;bottom:14px;left:-27px;width:54px;text-align:center;font-size:11.5px;color:var(--ink)}
+.ms span{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #cfc8b8;color:var(--muted);display:grid;place-items:center}
+.ms span svg{width:12px;height:12px}
 .ms.on span{background:var(--g7);border-color:var(--g7);color:#fff}
-.ms b{position:absolute;bottom:calc(100% + 4px);font-size:13px;color:var(--ink)}
-.ms small{position:absolute;top:calc(100% + 5px);font-size:12px;color:var(--muted)}
+.ms small{position:absolute;top:15px;left:-27px;width:54px;text-align:center;font-size:10.5px;line-height:1.25;color:var(--muted)}
 .ms.on small{color:var(--g7);font-weight:600}
-.sum{max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:thin}
-.sug h3{font-size:18px;margin-bottom:6px}
-.sg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0}
-.sg+.sg{border-top:1px solid #f1ede3}
-.sg .thumb{width:56px;height:56px;border-radius:10px}
-.sg .n{display:block;font-weight:600;font-size:14px;line-height:1.3}
-.sg small{display:block;color:var(--muted);font-size:12.5px}
-.sg em{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#8a5a00}
-.sg .add{height:34px;padding:0 14px;font-size:13px}
+.here{position:absolute;top:0;height:32px;width:0;z-index:3;transition:left .6s var(--ease)}
+.here svg{position:absolute;left:-7px;bottom:-1px;width:14px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.sum{max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:none}
+.sug{padding:14px 18px;margin-top:14px}
+.sum .sug{margin-top:0}
+.sug-m{display:none}
+@media(max-width:1000px){.sug-d{display:none}.sug-m{display:block}}
+.sug h3{font-size:15px;text-align:center;margin-bottom:12px}
+.sug h3 small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.sgrid{grid-template-columns:1fr 1fr}.sgrid .sg:nth-child(3){display:none}}
+.sg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-content:start;align-items:center}
+.sg+.sg{border-left:1px solid var(--line);padding-left:10px;margin-left:10px}
+.sg .thumb{width:44px;height:44px;border-radius:9px}
+.sg .n{display:block;font-weight:600;font-size:12.5px;line-height:1.3}
+.sg small{display:block;color:var(--muted);font-size:12px}
+.sg .add{grid-column:2;justify-self:start;height:28px;padding:0 14px;font-size:12px}
 .shipsave{background:var(--g0);color:var(--g7);text-align:center}
 .cmb{text-decoration:none;color:#8a5a00;white-space:nowrap}
 
@@ -75,12 +141,19 @@
 .line .tot small{display:block;font-size:12px;font-weight:600;color:var(--g5)}
 .ifoot{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-top:1px solid var(--line);background:var(--cream);flex-wrap:wrap;gap:10px}
 
+/* wider screens: spread quantity and total evenly instead of pushing both to the right edge */
+@media(min-width:701px){
+  .ihead,.line{grid-template-columns:minmax(min(300px,50%),1.6fr) minmax(104px,1fr) minmax(90px,1fr);padding-left:36px;padding-right:36px}
+  .ihead span:last-child,.line .tot{text-align:center}
+  .ifoot{padding-left:36px;padding-right:36px}
+}
+
 /* summary */
 .sum{position:sticky;top:150px;display:flex;flex-direction:column;gap:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
 .card h2{font-size:24px;margin-bottom:18px}
 .coupon{display:flex;gap:8px;margin-bottom:6px}
-.coupon input{flex:1;min-width:0;height:46px;border:1.5px dashed #cfc8b8;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--cream)}
+.coupon input{flex:1;width:0;min-width:0;height:46px;border:1.5px dashed #cfc8b8;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--cream)}
 .coupon input:focus{outline:none;border-color:var(--g5);border-style:solid;background:#fff}
 .coupon button{height:46px;padding:0 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}
 .coupon button:hover{background:var(--g9)}
@@ -91,22 +164,24 @@
 .applied span{flex:1}
 .applied b{color:var(--g7)}
 .rows{display:flex;flex-direction:column;gap:12px;font-size:14.5px;padding-bottom:16px;border-bottom:1px dashed #ddd6c6}
-.rows div{display:flex;justify-content:space-between;gap:10px}
+.rows div,.total{display:flex;justify-content:space-between;gap:10px}
+.rows span:first-child,.total>span{display:flex;gap:10px}
+.rows span:first-child::before,.total>span::before{content:'';flex:none;width:13px;height:13px;margin-top:3px;border-radius:50%;border:1.5px solid #b9b3a4}
 .rows span:first-child{color:var(--muted)}
 .rows .g{color:var(--g7);font-weight:600}
-.total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px}
-.total span{font-weight:600}
-.total b{font-size:28px;color:var(--ink)}
-.tax{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.total{align-items:flex-start;padding:14px 0}
+.total>span{font-weight:600;font-size:14px}
+.total small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.total b{font-size:24px;line-height:1.1;color:var(--ink)}
 .save{display:flex;align-items:center;gap:8px;justify-content:center;background:#fdf3dc;color:#8a5a00;font-size:13.5px;font-weight:600;border-radius:12px;padding:10px;margin-bottom:14px}
 .save svg{width:16px;height:16px}
 .checkout{width:100%;height:56px;border-radius:14px;background:var(--g7);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;transition:.25s}
 .checkout:hover{background:var(--g9)}
 .checkout svg{width:18px;height:18px;transition:transform .25s}
 .checkout:hover svg{transform:translateX(3px)}
-.pays{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
-.pays .upis{justify-content:center;gap:8px}
-.pays span{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--cream)}
+.pays{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:14px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.pays .upis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pays .upi{width:100%;height:auto;aspect-ratio:1}
 .assure{display:grid;gap:14px}
 .assure div{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:var(--muted)}
 .assure b{display:block;color:var(--ink);font-size:14px}
@@ -116,11 +191,13 @@
 .mbar{display:none}
 
 @media(max-width:1000px){
-  .clay{grid-template-columns:1fr}
+  .clay{grid-template-columns:minmax(0,1fr)}
   .sum{position:static;max-height:none;overflow:visible}
 }
 @media(max-width:700px){
   .steps{gap:6px;font-size:12px}
+  .sum .card{padding:18px 16px}
+  .sum .sug{padding:12px}
   .steps b{width:14px}
   .ihead{display:none}
   .line{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p p" "q t";row-gap:14px;padding:18px 16px}
@@ -130,7 +207,6 @@
   .line .tot{grid-area:t}
   .thumb{width:76px;height:76px}
   .prod a.n{font-size:16px}
-  .ship{padding:14px 16px}
   .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--line);padding:12px 16px;gap:12px;align-items:center;box-shadow:0 -10px 30px -18px rgba(0,0,0,.3)}
   .mbar div{flex:1;font-size:12px;color:var(--muted)}
   .mbar div b{display:block;font-size:19px;color:var(--ink)}
@@ -140,7 +216,6 @@
   .crumb,.phead .k{display:none}
   .phead{padding:6px 0 0;margin-bottom:6px}
   .phead h1{font-size:24px}
-  .ship{padding:10px 12px;margin-bottom:10px}
   .line{padding:12px 12px;row-gap:8px}
   .thumb{width:60px;height:60px}
   .prod a.n{font-size:14.5px}
@@ -163,7 +238,7 @@
 <div class="mbar" id="mbar"></div>
 <div id="ftr"></div>
 
-<script src="v2.js?v=16"></script>
+<script src="v2.js?v=20"></script>
 <script>
 const {CATS,PRODUCTS,ic,pack,card,mount,catOf,rs,toast,getCart,setQty,setWish,isWish,byId,store,reviewPanel,addToCart,inStock,totals,COUPONS,REWARD,FREE_SHIP,SHIP_FEE} = MG;
 mount('cart');
@@ -173,33 +248,48 @@ let coupon = localStorage.getItem('mg_coupon') || '';
 const view = document.getElementById('view');
 const fb = MG.exitFeedback();
 
-/* cart amount -> reward at ₹500 -> free shipping at ₹800 */
-function meter(t){
-  const left = Math.max(0, FREE_SHIP - t.after), free = !t.ship;
-  const at = REWARD.min / FREE_SHIP * 100;
-  const pct = free ? 100 : Math.max(t.after / FREE_SHIP * 100, REWARD.off && t.sub>=REWARD.min ? at : 0);
-  const step = (x, done, icon, top, bot) => `<div class="ms ${done?'on':''}" style="left:${x}%"><b>${top}</b><span>${ic(done?'check':icon)}</span><small>${bot}</small></div>`;
-  return `<div class="meter">
-    <p>${free ? `Nice! Your order ships <b>free</b>.` : `You're <b>${rs(left)}</b> away from <b>FREE shipping</b>.`}</p>
-    <div class="track"><i style="width:${Math.min(100,pct)}%"></i>
-      ${`<div class="ms on" style="left:14%"><b>${rs(t.sub)}</b><span>${ic('truck')}</span><small>Your cart</small></div>`}
-      ${!REWARD.off ? '' : step(at, t.sub>=REWARD.min && t.kind==='reward', 'tag', '₹'+REWARD.min, t.sub>=REWARD.min && t.kind!=='reward' && t.disc ? 'Bigger offer used' : 'Save ₹'+REWARD.off)}
-      ${step(100, free, 'truck', '₹'+FREE_SHIP, 'Free Shipping')}
-    </div></div>`;
+/* the bar itself, shared by the summary and the strip above the items:
+   cart, every reward level and free shipping, evenly spaced; "You are here" follows the cart value */
+function scale(t){
+  const free = !t.ship;
+  const reached = REWARD.levels.filter(l=>t.sub>=l[0]).pop();
+  const marks = REWARD.levels.map(l=>({at:l[0], icon:'', done:t.sub>=l[0], text: l===reached && t.kind!=='reward' ? 'Bigger offer used' : 'Save ₹'+l[1]}))
+    .concat({at:FREE_SHIP, icon:'truck', done:free, text:'Free shipping'}).sort((a,b)=>a.at-b.at);
+  const pts = [0].concat(marks.map(m=>m.at)), n = pts.length;
+  const pos = k => (k+.5)/n*100;
+  /* before shipping is free the marker must not sit on or past the free shipping mark */
+  const val = free ? t.sub : Math.min(t.sub, FREE_SHIP-1);
+  let i = 0; while(i<n-1 && val>=pts[i+1]) i++;
+  const pct = i===n-1 ? (100+pos(n-1))/2 : +(pos(i) + (val-pts[i])/(pts[i+1]-pts[i]) * 100/n).toFixed(2);
+  const node = (k, done, icon, top, bot) => `<div class="ms ${done?'on':''}" style="left:${pos(k)}%"><b>${top}</b><span>${icon?ic(icon):''}</span><small>${bot}</small></div>`;
+  return `<div class="scale"><div class="track"><i style="width:${pct}%"></i></div>
+      ${node(0, true, 'truck', rs(t.sub), 'Your cart')}
+      ${marks.map((m,k)=>node(k+1, m.done, m.done?'check':m.icon, '₹'+m.at.toLocaleString('en-IN'), m.text)).join('')}
+      <div class="here" style="left:${pct}%"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 29C12 29 2 18.5 2 11.5a10 10 0 0 1 20 0C22 18.5 12 29 12 29z" fill="#e8590c"/><circle cx="12" cy="11.5" r="4" fill="#fff"/></svg></div>
+    </div>`;
 }
+const shipMsg = t => !t.ship ? `Nice! Your order ships <b>free</b>.` : `You're <b>${rs(Math.max(0, FREE_SHIP - t.after))}</b> away from <b>FREE shipping</b>`;
 
-/* right side: what to add to save the shipping charge */
-function suggest(t){
+/* above the items */
+const savedChip = t => { const tot=t.mrpSave+t.disc+(t.shipSaved||0); if(tot<=0) return '';
+  const l=[]; if(t.mrpSave>0) l.push(['Product discounts',t.mrpSave]); if(t.disc>0) l.push([t.label||'Offer',t.disc]); if(t.shipSaved>0) l.push(['Free shipping',t.shipSaved]);
+  return `<span class="chip" tabindex="0">${ic('gift')}Saved ${rs(tot)}<span class="pop" role="tooltip">${l.map(x=>`<span><i>${x[0]}</i><b>${rs(x[1])}</b></span>`).join('')}<span class="pt"><i>You save</i><b>${rs(tot)}</b></span></span></span>`; };
+const bigMeter = t => `<div class="bm"><p>${shipMsg(t)}${t.ship?'.':''}</p>${scale(t)}</div>`;
+
+/* inside the summary, above the checkout button */
+const meter = t => `<div class="meter"><p>${ic('truck')}<span>${shipMsg(t)}</span></p>${scale(t)}</div>`;
+
+/* under the summary: two products that help avoid the shipping charge */
+function suggest(t,cls=''){
   if(!t.ship) return '';
   const need = FREE_SHIP - t.after, c = getCart();
   const pool = PRODUCTS.filter(p=>!c[p.id] && inStock(p,0));
   const flagged = pool.filter(p=>p.freeShip).slice(0,1);
-  const rest = pool.filter(p=>!p.freeShip).sort((a,b)=>{ const x=a.price>=need, y=b.price>=need; return x!==y ? (x?-1:1) : (x ? a.price-b.price : b.price-a.price); }).slice(0,3);
+  const rest = pool.filter(p=>!p.freeShip).sort((a,b)=>{ const x=a.price>=need, y=b.price>=need; return x!==y ? (x?-1:1) : (x ? a.price-b.price : b.price-a.price); });
   const row = p => `<div class="sg"><a class="thumb" href="product.html?id=${p.id}" style="--soft:${catOf(p.cat).soft}" tabindex="-1" aria-hidden="true">${pack(p,'')}</a>
-      <div><a class="n" href="product.html?id=${p.id}">${p.name}</a><small>${p.w[0]} · ${rs(p.price)}</small>
-      <em>${p.freeShip ? 'Add this product to avoid shipping charge' : p.price>=need ? 'Add this to save your shipping charge' : `Brings you ${rs(p.price)} closer`}</em></div>
+      <div><a class="n" href="product.html?id=${p.id}">${p.name}</a><small>${p.w[0]} · ${rs(p.price)}</small></div>
       <button class="add" data-sg="${p.id}">Add</button></div>`;
-  return `<div class="card sug"><h3>Save your shipping charge</h3>${flagged.concat(rest).map(row).join('')}</div>`;
+  return `<div class="card sug ${cls}"><h3>Add this product to avoid shipping charge<small>Add ${rs(Math.max(0,need))} more for free shipping</small></h3><div class="sgrid">${flagged.concat(rest).slice(0,3).map(row).join('')}</div></div>`;
 }
 
 function lineHTML(id,q){
@@ -222,7 +312,7 @@ function lineHTML(id,q){
 function render(){
   const c = getCart(), ids = Object.keys(c).filter(byId), t = totals();
   document.querySelectorAll('#steps a').forEach(a=>{ a.style.pointerEvents=t.n?'':'none'; a.classList.toggle('na',!t.n); });
-  document.getElementById('title').innerHTML = `Your cart${t.n?`<small>${t.n} item${t.n>1?'s':''}</small>`:''}`;
+  document.getElementById('title').innerHTML = 'Your cart';
   document.body.classList.toggle('has-items', !!t.n);
   if(!ids.length){
     view.innerHTML = `<div class="empty"><div class="art">${ic('cart')}</div><h2>Your cart is empty</h2>
@@ -233,16 +323,17 @@ function render(){
   const cp = COUPONS[coupon];
   view.innerHTML = `<div class="clay">
     <div>
-      ${meter(t)}
+      ${bigMeter(t)}
       <div class="items">
         <div class="ihead"><span>Product</span><span>Quantity</span><span>Total</span></div>
         ${ids.map(id=>lineHTML(id,c[id])).join('')}
         <div class="ifoot"><a class="linkbtn" href="category.html">${ic('left')}Continue shopping</a><button class="linkbtn red" id="clear">Clear cart</button></div>
       </div>
+      ${suggest(t,'sug-d')}
     </div>
     <aside class="sum" aria-label="Order summary">
       <div class="card">
-        <h2>Order summary</h2>
+        <div class="shead"><h2>Order summary</h2>${savedChip(t)}</div>
         ${cp && t.valid ? `<div class="applied">${ic('tag')}<span><b>${coupon}</b> ${t.kind==='coupon'?`applied, ${cp.label}`:'saved. A bigger offer is applied instead (one discount per order)'}</span><button class="linkbtn red" id="rmc" aria-label="Remove coupon">${ic('x')}</button></div>`
           : `<form class="coupon" id="cform"><input name="code" placeholder="Coupon code" aria-label="Coupon code" value="${cp&&!t.valid?coupon:''}"><button>Apply</button></form>
              <p class="chint">${cp&&!t.valid?`<span style="color:var(--red)">${coupon} needs a subtotal of ${rs(cp.min)}.</span>`:`First order? Use <button type="button" data-code="FIRST5">FIRST5</button> for 5% off.`}</p>`}
@@ -251,14 +342,12 @@ function render(){
           ${t.disc?`<div><span>${t.label}</span><span class="g">− ${rs(t.disc)}</span></div>`:''}
           <div><span>Shipping</span><span class="${t.ship?'':'g'}">${t.ship?'Calculated at payment':'FREE'}</span></div>
         </div>
-        <div class="total"><span>${t.ship?'Total before shipping':'Total'}</span><b>${rs(t.after)}</b></div>
-        <p class="tax">Inclusive of all taxes</p>
-        ${t.mrpSave+t.disc>0?`<div class="save">${ic('gift')}You're saving ${rs(t.mrpSave+t.disc)} on this order</div>`:''}
-        ${t.shipSaved?`<div class="save shipsave">${ic('truck')}You saved ${rs(t.shipSaved)} shipping charges with great offer</div>`:''}
-        <button class="checkout" data-co>Proceed to checkout ${ic('arrow')}</button>
-        <div class="pays">${MG.upiLogos(34)}</div>
+        <div class="total"><span><span>${t.ship?'Total before shipping':'Total'}<small>Inclusive of all taxes</small></span></span><b>${rs(t.after)}</b></div>
+        ${meter(t)}
+        <button class="checkout" data-co>Proceed to checkout ${ic('arrow')} ${rs(t.after)}</button>
+        <div class="pays">Pay by ${MG.upiLogos(30)}</div>
       </div>
-      ${suggest(t)}
+      ${suggest(t,'sug-m')}
       <div class="card assure">
         <div>${ic('shield')}<span><b>Pay by UPI</b>Scan our QR with any UPI app. We confirm your order after checking the payment</span></div>
         <div>${ic('truck')}<span><b>Ships in 24–48 hrs</b>Delivered across India in 3–6 days</span></div>

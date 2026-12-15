@@ -7,7 +7,7 @@
 <title>Checkout | Magithi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v2.css?v=25">
+<link rel="stylesheet" href="v2.css?v=25f">
 <style>
 .steps{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
 .steps span,.steps a{display:flex;align-items:center;gap:8px}
@@ -16,11 +16,22 @@
 .steps .on i{background:var(--g7);border-color:var(--g7);color:#fff}
 .steps .ok i{background:var(--g1);border-color:var(--g1);color:var(--g7)}
 .steps b{width:28px;height:1.5px;background:#d8d1c1}
-.phead{padding-top:0;padding-bottom:12px}
-@media(min-width:1001px){.crumb{padding:6px 0}.phead .k{display:none}.phead h1{margin-top:0;font-size:clamp(28px,2.6vw,36px)}}
+/* compact heading, same as the cart page: title centred over the form, steps over the summary */
+.crumb{padding:16px 0 0}
+.phead{align-items:center;padding:2px 0 10px}
+.phead>div:first-child{flex:1 1 100%;text-align:center}
+.phead .steps{margin:0 auto}
+.phead .k{display:none}
+.phead h1{margin:0;font-size:28px;line-height:1.2}
+@media(min-width:1001px){
+  .phead{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,460px);column-gap:32px;margin-top:-31px;padding:0 0 8px;pointer-events:none}
+  .phead .steps{margin:0;box-sizing:border-box;padding:0 25px;pointer-events:auto}
+  .phead .steps b{flex:1;width:auto}
+  .phead>div:first-child{flex:none}
+}
 
 /* two columns: form / payment (2 parts) and order summary (1 part), same height */
-.clay{display:grid;grid-template-columns:minmax(0,2fr) minmax(340px,1fr);gap:28px;align-items:stretch}
+.clay{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,460px);gap:32px;align-items:stretch}
 .box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px clamp(18px,2.4vw,32px)}
 .box+.box{margin-top:18px}
 .box h2{font-size:24px;margin-bottom:4px}
@@ -28,6 +39,13 @@
 .fg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 16px}
 .fg>*{grid-column:span 6}
 .fg .full{grid-column:1/-1}
+/* desktop: roomier address form so the card fills the screen and leaves little empty space above the footer */
+@media(min-width:1001px){
+  #aform .fg{gap:20px 16px}
+  #aform .field input,#aform .field select{height:54px}
+  #aform .field textarea{padding:15px 14px}
+  #aform .go{height:58px;margin-top:26px}
+}
 @media(min-width:1280px){.fg .c3{grid-column:span 3}.fg .c4{grid-column:span 4}.fg .wide6{grid-column:span 6}}
 .field label .opt{font-weight:400}
 .field.bad input,.field.bad select,.field.bad textarea{border-color:var(--red)}
@@ -43,28 +61,31 @@
 .back:hover{color:var(--g7)}
 
 /* UPI payment */
-.pay{display:grid;grid-template-columns:210px minmax(0,1fr);gap:26px;align-items:start}
+.pay{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:center}
 .qr{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:center}
 .qr svg{width:100%;height:auto;display:block}
 .qr small{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.4}
 .amt{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em}
 .amt b{display:block;font-family:var(--serif);font-size:36px;color:var(--ink);letter-spacing:0;text-transform:none;line-height:1.1;margin:2px 0 8px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-bottom:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:14.5px;margin-bottom:18px;align-items:center}
 .kv dt{color:var(--muted)}
 .kv dd{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .copy{font-size:12px;font-weight:700;color:var(--g7);border:1px solid var(--g1);background:var(--g0);border-radius:8px;padding:2px 8px}
 .timer{display:flex;gap:10px;align-items:center;background:#fdf3dc;color:#8a5a00;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600}
 .timer svg{width:18px;height:18px;flex:none}
 .timer b{font-variant-numeric:tabular-nums}
-.how{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
-.how li{counter-increment:s;display:flex;gap:10px;font-size:13.5px;align-items:flex-start;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.45}
+.how{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0 0;padding:0;list-style:none}
+.how li{counter-increment:s;display:flex;gap:12px;font-size:13.5px;align-items:flex-start;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:16px 18px;line-height:1.5}
 .how li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--g0);color:var(--g7);font-weight:700;font-size:12.5px;display:grid;place-items:center}
-.appsrow{margin-top:14px}
+.appsrow{margin-top:24px;padding:18px 16px 20px;border:1px solid var(--line);border-radius:16px;text-align:center;background:#fff}
+.appsrow .upihint{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 14px}
+.appsrow .upis{justify-content:center;gap:22px}
+.appsrow .upi svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,.14))}
 .upis{display:flex;gap:10px;flex-wrap:wrap}
 .upi{width:var(--s,44px);height:var(--s,44px);flex:none}
 .upi svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.1))}
 .upiapp{display:none}
-.utr{border:1.5px solid var(--line);border-radius:18px;margin-top:14px;padding:18px clamp(16px,2vw,24px)}
+.utr{border:1.5px solid var(--line);border-radius:18px;margin-top:24px;padding:22px clamp(16px,2vw,28px)}
 .utr h3{font-size:18px;margin-bottom:2px}
 .utr .sub{margin-bottom:12px;font-size:13.5px}
 .utr .row{display:flex;gap:10px}
@@ -161,7 +182,10 @@
   .upiapp{display:flex}
   .utr .row{flex-direction:column}
   .utr .go{width:100%}
-  .upi{width:42px;height:42px}
+  .upi{width:54px;height:54px}
+  .appsrow{padding:14px 10px 16px}
+  .appsrow .upis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .appsrow .upi{width:100%;height:auto;aspect-ratio:1}
   /* the main button stays at the bottom of the screen while filling the form */
   #aform .go{position:sticky;bottom:10px;z-index:5;box-shadow:0 10px 24px -10px rgba(36,69,26,.55)}
   /* app mode: straight to the form */
@@ -180,7 +204,7 @@
 <body>
 <div id="hdr"></div>
 
-<main class="wrap" style="padding-bottom:72px">
+<main class="wrap" style="padding-bottom:28px">
   <nav class="crumb" aria-label="Breadcrumb" id="crumb"></nav>
   <div class="phead">
     <div><span class="k">Secure checkout</span><h1 id="title">Delivery address</h1></div>
@@ -190,7 +214,7 @@
 </main>
 <div id="ftr"></div>
 
-<script src="v2.js?v=16"></script>
+<script src="v2.js?v=20"></script>
 <script>
 const {ic,pack,mount,catOf,rs,toast,getCart,byId,reviewPanel,totals} = MG;
 const fb = MG.exitFeedback();
@@ -279,8 +303,8 @@ function render(){
           <dl class="kv"><dt>Pay to</dt><dd>${UPI.name}</dd><dt>UPI ID</dt><dd>${UPI.id} <button class="copy" data-copy="${UPI.id}">Copy</button></dd><dt>Order</dt><dd>${ORDER}</dd></dl>
           <a class="go upiapp" href="${upiLink(t.total)}" style="margin:0 0 14px">Pay with UPI app ${ic('arrow')}</a>
           <div class="timer" id="timer">${ic('clock')}<span>Your items are kept for you for <b id="left">30:00</b></span></div>
-          <div class="appsrow"><p class="upihint">Tap your UPI app to pay</p>${MG.upiLogos(44, upiLink(t.total))}</div>
         </div></div>
+      <div class="appsrow"><p class="upihint">Pay with any UPI app</p>${MG.upiLogos(76, upiLink(t.total))}</div>
       <ol class="how">
         <li><span>Open GPay, PhonePe, Paytm, BHIM or your bank's UPI app and scan the QR <span class="muted">(on a phone, tap <b>Pay with UPI app</b>)</span>.</span></li>
         <li><span>Pay exactly <b>${rs(t.total)}</b>. Please do not change the amount.</span></li>
