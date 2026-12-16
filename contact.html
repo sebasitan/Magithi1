@@ -70,6 +70,15 @@ a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
 .mnote{font-size:12.5px;color:var(--muted);margin-top:10px}
 @media (max-width:860px){ .cgrid{grid-template-columns:1fr} .cform{order:-1} }
 @media (max-width:560px){ .fg{grid-template-columns:1fr} .cform{border-radius:18px} }
+/* map sits to the right of the form, same top and bottom */
+.cright{display:grid;gap:28px;min-width:0;align-content:start}
+.cright .mapbox{margin:0;max-width:none;display:flex;flex-direction:column}
+.cright .mframe{flex:1 1 auto;height:auto;min-height:300px}
+@media (min-width:1200px){
+  .cgrid{max-width:1360px;grid-template-columns:minmax(0,1fr) minmax(0,2.7fr)}
+  .cright{grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr);align-items:stretch}
+}
+@media (max-width:860px){ .cright{display:contents} .cright .mapbox{order:1} }
 </style>
 </head>
 <body>
@@ -95,6 +104,7 @@ a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
         <a href="#">Returns &amp; refunds <span data-i="chevr"></span></a></div>
     </aside>
 
+    <div class="cright">
     <section class="cform" id="box" aria-labelledby="ftitle">
       <form id="cf" novalidate>
         <h2 id="ftitle">Send us a message</h2>
@@ -121,15 +131,16 @@ a.way:hover{border-color:var(--g5);box-shadow:var(--shadow)}
         <p class="fine">We use your details only to reply to this message. See our <a href="#" style="text-decoration:underline">Privacy Policy</a>.</p>
       </form>
     </section>
-  </div>
 
-  <!-- Live site: the map shows the shop address / map link from Admin > Store details -->
-  <section class="mapbox" aria-labelledby="mtitle">
-    <div class="mhead"><div><h2 id="mtitle">Find us</h2><p>Magithi Foods, Tamil Nadu, India</p></div>
-      <a class="btn btn-o" id="dirs" href="https://www.google.com/maps/search/?api=1&amp;query=Tamil+Nadu%2C+India" target="_blank" rel="noopener">Get directions <span data-i="arrow"></span></a></div>
-    <div class="mframe" id="mframe"><div class="mfake"><div><div class="pin" data-i="pin"></div><button class="btn btn-g" id="mload" type="button">Show map</button></div></div></div>
-    <p class="mnote">Sample location for the prototype. The live site shows your shop address.</p>
-  </section>
+    <!-- Live site: the map shows the shop address / map link from Admin > Store details -->
+    <section class="mapbox" aria-labelledby="mtitle">
+      <div class="mhead"><div><h2 id="mtitle">Find us</h2><p>Magithi Foods, Tamil Nadu, India</p></div>
+        <a class="btn btn-o" id="dirs" href="https://www.google.com/maps/search/?api=1&amp;query=Tamil+Nadu%2C+India" target="_blank" rel="noopener">Get directions <span data-i="arrow"></span></a></div>
+      <div class="mframe" id="mframe"><div class="mfake"><div><div class="pin" data-i="pin"></div><button class="btn btn-g" id="mload" type="button">Show map</button></div></div></div>
+      <p class="mnote">Sample location for the prototype. The live site shows your shop address.</p>
+    </section>
+    </div>
+  </div>
 </main>
 
 <div id="ftr"></div>

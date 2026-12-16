@@ -325,6 +325,7 @@ function mount(active){
 }
 /* review panel helper (client review only) */
 function reviewPanel(title, groups){
+  if(!new URLSearchParams(location.search).has('review')) return;   /* "Layout options" hidden; add ?review=1 to the address to show it */
   const el=document.createElement('div'); el.className='review';
   el.innerHTML=`<span class="lbl">⚙ Layout options</span><button class="x" aria-label="Minimise">–</button><b>${title}</b>`+
     groups.map(g=>`<div style="margin-bottom:4px;font-weight:700">${g.label}</div><div class="seg">${g.opts.map((o,i)=>`<button data-g="${g.key}" data-v="${o.v}" class="${g.cur===o.v?'on':''}">${o.t}</button>`).join('')}</div>`).join('');
