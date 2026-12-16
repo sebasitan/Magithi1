@@ -239,13 +239,9 @@
 .sum .meter{border:1px solid var(--line);border-radius:12px;background:var(--cream);padding:9px 8px 2px}
 .sum .pays{flex-direction:row;align-items:center;gap:8px}
 .sum .pays>.upis{flex:1;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px}
-.sum .pays .upis .upi{display:flex;align-items:center;justify-content:center;gap:3px;width:auto;flex:1 1 auto;height:30px;aspect-ratio:auto;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 5px;font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap}
-.sum .pays .upi svg{width:18px;height:18px;flex:none}
-.sum .pays .upi::after{content:attr(title)}
-.sum .pays .upi[title="Any bank UPI app"]{order:-1}
-.sum .pays .upi[title="Any bank UPI app"]::after{content:'UPI'}
 .sum .pays{white-space:nowrap}
-@media(max-width:700px){.sum .pays{flex-direction:column}.sum .pays>.upis{flex-wrap:wrap;justify-content:center}.sum .pays .upis .upi{flex:0 0 auto;padding:0 10px}}
+.sum .pays .upis img{flex:0 1 auto;min-width:0;width:auto;height:21px}
+@media(max-width:700px){.sum .pays{flex-direction:column}.sum .pays>.upis{flex-wrap:wrap;justify-content:center;gap:4px}}
 .sum .sug .sgrid{grid-template-columns:1fr 1fr}
 /* "You are here" marker */
 .scale{margin-top:13px}
@@ -276,8 +272,6 @@
   .sum .ms small{white-space:nowrap;font-size:10px}
   .sum .checkout{height:calc(34px + var(--g));font-size:14px}
   .sum .pays{margin-top:calc(var(--g) + 2px)}
-  .sum .pays .upis .upi{height:24px}
-  .sum .pays .upi svg{width:15px;height:15px}
   .sum .sug{padding:calc(var(--g) + 4px) 14px}
   .sum .sug h3{font-size:13px;line-height:1.35;margin-bottom:calc(var(--g) + 2px)}
   .sum .sug h3 small{font-size:11.5px;margin-top:0}
@@ -359,6 +353,9 @@ const savedChip = t => { const tot=t.mrpSave+t.disc+(t.shipSaved||0); if(tot<=0)
 /* one clear line about the total saving */
 const savedLine = t => { const tot=t.mrpSave+t.disc+(t.shipSaved||0); return tot>0 ? `<div class="sbox"><span>${ic('gift')}You're saving ${rs(tot)} on this order</span></div>` : ''; };
 
+/* client's own logo pills, cut from payment.png */
+const payLogos = [['gpay','Google Pay'],['upi','UPI'],['phonepe','PhonePe'],['paytm','Paytm'],['bhim','BHIM']].map(([f,n])=>`<img src="img/pay-${f}.png" alt="${n}" width="247" height="92">`).join('');
+
 /* inside the summary, above the checkout button */
 const shipMsg = t => !t.ship ? `Nice! Your order ships <b>free</b>.` : `You're <b>${rs(Math.max(0, FREE_SHIP - t.after))}</b> away from <b>FREE shipping.</b>`;
 const meter = t => `<div class="meter"><p>${ic('truck')}<span>${shipMsg(t)}</span></p>${scale(t)}</div>`;
@@ -428,7 +425,7 @@ function render(){
         ${savedLine(t)}
         ${meter(t)}
         <button class="checkout" data-co>Proceed to checkout ${ic('arrow')} ${rs(t.after)}</button>
-        <div class="pays">Pay by ${MG.upiLogos(30)}</div>
+        <div class="pays">Pay by <div class="upis" aria-label="Pay with any UPI app">${payLogos}</div></div>
       </div>
       ${suggest(t)}
       <div class="card assure">
