@@ -32,6 +32,9 @@
   /* one row: breadcrumb left, title centred over the items, steps over the summary */
   .phead{margin-top:-31px;padding:0 0 8px;pointer-events:none}
   .phead .steps{pointer-events:auto}
+  /* title centred over the Quantity column: same columns as the items list (.ihead) */
+  body:has(.ihead) .phead>div:first-child{display:grid;grid-template-columns:minmax(min(300px,50%),1.6fr) minmax(104px,1fr) minmax(90px,1fr);gap:16px;padding:0 37px}
+  body:has(.ihead) .phead h1{grid-column:2;justify-self:center;white-space:nowrap}
 }
 /* desktop: a compact summary so the checkout button and UPI logos fit on screen without scrolling */
 @media(min-width:1001px){
